@@ -161,15 +161,20 @@ def box(name, origin_mm, size_mm, mat, bevel=0.0008):
     return ob
 
 # ---------------------------------------------------------------- estante
-panels = []
+panels, MODS, DUPLOS = [], [], []
 for line in (HERE / "tabuas.echo").read_text().splitlines():
-    m = re.match(r'ECHO: "(TABUA|PARAMS)", (.*)$', line)
+    m = re.match(r'ECHO: "(TABUA|PARAMS|MODULO|DUPLOS)", (.*)$', line)
     if not m:
         continue
+    v = ast.literal_eval(m.group(2))
     if m.group(1) == "PARAMS":
-        Wm, H, D, N, R, T, WALL, PL = ast.literal_eval(m.group(2))
+        D, T, WALL, PL, A_CON = v
+    elif m.group(1) == "MODULO":
+        MODS.append(v)                      # [x, z, largura, altura]
+    elif m.group(1) == "DUPLOS":
+        DUPLOS = v                          # [[x, z, sz], ...]
     else:
-        panels.append(ast.literal_eval(m.group(2)))
+        panels.append(v)
 for i, (o, sz, ax) in enumerate(panels):
     box(f"tabua_{i}", o, sz, M_WOOD[ax], bevel=0.0006)
 
@@ -179,10 +184,16 @@ con.data.materials.append(M_PLA)
 for p in con.data.polygons:
     p.use_smooth = False
 
-WIDTH = N * Wm
+X0 = min(mx for mx, mz, mw, mh in MODS)
+WIDTH = max(mx + mw for mx, mz, mw, mh in MODS) - X0
+HEIGHT = max(mz + mh for mx, mz, mw, mh in MODS)
 INNER = WALL + T                # face interior das laterais (x) e face de cima da base (z ~ PL + T)
 ZBASE = PL + T                  # face de cima da base, relativa ao módulo
-ZTOP = R * H - PL               # face de cima do tampo superior
+# módulos com o tampo à vista (nada assente por cima)
+def descoberto(m):
+    mx, mz, mw, mh = m
+    return not any(k[1] == mz + mh and k[0] < mx + mw and mx < k[0] + k[2] for k in MODS)
+TOPO = sorted([m for m in MODS if descoberto(m)], key=lambda m: m[0])
 
 # ---------------------------------------------------------------- sala
 WALL_Y = -25                    # face da parede (mm); a estante fica 10 mm à frente do rodapé
@@ -238,16 +249,15 @@ VASE = [(0, 0), (38, 0), (52, 30), (62, 80), (58, 130), (40, 175), (26, 200), (2
         (30, 232), (27, 234), (20, 220), (0, 220)]
 BOWL = [(0, 0), (35, 0), (60, 25), (72, 55), (68, 57), (55, 30), (0, 8)]
 
-clear_h = H - 2 * (2 * PL + T)  # altura livre dentro de cada cubo
 yf = D - 15                     # lombadas 15 mm recuadas da frente
-for j in range(R):
-    for i in range(N):
-        x0 = i * Wm + INNER + 2
-        x1 = (i + 1) * Wm - INNER - 2
+for n, (mx, mz, mw, mh) in enumerate(sorted(MODS, key=lambda m: (m[1], m[0]))):
+        clear_h = mh - 2 * (2 * PL + T)  # altura livre dentro do módulo
+        x0 = mx + INNER + 2
+        x1 = mx + mw - INNER - 2
         span = x1 - x0
-        zf = j * H + ZBASE      # face de cima da base deste cubo
+        zf = mz + ZBASE         # face de cima da base deste módulo
         hmax = min(245, clear_h - 25)
-        style = (i + 2 * j) % 4
+        style = (n + n // 3) % 4
         if style == 0:      # fila à esquerda
             row(x0, zf, span * random.uniform(0.55, 0.8), yf, hmax)
         elif style == 1:    # fila à direita + pilha deitada à esquerda
@@ -262,12 +272,12 @@ for j in range(R):
 # no tampo: jarra e pilha de livros, assentes na face de cima do tampo.
 # Os conectores sobressaem do tampo, por isso os objetos ficam no meio
 # de um cubo, longe das juntas (zona livre: [i*W + A, (i+1)*W - A]).
-A_CON = 45                                   # braço do conector (A no .scad)
-lathe("jarra", VASE, (0.5 * Wm, D * 0.5, ZTOP), M_CERAM)
-if N > 1:
-    xc = 1.5 * Wm if N > 2 else 1.5 * Wm
-    wp = min(225, Wm - 2 * A_CON - 20)
-    pile(xc - wp / 2, ZTOP, 3, D - 20, wmax=wp)
+m = TOPO[0]
+lathe("jarra", VASE, (m[0] + 0.5 * m[2], D * 0.5, m[1] + m[3] - PL), M_CERAM)
+if len(TOPO) > 1:
+    m = TOPO[1]
+    wp = min(225, m[2] - 2 * A_CON - 20)
+    pile(m[0] + m[2] / 2 - wp / 2, m[1] + m[3] - PL, 3, D - 20, wmax=wp)
 
 # ---------------------------------------------------------------- luz
 world = bpy.data.worlds.new("mundo"); scene.world = world
@@ -275,7 +285,7 @@ world.use_nodes = True
 bg = world.node_tree.nodes["Background"]
 bg.inputs["Color"].default_value = (0.75, 0.82, 0.95, 1); bg.inputs["Strength"].default_value = 0.2
 
-cx, cz = WIDTH * S / 2, R * H * S / 2
+cx, cz = (X0 + WIDTH / 2) * S, HEIGHT * S / 2
 # janela à esquerda: área grande + sol
 bpy.ops.object.light_add(type="AREA", location=(-1.6, 1.8, cz * 2 + 0.6))
 win = bpy.context.active_object; win.data.size = 1.6; win.data.size_y = 1.6
@@ -296,13 +306,17 @@ fill_l.rotation_euler = (Vector((cx, 0.15, cz)) - fill_l.location).to_track_quat
 bpy.ops.object.camera_add()
 cam = bpy.context.active_object; scene.camera = cam
 if opt["--view"] == "detalhe":
-    # grande plano do conector duplo da frente, no topo, entre a 1.ª e a 2.ª coluna
-    tgt = Vector((Wm * S, D * S - 0.02, ZTOP * S - 0.02))
+    # grande plano do conector duplo da frente mais alto (ou de um canto, se não houver)
+    if DUPLOS:
+        dx, dz, _ = max(DUPLOS, key=lambda q: (q[1], -q[0]))
+    else:
+        dx, dz = TOPO[0][0], TOPO[0][1] + TOPO[0][3]
+    tgt = Vector((dx * S, D * S - 0.02, dz * S - 0.02))
     cam.location = tgt + Vector((-0.16, 0.30, 0.17))
     cam.data.lens = 60
     look, fstop = tgt, 2.8
 else:
-    h = R * H * S
+    h = HEIGHT * S
     cam.location = (cx - 0.75, 1.0 + 1.55 * max(h, WIDTH * S), h * 0.6)
     cam.data.lens = float(opt["--cam"])
     look = Vector((cx, 0.15, h * 0.53))

@@ -1,7 +1,9 @@
 # Estante modular em pinho com conectores impressos
 
-Estante em cubos de pinho nórdico de 18 mm, montada em grelha (por omissão
-3 colunas × 3 níveis, 1200 × 300 × 1200 mm), com cantos impressos em 3D.
+Estante em módulos de pinho (cubos ou paralelepípedos, de qualquer espessura a partir
+de 12 mm), com cantos impressos em 3D. Por omissão é uma grelha de 3 × 3 cubos de
+400 mm em pinho de 18 mm (1200 × 300 × 1200 mm), mas a composição é livre: cada linha
+pode ter outra altura e módulos de larguras diferentes.
 
 ![render](render/estante.png)
 ![detalhe](render/estante_detalhe.png)
@@ -29,7 +31,53 @@ O plástico só posiciona e trava as tábuas.
 | `build.sh` | regenera os STL e a lista de corte; `./build.sh render` faz também os renders |
 | `render/render.py` | cena Blender/Cycles (pinho, tijoleira, rodapé de nogueira) |
 
-As medidas mudam-se no topo do `estante.scad` (`W`, `H`, `D`, `N`, `R`, `t`).
+As medidas mudam-se no topo do `estante.scad`:
+
+| Parâmetro | O quê |
+|---|---|
+| `t` | espessura das tábuas (12 mm ou mais); os conectores, a lista de corte e o comprimento dos parafusos acompanham |
+| `D` | profundidade exterior, igual em todos os módulos |
+| `costas` | `true`/`false`: módulos com ou sem fundo |
+| `linhas`, `largura_total`, `altura_total` | composição por linhas (ver abaixo) |
+| `modulos` | composição livre: lista de `[x, z, largura, altura]` |
+| `W`, `H`, `N`, `R` | grelha de N × R módulos iguais, quando `linhas` e `modulos` estão vazias |
+
+As tabelas abaixo são para o caso por omissão (3 × 3 cubos de 400 mm, pinho de 18 mm, com costas).
+Para outra composição, o `build.sh` (ou `openscad estante.scad`) imprime a lista de corte
+agrupada por medida, as quantidades a imprimir, os parafusos e as capas.
+
+### Composição por linhas
+
+Dá-se a largura e a altura totais e, de baixo para cima, a altura de cada linha e as
+larguras dos seus módulos. `0` reparte o que sobra; `"cubo"` faz a largura igual à altura
+da linha. Exemplo, 2,20 × 2,00 m com uma linha de baixo mais alta e, em cima,
+paralelepípedo + cubo + paralelepípedo:
+
+```
+openscad -o estante.png -D 'part="montagem"' \
+  -D 'linhas=[[450,[0,0,0,0,0]], [0,[0,0,0,0,0]], [0,[0,0,0,0,0]], [440,[0,"cubo",0]]]' \
+  -D largura_total=2200 -D altura_total=2000 estante.scad
+```
+
+O modelo escolhe sozinho onde vão cantos simples e duplos (dois módulos lado a lado com
+a base, ou o topo, ao mesmo nível) e verifica cada módulo de cima:
+
+- um pé alinhado com o conector de baixo assenta na placa dele;
+- um pé desalinhado assenta num **calço** (`calco.stl`, 3 mm) aparafusado ao tampo de baixo;
+- um pé que caia em cima de um conector de baixo dá erro: as arestas de uma linha têm de
+  coincidir com as da linha de baixo ou ficar a pelo menos 47 mm delas. No exemplo acima,
+  com a linha de cima repartida automaticamente (516,7 mm), o cubo ficava a 38 mm das
+  juntas de baixo; com 440 mm alinha com elas.
+
+Também avisa quando uma prateleira passa de ~45 × t de vão (810 mm em 18 mm): com
+livros, verga. Módulos com 700 mm ou mais levam dois `clip` por aresta.
+
+### Sem costas
+
+Com `costas = false` não há `clip`, os cantos traseiros passam a ser mangas fechadas
+atrás (imprimem de pé, como os da frente) e o `duplo` traseiro aparafusa as laterais
+por dentro do cubo, como o `duplo_frente`. **Sem fundo a estante não tem travamento
+diagonal: tem de ser fixa à parede**, de preferência em todos os níveis.
 
 ## Lista de corte (por cubo, pinho de 18 mm)
 
@@ -52,7 +100,8 @@ Para 9 cubos: 18 bases/tampos, 18 laterais e 9 costas.
 | 12 | `duplo.stl` (entre dois cubos lado a lado, atrás) |
 | 12 | `duplo_frente.stl` (entre dois cubos lado a lado, à frente) |
 | 18 | `clip.stl` (a meio da aresta de trás da base e do tampo) |
-| 102 | `capa.stl` (ou `capas.stl`, placa de 24): tampas dos parafusos das paredes |
+| 0 | `calco.stl` (só em composições com linhas desalinhadas) |
+| 150 | `capa.stl` (ou `capas.stl`, placa de 24): tampas dos parafusos das paredes |
 
 **Material: PETG.** As paredes têm 3–4 mm, por isso, com 4 perímetros
 (bico de 0,4 mm), a peça fica quase toda em perímetros: o enchimento de 40 %
@@ -67,24 +116,29 @@ O pinho "de 18" mede muitas vezes 17,5–18,5 mm.
 
 ## Parafusos dos conectores
 
-Cada conector tem furos escareados nas paredes exteriores, um por tábua.
+Cada conector tem furos escareados, um por tábua (dois na lateral dos cantos simples).
 Usa parafusos de madeira de cabeça escareada **3,5 × 16 mm**: atravessam
 3–4 mm de plástico e entram 12–13 mm na tábua de 18 mm, sem furar do outro lado.
+Com outra espessura, o `build.sh` indica o comprimento (por exemplo 3,5 × 13 para 15 mm
+e 3,5 × 20 para 22 mm).
 
 | Peça | Furos |
 |---|---|
-| `canto` | base (pelo pé), lateral, costas |
-| `canto_frente` | base (pelo pé), lateral |
-| `duplo` | 2 × base, 2 × costas (a parede do meio fica entre duas laterais e não leva furo) |
-| `duplo_frente` | 2 × base, 2 × lateral (por dentro do cubo, pela parede interior) |
+| `canto` | base (pelo pé), lateral por fora **ou** por dentro, costas |
+| `canto_frente` | base (pelo pé), lateral por fora **ou** por dentro |
+| `duplo` | 2 × base, 2 × lateral (por dentro), 2 × costas |
+| `duplo_frente` | 2 × base, 2 × lateral (por dentro) |
 | `clip` | base/tampo, costas |
+| `calco` | 1 × para o tampo de baixo |
 
-Para 3 × 3 são no máximo 192 parafusos. O peso passa de madeira para madeira,
+Para 3 × 3 são no máximo 216 parafusos. O peso passa de madeira para madeira,
 por isso os parafusos só travam as tábuas: basta aparafusar os cantos das pontas
 e os `clip`, e deixar os restantes furos como opção.
 
-No `duplo_frente` a parede de fora fica entre duas laterais, por isso cada lateral
-aparafusa-se por dentro do cubo, pela parede interior (engrossada para 4 mm). O furo
+Nos duplos a parede de fora fica entre duas laterais, por isso cada lateral
+aparafusa-se por dentro do módulo, pela parede interior (engrossada para 4 mm). Os cantos
+simples têm os dois furos: o de fora quando a lateral está à vista, o de dentro quando há
+um módulo encostado (por exemplo, ao lado de um módulo mais alto). O furo de dentro
 fica 18 mm acima da base (ou abaixo do tampo): uma chave curta ou de ponta angular ajuda.
 
 Os furos dos pés e das placas de cima ficam tapados quando se empilham os cubos:
@@ -100,7 +154,7 @@ Os furos das paredes (laterais e costas, 4 mm de plástico) têm um caixilho de
 - O aperto regula-se com `cap_c` (0,05 mm por omissão). Testa primeiro 2–3 capas;
   se ficarem soltas, uma gota de cola resolve. Para desaparafusar, levanta-se com
   a ponta de um x-ato.
-- Para 3 × 3 são 102 capas: 48 nas laterais à vista e o resto nas costas.
+- Para 3 × 3 são no máximo 150 capas: tapam também os furos de lateral que não se usam.
 - Os furos dos pés e das placas de cima (3 mm de plástico) não têm caixilho:
   ficam tapados pelos cubos de cima ou por baixo da estante.
 
@@ -110,7 +164,8 @@ Os furos das paredes (laterais e costas, 4 mm de plástico) têm um caixilho de
 2. Encaixa as laterais e as costas em cima da base e aparafusa-as pelas paredes.
    Põe as capas no fim, depois de tudo apertado.
 3. Encaixa os conectores de cima, pousa o tampo e aparafusa-o pelas placas de cima.
-4. Os cubos de cima assentam diretamente nos de baixo.
+4. Os cubos de cima assentam diretamente nos de baixo. Onde um pé não coincide com
+   um conector de baixo, aparafusa primeiro um `calco` ao tampo de baixo.
 5. Para travar a estrutura, aparafusa madeira a madeira, sem passar pelo plástico:
    - 2 parafusos 4 × 40 da base de cada cubo de cima para o tampo do cubo de baixo;
    - 2 parafusos 4 × 40 entre laterais de cubos vizinhos (18 + 8 + 18 mm: o de 45 furava do outro lado).

@@ -7,7 +7,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 mkdir -p stl render
 rm -f stl/*.stl
-for p in canto canto_espelho canto_frente canto_frente_espelho duplo duplo_frente clip capa capas; do
+for p in canto canto_espelho canto_frente canto_frente_espelho duplo duplo_frente clip calco capa capas; do
   openscad --backend manifold -o "stl/$p.stl" -D "part=\"$p\"" estante.scad 2>/dev/null
   echo "stl/$p.stl"
 done
