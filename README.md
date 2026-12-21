@@ -101,7 +101,12 @@ modelo em JavaScript:
 
 Uma peça nova entra no configurador só por aparecer nesse echo (com o mesmo nome
 que se usa em `part`). Para lhe dar uma descrição, acrescenta-a a `web/pecas.json`;
-rótulos e limites dos campos estão em `web/parametros.json`.
+aí também se declaram as peças sem quantidade nesse echo (`capa`, `capas`, que tiram
+a quantidade da linha `CAPAS:` e só se geram com `capas = true`). Os rótulos e
+limites dos campos estão em `web/parametros.json`; um parâmetro novo no `.scad`
+aparece sozinho em "Mais opções do conector". Se uma combinação de medidas falhar
+um `assert` do modelo (por exemplo tábuas demasiado grossas para o braço `A`),
+a página mostra a mensagem do assert.
 
 A cada push para `main`, o workflow `.github/workflows/pages.yml` testa o
 `estante.scad` com o mesmo wasm, copia-o para o site e publica a pasta `web/`.

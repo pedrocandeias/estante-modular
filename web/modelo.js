@@ -70,11 +70,14 @@ export function lerEchos(texto) {
 // Interpreta as linhas do relatório. O que não for reconhecido continua no
 // relatório completo, que a página mostra tal como vem.
 export function interpretarRelatorio(linhas) {
-  const corte = { titulo: null, pecas: [], notas: [], modulos: null };
+  const corte = { titulo: null, pecas: [], notas: [], avisos: [], modulos: null };
   const impressao = [];   // [{part, qtd}]
-  const parafusos = [];   // linhas de texto
+  const parafusos = [];   // linhas de texto (parafusos e capas)
+  const contagens = {};   // "CAPAS: 102 ..." -> {CAPAS: 102}; "PARAFUSOS 3,5 x 16 (máx.): 192" -> {PARAFUSOS: 192}
   let emCorte = false;
   for (const l of linhas) {
+    const cont = l.match(/^([A-ZÀ-Ý]{3,})\b[^:]*:\s*(\d+)/);
+    if (cont) contagens[cont[1]] = Number(cont[2]);
     if (/^LISTA DE CORTE/i.test(l)) { corte.titulo = l.replace(/:\s*$/, ""); emCorte = true; continue; }
     if (/^IMPRESS/i.test(l)) {
       emCorte = false;
@@ -89,13 +92,14 @@ export function interpretarRelatorio(linhas) {
       // "  2 x base/tampo  392 x 296  (veio na vertical)"
       const p = l.match(/^\s*(\d+)\s*x\s+(.+?)\s{2,}([\d.]+)\s*x\s*([\d.]+)\s*(.*)$/);
       if (p) corte.pecas.push({ qtd: Number(p[1]), nome: p[2].trim(), a: Number(p[3]), b: Number(p[4]), nota: p[5].replace(/^\(|\)$/g, "").trim() });
-      else corte.notas.push(l.trim());
+      // outra linha dentro da lista de corte (por ex. "sem costas: fixar a estante à parede")
+      else corte.avisos.push(l.trim());
       continue;
     }
     emCorte = false;
   }
   const dimensoes = linhas.find((l) => /^Estante:/i.test(l)) || null;
-  return { corte, impressao, parafusos, dimensoes };
+  return { corte, impressao, parafusos, contagens, dimensoes };
 }
 
 // Erros e avisos do OpenSCAD (asserts, sintaxe...)
@@ -113,8 +117,11 @@ export function mensagemErro(linha) {
 
 // Lista final de peças a imprimir: as chaves do echo IMPRESSÃO, pela ordem do
 // modelo, com a descrição de pecas.json (ou do comentário no topo do .scad).
-// Peças marcadas "extra" em pecas.json entram mesmo sem quantidade no echo.
-export function listaPecas(impressao, configPecas, scadTexto = "") {
+// Peças marcadas "extra" em pecas.json entram mesmo sem quantidade no echo;
+// "qtd_de": "CAPAS" tira a quantidade da linha "CAPAS: n" do relatório, e
+// "depende_de": "CAPAS" põe a quantidade a 0 (não se gera) quando essa linha dá 0;
+// "so_se": "capas" põe-na a 0 quando o parâmetro booleano capas está desligado.
+export function listaPecas(impressao, configPecas, scadTexto = "", contagens = {}, parametros = {}) {
   const desc = {};
   for (const m of scadTexto.matchAll(/^\/\/\s+"([\w]+)"\s{2,}(.+)$/gm)) desc[m[1]] = m[2].trim();
   const cfg = Object.fromEntries((configPecas || []).map((p) => [p.part, p]));
@@ -125,6 +132,12 @@ export function listaPecas(impressao, configPecas, scadTexto = "") {
   // se o nome aparecer no ficheiro.
   for (const p of configPecas || [])
     if (p.extra && !lista.some((x) => x.part === p.part) && scadTexto.includes(`"${p.part}"`))
-      lista.push({ part: p.part, qtd: null, descricao: p.descricao || desc[p.part] || "" });
+      lista.push({
+        part: p.part,
+        qtd: p.so_se && parametros[p.so_se] === false ? 0
+          : p.qtd_de && p.qtd_de in contagens ? contagens[p.qtd_de]
+          : p.depende_de && contagens[p.depende_de] === 0 ? 0 : null,
+        descricao: p.descricao || desc[p.part] || "",
+      });
   return lista;
 }

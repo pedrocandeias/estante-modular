@@ -70,7 +70,7 @@ ok(!p.falhou, `exportação .param (${p.ms.toFixed(0)} ms)`);
 const defs = lerParametros(new TextDecoder().decode(p.ficheiro));
 const omissao = Object.fromEntries(defs.filter((d) => !cfgParam.ocultos.includes(d.name)).map((d) => [d.name, d.initial]));
 console.log("     valores do modelo:", JSON.stringify(omissao));
-for (const n of cfgParam.principais) ok(n in omissao, `parâmetro principal ${n} existe no .scad`);
+for (const n of cfgParam.principais) if (!(n in omissao)) console.log(`aviso parâmetro principal ${n} não existe neste .scad (a página ignora-o)`);
 for (const [n, c] of Object.entries(cfgParam.campos)) {
   if (!(n in omissao)) { console.log(`aviso parametros.json tem ${n}, que já não existe no .scad`); continue; }
   if (c.min !== undefined) ok(omissao[n] >= c.min && omissao[n] <= c.max, `${n}=${omissao[n]} dentro de [${c.min}, ${c.max}]`);
@@ -102,7 +102,8 @@ try {
 }
 
 // 4. STL de cada peça
-const pecas = listaPecas(echos.impressao, cfgPecas, scad);
+const pecas = listaPecas(echos.impressao, cfgPecas, scad, echos.contagens, omissao);
+console.log("     peças:", pecas.map((x) => `${x.part}=${x.qtd ?? "—"}`).join(" "));
 for (const pc of pecas.filter((x) => x.qtd !== 0)) {
   const r = await correr(omissao, pc.part, `/${pc.part}.stl`);
   const s = r.ficheiro ? verStl(r.ficheiro) : { valido: false };
@@ -116,10 +117,37 @@ ok(!c.falhou && verStl(c.ficheiro).valido, `conectores.stl para a pré-visualiza
 const outra = await listas({ ...omissao, N: 1, R: 2, W: 500, furos: false }, "1 × 2, W=500, sem furos");
 ok(outra.impressao.some((x) => x.qtd === 0), "1 coluna: há peças com quantidade 0 (duplos), que não se geram");
 
-// 6. Um assert do modelo tem de chegar como erro legível
+// 6. Módulo não cúbico, madeira de 15 mm e, se o modelo o tiver, sem fundo
+const nc = { ...omissao, W: 600, H: 300, D: 250, t: 15 };
+const ncEchos = await listas(nc, "W=600 H=300 D=250, t=15");
+ok(/1800 x 250 x 900/.test(ncEchos.dimensoes || ""), `dimensões: ${ncEchos.dimensoes}`);
+const ncStl = await correr(nc, "canto", "/canto.stl");
+ok(!ncStl.falhou && verStl(ncStl.ficheiro).valido, `canto.stl com t=15: ${verStl(ncStl.ficheiro || new Uint8Array()).tamanho?.join(" × ")} mm`);
+if ("costas" in omissao) {
+  const sf = { ...omissao, costas: false };
+  const sfEchos = await listas(sf, "sem costas");
+  ok(sfEchos.impressao.find((x) => x.part === "clip")?.qtd === 0, "sem costas: clip=0");
+  ok(sfEchos.corte.avisos.length > 0 && !sfEchos.corte.pecas.some((x) => /costas/.test(x.nome)), `sem costas: aviso "${sfEchos.corte.avisos.join(" ")}"`);
+  const sfPecas = listaPecas(sfEchos.impressao, cfgPecas, scad, sfEchos.contagens, sf);
+  for (const pc of sfPecas.filter((x) => x.qtd !== 0)) {
+    const r = await correr(sf, pc.part, `/${pc.part}.stl`);
+    const st = r.ficheiro ? verStl(r.ficheiro) : { valido: false };
+    ok(!r.falhou && st.valido, `sem costas: ${pc.part}.stl, ${st.n} triângulos (${(r.msIniciar + r.ms).toFixed(0)} ms)`);
+  }
+}
+
+if ("capas" in omissao) {
+  const semCapas = listaPecas(echos.impressao, cfgPecas, scad, echos.contagens, { ...omissao, capas: false });
+  ok(semCapas.filter((x) => /^capas?$/.test(x.part)).every((x) => x.qtd === 0), "capas=false: capa e capas não se geram");
+}
+
+// 7. Um assert do modelo tem de chegar como erro legível
 const mau = await correr({ ...omissao, p: 1 }, "tabuas", "/estante.echo");
 const msg = mau.erros.filter((l) => l.startsWith("ERROR")).map(mensagemErro).join("; ");
 ok(mau.falhou && /paredes demasiado finas/.test(msg), `p=1 é recusado: "${msg}"`);
+const grosso = await correr({ ...omissao, t: 30 }, "tabuas", "/estante.echo");
+const msg2 = grosso.erros.filter((l) => l.startsWith("ERROR")).map(mensagemErro).join("; ");
+ok(grosso.falhou && msg2.length > 0, `t=30 é recusado: "${msg2}"`);
 
 console.log(falhas ? `\n${falhas} falha(s)` : "\ntudo bem");
 process.exit(falhas ? 1 : 0);

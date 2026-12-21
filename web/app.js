@@ -156,7 +156,7 @@ function aoMudar() {
   clearTimeout(temporizador);
   temporizador = setTimeout(() => {
     const v = lerFormulario();
-    if (!v) { estado("Há valores fora dos limites."); return; }
+    if (!v) { estado("Há valores fora dos limites."); $(".listas").classList.add("obsoleto"); $("#zip").disabled = true; return; }
     valores = v;
     guardarNoEndereco(v);
     atualizar();
@@ -180,11 +180,13 @@ async function atualizar() {
         mostrarErro(`O modelo recusou estas medidas: ${e.erros.filter((l) => l.startsWith("ERROR")).map(mensagemErro).join("; ") || "erro desconhecido"}`);
         estado("Corrige as medidas para continuar.");
         $("#zip").disabled = true;
+        $(".listas").classList.add("obsoleto");
         continue;
       }
       mostrarErro("");
+      $(".listas").classList.remove("obsoleto");
       const echos = lerEchos(e.texto);
-      const pecas = listaPecas(echos.impressao, cfgPecas, scadTexto);
+      const pecas = listaPecas(echos.impressao, cfgPecas, scadTexto, echos.contagens, v);
       ultimo = { valores: v, echos, pecas };
       mostrarListas(echos, pecas);
       vis.mostrarTabuas(echos.tabuas);
@@ -231,6 +233,13 @@ function mostrarListas(echos, pecas) {
     tb.appendChild(tr);
   }
   $("#corte-notas").textContent = corte.notas.join(" ");
+  const av = $("#avisos");
+  av.hidden = !corte.avisos.length;
+  av.replaceChildren(...corte.avisos.map((t) => {
+    const p = document.createElement("p");
+    p.textContent = t.charAt(0).toUpperCase() + t.slice(1);
+    return p;
+  }));
 
   const ti = $("#impressao tbody");
   ti.replaceChildren();
@@ -264,7 +273,7 @@ function mostrarListas(echos, pecas) {
   const ul = $("#parafusos");
   ul.replaceChildren(...parafusos.map((l) => {
     const li = document.createElement("li");
-    li.textContent = l.replace(/^PARAFUSOS\s*/i, "Parafusos ").replace(/^CAPAS\s*/i, "Capas ");
+    li.textContent = l.replace(/^PARAFUSOS\s*/i, "Parafusos ").replace(/^CAPAS\s*/i, "Capas");
     return li;
   }));
   $("#relatorio").textContent = relatorio.join("\n");
