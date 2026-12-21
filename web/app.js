@@ -1,6 +1,7 @@
 import { zipSync } from "fflate";
 import { Visualizador } from "./visualizador.js";
-import { argumentos, lerParametros, lerEchos, lerErros, mensagemErro, listaPecas } from "./modelo.js";
+import { argumentos, lerParametros, lerEchos, lerErros, mensagemErro, listaPecas, modulosNaMensagem, legivel, CHAVES_COMPOSICAO } from "./modelo.js";
+import { EditorComposicao, grelha, EXEMPLO } from "./composicao.js";
 
 const $ = (s) => document.querySelector(s);
 const fmt = (n) => Number(n).toLocaleString("pt-PT", { maximumFractionDigits: 2 });
@@ -48,6 +49,35 @@ const cacheStl = new Map();   // chave(valores)+part -> {bytes, ms}
 const chave = (v) => JSON.stringify(v);
 const vis = new Visualizador($("#tela"));
 $("#enquadrar").onclick = () => vis.enquadrar(true);
+const editor = new EditorComposicao({ editor: $("#editor"), vista: $("#frente"), aoMudar: () => aoMudar() });
+
+// Valores para o OpenSCAD: formulário + composição do editor
+function valoresCompletos(form) {
+  const c = editor.obter();
+  return { ...form, largura_total: c.largura_total, altura_total: c.altura_total, linhas: c.linhas };
+}
+// Os STL das peças não dependem da composição: gera-os sem ela (a grelha por
+// omissão do modelo), para que mudar a composição não obrigue a gerá-los de novo.
+function valoresPeca(v) {
+  return Object.fromEntries(Object.entries(v).filter(([k]) => !CHAVES_COMPOSICAO.includes(k)));
+}
+// A vista de frente acompanha a largura/altura total logo ao escrever
+for (const id of ["largura_total", "altura_total"]) {
+  $(`#${id}`).addEventListener("input", (e) => {
+    const n = Number(e.target.value);
+    if (Number.isFinite(n) && n > 0) { editor.comp[id] = n; editor.render(); }
+    aoMudar();
+  });
+}
+$("#pre-grelha").onclick = () => definirComposicao(grelha(3, 3, 400, 400));
+$("#ver-conectores").onchange = () => { if (valores.linhas) atualizar(); };
+$("#pre-exemplo").onclick = () => definirComposicao(EXEMPLO);
+function definirComposicao(c) {
+  $("#largura_total").value = c.largura_total;
+  $("#altura_total").value = c.altura_total;
+  editor.definir(c);
+  aoMudar();
+}
 
 function estado(t) { $("#estado").textContent = t; }
 function mostrarErro(t) {
@@ -139,11 +169,13 @@ function lerFormulario() {
 function guardarNoEndereco(v) {
   const q = new URLSearchParams();
   for (const d of defs) if (d.name in v && v[d.name] !== d.initial) q.set(d.name, v[d.name]);
+  q.set("linhas", JSON.stringify(v.linhas));
   history.replaceState(null, "", q.toString() ? `#${q}` : location.pathname + location.search);
 }
 function lerEndereco(base) {
   const v = { ...base };
   for (const [k, x] of new URLSearchParams(location.hash.slice(1))) {
+    if (k === "linhas") { try { v.linhas = JSON.parse(x); } catch { /* ignora */ } continue; }
     const d = defs.find((d) => d.name === k);
     if (!d) continue;
     v[k] = d.type === "number" ? Number(x) : d.type === "boolean" ? x === "true" : x;
@@ -157,8 +189,11 @@ function aoMudar() {
   temporizador = setTimeout(() => {
     const v = lerFormulario();
     if (!v) { estado("Há valores fora dos limites."); $(".listas").classList.add("obsoleto"); $("#zip").disabled = true; return; }
-    valores = v;
-    guardarNoEndereco(v);
+    valores = valoresCompletos(v);
+    editor.comp.largura_total = v.largura_total;
+    editor.comp.altura_total = v.altura_total;
+    editor.definirApoio({ A: v.A ?? 45, w: v.w ?? 4, costas: v.costas ?? true });
+    guardarNoEndereco(valores);
     atualizar();
   }, 350);
 }
@@ -177,7 +212,9 @@ async function atualizar() {
       estado("A calcular as listas…");
       const e = await correr(v, "tabuas", "/estante.echo");
       if (e.falhou) {
-        mostrarErro(`O modelo recusou estas medidas: ${e.erros.filter((l) => l.startsWith("ERROR")).map(mensagemErro).join("; ") || "erro desconhecido"}`);
+        const brutos = e.erros.filter((l) => l.startsWith("ERROR"));
+        mostrarErro(`O modelo recusou esta estante: ${brutos.map(mensagemErro).join("; ") || "erro desconhecido"}`);
+        editor.definirDestaques({ erro: brutos.flatMap(modulosNaMensagem) });
         estado("Corrige as medidas para continuar.");
         $("#zip").disabled = true;
         $(".listas").classList.add("obsoleto");
@@ -189,9 +226,11 @@ async function atualizar() {
       const pecas = listaPecas(echos.impressao, cfgPecas, scadTexto, echos.contagens, v);
       ultimo = { valores: v, echos, pecas };
       mostrarListas(echos, pecas);
+      editor.definirDestaques({ aviso: echos.avisos.flatMap(modulosNaMensagem) });
       vis.mostrarTabuas(echos.tabuas);
       if (deNovo) continue;
-      estado("A gerar os conectores…");
+      if (!$("#ver-conectores").checked) { vis.mostrarConectores(null); estado("Pronto."); continue; }
+      estado("A gerar os conectores para o 3D…");
       const c = await correr(v, "conectores", "/conectores.stl");
       if (deNovo) continue;
       if (c.falhou) { mostrarErro(`Os conectores falharam: ${c.erros.map(mensagemErro).join("; ")}`); continue; }
@@ -228,16 +267,18 @@ function mostrarListas(echos, pecas) {
     const nome = celula(tr, p.nome);
     if (p.nota) { const s = document.createElement("small"); s.textContent = p.nota; nome.append(" ", s); }
     celula(tr, `${fmt(p.a)} × ${fmt(p.b)}`, "num");
-    celula(tr, p.qtd, "num");
-    celula(tr, corte.modulos ? p.qtd * corte.modulos : "—", "num");
+    // formato antigo do modelo: quantidades por módulo
+    celula(tr, corte.porModulo && corte.modulos ? p.qtd * corte.modulos : p.qtd, "num");
     tb.appendChild(tr);
   }
   $("#corte-notas").textContent = corte.notas.join(" ");
   const av = $("#avisos");
-  av.hidden = !corte.avisos.length;
-  av.replaceChildren(...corte.avisos.map((t) => {
+  const todosAvisos = [...corte.avisos, ...echos.avisos];
+  av.hidden = !todosAvisos.length;
+  av.replaceChildren(...todosAvisos.map((t) => {
     const p = document.createElement("p");
-    p.textContent = t.charAt(0).toUpperCase() + t.slice(1);
+    const h = legivel(t);
+    p.textContent = h.charAt(0).toUpperCase() + h.slice(1);
     return p;
   }));
 
@@ -269,11 +310,12 @@ function mostrarListas(echos, pecas) {
   $("#total-pecas").textContent = total;
   $("#zip-estado").textContent = "";
   $("#zip").disabled = false;
+  $("#csv").disabled = !corte.pecas.length;
 
   const ul = $("#parafusos");
   ul.replaceChildren(...parafusos.map((l) => {
     const li = document.createElement("li");
-    li.textContent = l.replace(/^PARAFUSOS\s*/i, "Parafusos ").replace(/^CAPAS\s*/i, "Capas");
+    li.textContent = l.replace(/^PARAFUSOS\b/i, "Parafusos").replace(/^CAPAS\b/i, "Capas");
     return li;
   }));
   $("#relatorio").textContent = relatorio.join("\n");
@@ -282,7 +324,8 @@ function mostrarListas(echos, pecas) {
 // ------------------------------------------------------------
 // STL
 // ------------------------------------------------------------
-async function gerarStl(v, part) {
+async function gerarStl(todos, part) {
+  const v = valoresPeca(todos);
   const k = chave(v) + "|" + part;
   if (cacheStl.has(k)) return cacheStl.get(k);
   const r = await correr(v, part, `/${part}.stl`);
@@ -320,8 +363,18 @@ async function descarregarPeca(part, botao) {
 }
 
 function nomeConjunto(v) {
-  return `estante_${v.N}x${v.R}_${v.W}x${v.H}x${v.D}`;
+  return `estante_${v.largura_total}x${v.D}x${v.altura_total}_${v.t}mm`;
 }
+
+// Lista de corte em CSV (separador ";" e vírgula decimal, como o Excel em português)
+function csvCorte(r) {
+  const n = (x) => String(x).replace(".", ",");
+  const linhas = [`peça;comprimento (veio) mm;largura mm;quantidade;espessura mm`,
+    ...r.echos.corte.pecas.map((p) => [p.nome, n(p.a), n(p.b),
+      r.echos.corte.porModulo && r.echos.corte.modulos ? p.qtd * r.echos.corte.modulos : p.qtd, n(r.valores.t)].join(";"))];
+  return "\ufeff" + linhas.join("\r\n") + "\r\n";
+}
+$("#csv").onclick = () => { if (ultimo) guardar(`${nomeConjunto(ultimo.valores)}_corte.csv`, new TextEncoder().encode(csvCorte(ultimo)), "text/csv"); };
 
 function textoLeia(r) {
   const linhas = [
@@ -351,6 +404,7 @@ $("#zip").onclick = async () => {
       ficheiros[`${p.part}.stl`] = (await gerarStl(r.valores, p.part)).bytes;
     }
     ficheiros["LEIA-ME.txt"] = new TextEncoder().encode(textoLeia(r));
+    ficheiros["lista-de-corte.csv"] = new TextEncoder().encode(csvCorte(r));
     const zip = zipSync(ficheiros, { level: 6 });
     guardar(`${nomeConjunto(r.valores)}.zip`, zip, "application/zip");
     $("#zip-estado").textContent = `${pecas.length} STL gerados em ${fmt((performance.now() - t0) / 1000)} s.`;
@@ -388,12 +442,23 @@ async function arrancar() {
     if (p.falhou) throw new Error(`não consegui ler os parâmetros do modelo: ${p.erros.join("; ")}`);
     defs = lerParametros(p.texto);
     construirFormulario(paramJson);
-    const omissao = Object.fromEntries(defs.filter((d) => !(paramJson.ocultos || []).includes(d.name)).map((d) => [d.name, d.initial]));
-    $("#repor").onclick = () => { preencher(omissao); aoMudar(); };
-    valores = lerEndereco(omissao);
-    preencher(valores);
-    if (!lerFormulario()) estado("Há valores fora dos limites.");
-    else atualizar();
+    const ocultos = paramJson.ocultos || [];
+    const omissao = Object.fromEntries(defs.filter((d) => !ocultos.includes(d.name) || ["largura_total", "altura_total"].includes(d.name)).map((d) => [d.name, d.initial]));
+    // A composição por omissão é a do modelo: com linhas e modulos vazios, o
+    // estante.scad faz uma grelha N x R de módulos W x H. Aqui escreve-se em linhas.
+    const ini = Object.fromEntries(defs.map((d) => [d.name, d.initial]));
+    const compOmissao = grelha(ini.N ?? 3, ini.R ?? 3, ini.W ?? 400, ini.H ?? 400);
+    Object.assign(omissao, { largura_total: compOmissao.largura_total, altura_total: compOmissao.altura_total, linhas: compOmissao.linhas });
+    $("#pre-grelha").textContent = `Grelha ${ini.N ?? 3} × ${ini.R ?? 3} (do modelo)`;
+    $("#pre-grelha").onclick = () => definirComposicao(compOmissao);
+    $("#repor").onclick = () => { preencher(omissao); definirComposicao(compOmissao); };
+    const v0 = lerEndereco(omissao);
+    preencher(v0);
+    editor.definirApoio({ A: v0.A ?? 45, w: v0.w ?? 4, costas: v0.costas ?? true });
+    editor.definir({ largura_total: v0.largura_total, altura_total: v0.altura_total, linhas: v0.linhas });
+    const f = lerFormulario();
+    if (!f) estado("Há valores fora dos limites.");
+    else { valores = valoresCompletos(f); atualizar(); }
   } catch (e) {
     mostrarErro(`Não foi possível arrancar: ${e.message || e}`);
     estado("Falhou.");

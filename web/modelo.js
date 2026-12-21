@@ -13,6 +13,7 @@ export const SCAD = "/estante.scad";
 export function valorScad(v) {
   if (typeof v === "boolean") return v ? "true" : "false";
   if (typeof v === "number") return String(v);
+  if (Array.isArray(v)) return JSON.stringify(v);   // listas (linhas, modulos): JSON é sintaxe válida do OpenSCAD
   return JSON.stringify(String(v));
 }
 
@@ -64,13 +65,19 @@ export function lerEchos(texto) {
     else if (e.etiqueta) (etiquetas[e.etiqueta] ||= []).push(e.dados);
     else relatorio.push(e.texto);
   }
-  return { relatorio, tabuas, etiquetas, ...interpretarRelatorio(relatorio) };
+  const r = interpretarRelatorio(relatorio);
+  // Linha máquina da lista de corte: ECHO: "CORTE", [qtd, "nome", comprimento, largura]
+  if (etiquetas.CORTE)
+    r.corte.pecas = etiquetas.CORTE.map(([qtd, nome, a, b]) => ({ qtd, nome, a, b, nota: "" }));
+  const modulos = etiquetas.MODULO || [];   // [x, z, largura, altura]
+  return { relatorio, tabuas, etiquetas, modulos, ...r };
 }
 
 // Interpreta as linhas do relatório. O que não for reconhecido continua no
 // relatório completo, que a página mostra tal como vem.
 export function interpretarRelatorio(linhas) {
-  const corte = { titulo: null, pecas: [], notas: [], avisos: [], modulos: null };
+  const corte = { titulo: null, pecas: [], notas: [], avisos: [], modulos: null, porModulo: false };
+  const avisos = [];      // linhas "AVISO: ..." (por exemplo, prateleira que verga)
   const impressao = [];   // [{part, qtd}]
   const parafusos = [];   // linhas de texto (parafusos e capas)
   const contagens = {};   // "CAPAS: 102 ..." -> {CAPAS: 102}; "PARAFUSOS 3,5 x 16 (máx.): 192" -> {PARAFUSOS: 192}
@@ -78,7 +85,13 @@ export function interpretarRelatorio(linhas) {
   for (const l of linhas) {
     const cont = l.match(/^([A-ZÀ-Ý]{3,})\b[^:]*:\s*(\d+)/);
     if (cont) contagens[cont[1]] = Number(cont[2]);
-    if (/^LISTA DE CORTE/i.test(l)) { corte.titulo = l.replace(/:\s*$/, ""); emCorte = true; continue; }
+    if (/^LISTA DE CORTE/i.test(l)) {
+      corte.titulo = l.replace(/:\s*$/, "");
+      corte.porModulo = /por m[óo]dulo/i.test(l);   // formato antigo: quantidades por módulo
+      emCorte = true;
+      continue;
+    }
+    if (/^AVISO\b/i.test(l)) { emCorte = false; avisos.push(l.replace(/^AVISO:?\s*/i, "")); continue; }
     if (/^IMPRESS/i.test(l)) {
       emCorte = false;
       for (const m of l.replace(/^[^:]*:/, "").matchAll(/([\w$]+)\s*=\s*(\d+)/g))
@@ -89,6 +102,7 @@ export function interpretarRelatorio(linhas) {
     if (emCorte && /^\s/.test(l)) {
       const mod = l.match(/módulos?:\s*(\d+)/i);
       if (mod) { corte.modulos = Number(mod[1]); corte.notas.push(l.trim()); continue; }
+      if (/^\s*área/i.test(l)) { corte.notas.push(l.trim()); continue; }
       // "  2 x base/tampo  392 x 296  (veio na vertical)"
       const p = l.match(/^\s*(\d+)\s*x\s+(.+?)\s{2,}([\d.]+)\s*x\s*([\d.]+)\s*(.*)$/);
       if (p) corte.pecas.push({ qtd: Number(p[1]), nome: p[2].trim(), a: Number(p[3]), b: Number(p[4]), nota: p[5].replace(/^\(|\)$/g, "").trim() });
@@ -99,7 +113,7 @@ export function interpretarRelatorio(linhas) {
     emCorte = false;
   }
   const dimensoes = linhas.find((l) => /^Estante:/i.test(l)) || null;
-  return { corte, impressao, parafusos, contagens, dimensoes };
+  return { corte, impressao, parafusos, contagens, dimensoes, avisos };
 }
 
 // Erros e avisos do OpenSCAD (asserts, sintaxe...)
@@ -110,9 +124,23 @@ export function lerErros(texto) {
 // Mensagem legível de um assert falhado:
 // ERROR: Assertion '(p >= 2)' failed: "paredes demasiado finas" in file ...
 export function mensagemErro(linha) {
-  const m = linha.match(/Assertion\s+'(.*?)'\s+failed(?::\s*"(.*?)")?/);
-  if (m) return m[2] || `condição falhada: ${m[1]}`;
+  // a mensagem pode ter aspas lá dentro ("canto"): vai até ao último '" in file'
+  const m = linha.match(/Assertion\s+'(.*?)'\s+failed(?::\s*"(.*)"\s+in file\b|:\s*"(.*)")?/);
+  if (m) return legivel(m[2] || m[3] || `condição falhada: ${m[1]}`);
   return linha.replace(/^ERROR:\s*/, "");
+}
+
+// Troca "[x, z, largura, altura]" por "880 × 440 mm (x=0, z=1560)" e resume
+// listas longas do modelo ("[módulo, pé x0..x1]: [[...]]") nos módulos citados.
+const VETOR4 = /\[\s*(-?[\d.]+),\s*(-?[\d.]+),\s*(-?[\d.]+),\s*(-?[\d.]+)\s*\]/g;
+const fmtMod = (x, z, l, a) => `${l} × ${a} mm (x=${x}, z=${z})`;
+export function legivel(texto) {
+  const lista = String(texto).match(/^(.*?)\s*\[[^\]]*\]:\s*(\[\[.*)$/);
+  if (lista) {
+    const mods = [...new Set(modulosNaMensagem(lista[2]).map((q) => fmtMod(...q)))];
+    return `${lista[1].replace(/[\s.;]+$/, "")}. Módulos: ${mods.join("; ")}.`;
+  }
+  return String(texto).replace(VETOR4, (_, x, z, l, a) => fmtMod(x, z, l, a));
 }
 
 // Lista final de peças a imprimir: as chaves do echo IMPRESSÃO, pela ordem do
@@ -140,4 +168,70 @@ export function listaPecas(impressao, configPecas, scadTexto = "", contagens = {
         descricao: p.descricao || desc[p.part] || "",
       });
   return lista;
+}
+
+// ------------------------------------------------------------
+// Composição em linhas (pré-visualização 2D imediata, sem esperar pelo wasm).
+// É uma cópia da regra do estante.scad (funções auto/cumul e o apoio dos pés)
+// só para desenhar e assinalar problemas enquanto se edita; quem decide são
+// os echos MODULO e os asserts do modelo, que a página mostra a seguir.
+// ------------------------------------------------------------
+export const CHAVES_COMPOSICAO = ["linhas", "modulos", "largura_total", "altura_total", "W", "H", "N", "R"];
+
+const soma = (v) => v.reduce((a, b) => a + b, 0);
+// 0 -> reparte o que sobra; "cubo" -> igual a `cubo`
+function auto(v, total, cubo = 0) {
+  const f = v.map((x) => (x === "cubo" ? cubo : x));
+  const n0 = f.filter((x) => x === 0).length;
+  const r = n0 > 0 ? (total - soma(f)) / n0 : 0;
+  return f.map((x) => (x === 0 ? r : x));
+}
+const cumul = (v) => v.map((_, i) => soma(v.slice(0, i)));
+
+// linhas = [[altura, [larguras]]], de baixo para cima -> [{x, z, l, a, linha, coluna}]
+export function resolverLinhas(linhas, larguraTotal, alturaTotal) {
+  const LH = auto(linhas.map((l) => l[0]), alturaTotal);
+  const LZ = cumul(LH);
+  const mods = [];
+  linhas.forEach((l, j) => {
+    const ws = auto(l[1], larguraTotal, LH[j]);
+    const xs = cumul(ws);
+    ws.forEach((wd, i) => mods.push({ x: xs[i], z: LZ[j], l: wd, a: LH[j], linha: j, coluna: i }));
+  });
+  return { mods, alturas: LH };
+}
+
+const iguais = (a, b) => Math.abs(a - b) < 1e-6;
+
+// Pés dos módulos que não estão no chão: alinhados com um conector de baixo,
+// num calço sobre a madeira, ou em conflito (o assert do modelo vai recusar).
+// k = {A, w, costas}
+export function verificarApoio(mods, k) {
+  const ncl = (m) => (m.l >= 700 ? 2 : 1);
+  const pes = (m) => [
+    [m.x, m.x + k.A, "canto"], [m.x + m.l - k.A, m.x + m.l, "canto"],
+    ...(k.costas ? Array.from({ length: ncl(m) }, (_, i) => {
+      const cx = m.x + (m.l * (i + 1)) / (ncl(m) + 1);
+      return [cx - k.A / 2, cx + k.A / 2, "clip"];
+    }) : []),
+  ];
+  const resultado = [];
+  for (const m of mods) {
+    if (m.z <= 0) continue;
+    const debaixo = mods.filter((b) => iguais(b.z + b.a, m.z));
+    const placas = debaixo.flatMap(pes);
+    for (const f of pes(m)) {
+      const alinhado = placas.some((q) => iguais(q[0], f[0]) && iguais(q[1], f[1]));
+      const madeira = debaixo.some((b) => b.x + k.w <= f[0] + 1e-6 && f[1] <= b.x + b.l - k.w + 1e-6) &&
+        !placas.some((q) => q[0] < f[1] + 2 && f[0] < q[1] + 2);
+      resultado.push({ modulo: m, x0: f[0], x1: f[1], tipo: f[2], estado: alinhado ? "alinhado" : madeira ? "calco" : "conflito" });
+    }
+  }
+  return resultado;
+}
+
+// Módulos citados numa mensagem do modelo ("módulo [0, 450, 440, 555]: ...")
+export function modulosNaMensagem(texto) {
+  return [...String(texto).matchAll(/\[\s*(-?[\d.]+),\s*(-?[\d.]+),\s*(-?[\d.]+),\s*(-?[\d.]+)\s*\]/g)]
+    .map((m) => m.slice(1, 5).map(Number));
 }

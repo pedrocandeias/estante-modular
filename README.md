@@ -85,8 +85,18 @@ diagonal: tem de ser fixa à parede**, de preferência em todos os níveis.
 
 **https://pedrocandeias.github.io/estante-modular/**
 
-Escolhe as medidas, vê a montagem em 3D, lê a lista de corte, a lista de impressão
-e a contagem de parafusos, e descarrega os STL (um a um ou todos num ZIP).
+Compõe a estante em linhas de módulos (por exemplo 2,20 × 2,00 m com uma linha de
+baixo mais alta e, em cima, paralelepípedo + cubo + paralelepípedo), escolhe a
+madeira (espessura, profundidade, com ou sem fundo), vê a frente em 2D e a montagem
+em 3D, lê a lista de corte (também em CSV), a lista de impressão e a contagem de
+parafusos e capas, e descarrega os STL (um a um ou todos num ZIP).
+
+A vista de frente desenha-se logo em JavaScript enquanto se edita e assinala os pés
+que cairiam em cima de um conector de baixo; quem decide é o modelo: os módulos vêm
+dos `echo("MODULO")` e, se a composição falhar um `assert`, a página mostra a
+mensagem e pinta os módulos citados. Os STL das peças não dependem da composição
+(só de `t`, `D`, `c`, `costas`, `furos`...), por isso mudar a composição não obriga
+a gerá-los de novo.
 
 O configurador corre o próprio `estante.scad` no browser, com o OpenSCAD compilado
 para WebAssembly ([openscad-wasm](https://www.npmjs.com/package/openscad-wasm) 0.0.4,
@@ -94,7 +104,8 @@ OpenSCAD 2025.07.18, backend manifold), num Web Worker. Não há uma segunda có
 modelo em JavaScript:
 
 - os valores por omissão vêm da exportação de parâmetros do OpenSCAD (`-o x.param`);
-- a lista de corte, a de impressão e os parafusos vêm dos `echo` do modelo;
+- a lista de corte vem dos `echo("CORTE", [qtd, nome, comprimento, largura])`, e a de
+  impressão, os parafusos, as capas e os avisos dos outros `echo` do modelo;
 - as tábuas da pré-visualização vêm dos `echo("TABUA", ...)` de `part="tabuas"` e os
   conectores do STL de `part="conectores"`;
 - as peças a imprimir são as chaves do echo `IMPRESSÃO: nome=qtd ...`.

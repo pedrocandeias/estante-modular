@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Configurador de estantes</title>
-  <meta name="description" content="Escolhe as medidas da estante modular em pinho, vê a montagem em 3D e descarrega os conectores para imprimir.">
+  <meta name="description" content="Compõe uma estante modular em pinho com módulos de várias medidas, vê-a em 3D, tira a lista de corte e descarrega os conectores para imprimir.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='1' width='14' height='14' fill='none' stroke='%239c7a45' stroke-width='2'/%3E%3Cpath d='M1 8h14M8 1v14' stroke='%239c7a45' stroke-width='2'/%3E%3Crect x='0' y='0' width='4' height='4' fill='%232d6e8e'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -31,19 +31,27 @@
   </header>
 
   <main class="grelha">
-    <section class="vista" aria-label="Pré-visualização 3D">
-      <div id="tela" class="tela"></div>
-      <div class="vista-barra">
-        <span id="estado" class="estado" role="status">A carregar o OpenSCAD…</span>
-        <button type="button" id="enquadrar" class="botao-leve">Enquadrar</button>
+    <form id="opcoes" class="opcoes" autocomplete="off" aria-label="Composição e opções" onsubmit="return false">
+      <h2>Composição</h2>
+      <p class="sub">Linhas de módulos, de cima para baixo como se veem. Em cada medida, <em>auto</em> reparte o que sobra da largura ou da altura total, <em>cubo</em> faz a largura igual à altura da linha.</p>
+      <div class="campos">
+        <div class="campo">
+          <label for="largura_total">Largura total</label>
+          <div class="entrada"><input type="number" id="largura_total" data-nome="largura_total" data-tipo="number" inputmode="decimal" min="140" max="6000" step="1" required><span class="unidade">mm</span></div>
+        </div>
+        <div class="campo">
+          <label for="altura_total">Altura total</label>
+          <div class="entrada"><input type="number" id="altura_total" data-nome="altura_total" data-tipo="number" inputmode="decimal" min="150" max="3000" step="1" required><span class="unidade">mm</span></div>
+        </div>
       </div>
-      <div id="erro" class="erro" role="alert" hidden></div>
-      <div id="avisos" class="aviso" role="status" hidden></div>
-    </section>
+      <div class="predefinidas">
+        <span>Começar de:</span>
+        <button type="button" class="botao-leve" id="pre-grelha">Grelha 3 × 3</button>
+        <button type="button" class="botao-leve" id="pre-exemplo">2,20 × 2,00 m</button>
+      </div>
+      <div id="editor" class="editor"></div>
 
-    <form id="opcoes" class="opcoes" autocomplete="off" aria-label="Medidas e opções">
-      <h2>Medidas</h2>
-      <p class="sub">Medidas exteriores de cada módulo. Largura, altura e profundidade são independentes (o módulo não tem de ser um cubo), e a madeira não tem de ser de 18 mm.</p>
+      <h2 class="h2-sep">Madeira e conectores</h2>
       <div id="campos-principais" class="campos"></div>
       <details id="mais">
         <summary>Mais opções do conector</summary>
@@ -54,15 +62,40 @@
       </div>
     </form>
 
+    <section class="vista" aria-label="Pré-visualização">
+      <div class="vistas">
+        <figure class="painel">
+          <div id="frente" class="frente"></div>
+          <figcaption class="legenda">
+            <span><i class="cor pe-alinhado"></i>pé sobre um conector</span>
+            <span><i class="cor pe-calco"></i>pé sobre calço</span>
+            <span><i class="cor pe-conflito"></i>pé em cima de um conector: alinha ou afasta a aresta</span>
+          </figcaption>
+        </figure>
+        <figure class="painel">
+          <div id="tela" class="tela"></div>
+          <figcaption class="legenda legenda-3d">
+            <label class="interruptor-mini"><input type="checkbox" id="ver-conectores" checked> Mostrar conectores</label>
+            <span>Arrasta para rodar.</span>
+            <button type="button" id="enquadrar" class="botao-leve">Enquadrar</button>
+          </figcaption>
+        </figure>
+      </div>
+      <p id="estado" class="estado" role="status">A carregar o OpenSCAD…</p>
+      <div id="erro" class="erro" role="alert" hidden></div>
+      <div id="avisos" class="aviso" role="status" hidden></div>
+    </section>
+
     <section class="listas" aria-label="Listas">
       <div class="bloco">
         <h2>Lista de corte</h2>
         <p class="sub" id="corte-titulo"></p>
         <table class="tabela" id="corte">
-          <thead><tr><th>Peça</th><th class="num">Medida (mm)</th><th class="num">Por módulo</th><th class="num">Total</th></tr></thead>
+          <thead><tr><th>Peça</th><th class="num">Comprimento × largura (mm)</th><th class="num">Qtd</th></tr></thead>
           <tbody></tbody>
         </table>
         <p class="sub" id="corte-notas"></p>
+        <button type="button" id="csv" class="botao-leve" disabled>Descarregar lista de corte (CSV)</button>
       </div>
 
       <div class="bloco">

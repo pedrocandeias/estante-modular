@@ -82,7 +82,10 @@ export class Visualizador {
     const centro = caixa.getCenter(new THREE.Vector3());
     const tamanho = caixa.getSize(new THREE.Vector3()).length();
     this.controlos.target.copy(centro);
-    if (this.enquadrado && !forcar) return;   // mantém o ângulo escolhido pelo utilizador
+    // mantém o ângulo escolhido pelo utilizador, salvo se a estante mudou muito de tamanho
+    const mudouMuito = this.tamanho && Math.abs(tamanho / this.tamanho - 1) > 0.15;
+    this.tamanho = tamanho;
+    if (this.enquadrado && !forcar && !mudouMuito) return;
     this.camara.position.set(centro.x - 0.75 * tamanho, centro.y + 1.55 * tamanho, centro.z + 0.55 * tamanho);
     this.camara.lookAt(centro);
     this.enquadrado = true;

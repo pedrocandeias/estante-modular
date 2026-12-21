@@ -1,16 +1,20 @@
 {
-  "_leia": "Rótulos e limites dos campos. Os valores por omissão NÃO estão aqui: vêm do estante.scad (exportação .param do OpenSCAD). Um parâmetro novo no .scad aparece sozinho em 'Mais opções', sem limites. Os asserts do modelo continuam a valer: se uma combinação os violar, a página mostra a mensagem do assert.",
+  "_leia": "Rótulos e limites dos campos. Os valores por omissão NÃO estão aqui: vêm do estante.scad (exportação .param do OpenSCAD). Um parâmetro novo no .scad aparece sozinho em 'Mais opções', sem limites. Os asserts do modelo continuam a valer: se uma combinação os violar, a página mostra a mensagem do assert. A composição (linhas, largura_total, altura_total) edita-se no editor de linhas; W, H, N e R (a grelha) só servem para a composição inicial.",
   "ocultos": [
     "part",
     "$fn",
-    "BIG"
-  ],
-  "principais": [
+    "BIG",
     "W",
     "H",
-    "D",
     "N",
     "R",
+    "largura_total",
+    "altura_total",
+    "linhas",
+    "modulos"
+  ],
+  "principais": [
+    "D",
     "t",
     "costas",
     "c",

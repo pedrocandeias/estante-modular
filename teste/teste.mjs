@@ -8,7 +8,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { createOpenSCAD } from "openscad-wasm";
-import { argumentos, lerParametros, lerEchos, lerErros, mensagemErro, listaPecas } from "../web/modelo.js";
+import { argumentos, lerParametros, lerEchos, lerErros, mensagemErro, listaPecas, resolverLinhas, verificarApoio, modulosNaMensagem } from "../web/modelo.js";
 
 const aqui = path.dirname(fileURLToPath(import.meta.url));
 const raiz = path.join(aqui, "..");
@@ -72,7 +72,8 @@ const omissao = Object.fromEntries(defs.filter((d) => !cfgParam.ocultos.includes
 console.log("     valores do modelo:", JSON.stringify(omissao));
 for (const n of cfgParam.principais) if (!(n in omissao)) console.log(`aviso parâmetro principal ${n} não existe neste .scad (a página ignora-o)`);
 for (const [n, c] of Object.entries(cfgParam.campos)) {
-  if (!(n in omissao)) { console.log(`aviso parametros.json tem ${n}, que já não existe no .scad`); continue; }
+  if (!defs.some((d) => d.name === n)) { console.log(`aviso parametros.json tem ${n}, que já não existe no .scad`); continue; }
+  if (!(n in omissao)) continue;
   if (c.min !== undefined) ok(omissao[n] >= c.min && omissao[n] <= c.max, `${n}=${omissao[n]} dentro de [${c.min}, ${c.max}]`);
 }
 
@@ -141,7 +142,44 @@ if ("capas" in omissao) {
   ok(semCapas.filter((x) => /^capas?$/.test(x.part)).every((x) => x.qtd === 0), "capas=false: capa e capas não se geram");
 }
 
-// 7. Um assert do modelo tem de chegar como erro legível
+// 7. Composição em linhas (se o modelo a suportar): o desenho em JS tem de
+//    coincidir com os módulos do modelo, e a pré-verificação dos pés com o assert
+if (scad.includes("linhas")) {
+  const exemplo = { largura_total: 2200, altura_total: 2000,
+    linhas: [[450, [0, 0, 0, 0, 0]], [0, [0, 0, 0, 0, 0]], [0, [0, 0, 0, 0, 0]], [440, [0, "cubo", 0]]] };
+  const ex = await listas({ ...omissao, ...exemplo }, "2,20 x 2,00 m (linhas)");
+  const js = resolverLinhas(exemplo.linhas, exemplo.largura_total, exemplo.altura_total).mods.map((m) => [m.x, m.z, m.l, m.a]);
+  ok(JSON.stringify(js) === JSON.stringify(ex.modulos), `MODULO do modelo = desenho em JS (${ex.modulos.length} módulos)`);
+  ok(/2200 x 300 x 2000/.test(ex.dimensoes || ""), `dimensões: ${ex.dimensoes}`);
+  ok(ex.corte.pecas.length > 0 && ex.corte.pecas.every((x) => x.qtd > 0 && x.a > 0 && x.b > 0), `corte (linha CORTE): ${ex.corte.pecas.map((x) => `${x.qtd}x ${x.nome} ${x.a}x${x.b}`).join(", ")}`);
+  console.log(`     notas: ${ex.corte.notas.join(" | ")}; avisos: ${ex.avisos.join(" | ") || "(nenhum)"}`);
+  const apoioEx = verificarApoio(resolverLinhas(exemplo.linhas, 2200, 2000).mods, { A: omissao.A, w: omissao.w, costas: true });
+  const calcosJs = apoioEx.filter((f) => f.estado === "calco").length;
+  ok(!apoioEx.some((f) => f.estado === "conflito"), `pré-verificação JS: sem conflitos (${calcosJs} pés em calço)`);
+  const ex2 = listaPecas(ex.impressao, cfgPecas, scad, ex.contagens, omissao);
+  console.log("     peças:", ex2.map((x) => `${x.part}=${x.qtd ?? "—"}`).join(" "));
+
+  // aresta de cima desviada 20 mm da de baixo: o pé cai em cima de um conector
+  const mau = { largura_total: 1200, altura_total: 800, linhas: [[0, [0, 0]], [0, [580, 0]]] };
+  const apoioMau = verificarApoio(resolverLinhas(mau.linhas, 1200, 800).mods, { A: omissao.A, w: omissao.w, costas: true });
+  const conflitosJs = apoioMau.filter((f) => f.estado === "conflito");
+  const r = await correr({ ...omissao, ...mau }, "tabuas", "/estante.echo");
+  const msgs = r.erros.filter((l) => l.startsWith("ERROR")).map(mensagemErro);
+  ok(conflitosJs.length > 0 && r.falhou, `aresta desviada 20 mm: JS assinala ${conflitosJs.length} pés, o modelo recusa: "${msgs.join("; ").slice(0, 160)}…"`);
+  const citados = r.erros.flatMap(modulosNaMensagem);
+  ok(citados.some((q) => conflitosJs.some((f) => f.modulo.x === q[0] && f.modulo.z === q[1])), `a mensagem cita o módulo em conflito: ${JSON.stringify(citados.slice(0, 2))}`);
+
+  // afastada 100 mm (>= A + 2): aceite, com calços
+  const bom = { largura_total: 1200, altura_total: 800, linhas: [[0, [0, 0]], [0, [500, 0]]] };
+  const rb = await listas({ ...omissao, ...bom }, "aresta afastada 100 mm");
+  ok(rb.impressao.find((x) => x.part === "calco")?.qtd > 0, `calço: ${rb.impressao.find((x) => x.part === "calco")?.qtd}`);
+
+  // largura mínima
+  const estreito = await correr({ ...omissao, largura_total: 1200, altura_total: 400, linhas: [[0, [100, 0]]] }, "tabuas", "/estante.echo");
+  ok(estreito.falhou, `módulo de 100 mm recusado: "${estreito.erros.filter((l) => l.startsWith("ERROR")).map(mensagemErro).join("; ")}"`);
+}
+
+// 8. Um assert do modelo tem de chegar como erro legível
 const mau = await correr({ ...omissao, p: 1 }, "tabuas", "/estante.echo");
 const msg = mau.erros.filter((l) => l.startsWith("ERROR")).map(mensagemErro).join("; ");
 ok(mau.falhou && /paredes demasiado finas/.test(msg), `p=1 é recusado: "${msg}"`);
