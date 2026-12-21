@@ -18,6 +18,7 @@
 //   "duplo"                 canto traseiro entre dois módulos lado a lado
 //   "duplo_frente"          canto frontal entre dois módulos lado a lado
 //   "clip"                  grampo a meio da aresta das costas (base/tampo + costas)
+//   "capa" | "capas"        tampa dos parafusos das paredes (uma / placa de cap_n)
 //   "conectores" | "tabuas" | "montagem"   (pré-visualização e render)
 // ============================================================
 
@@ -46,6 +47,15 @@ base_cut = 4;    // chanfro da aresta de apoio na impressão a 45° [mm]
 furos   = true;
 screw_d = 4.0;   // furo passante no plástico (parafuso 3,5) [mm]
 head_d  = 7.2;   // cabeça escareada a 90° [mm]
+
+/* [Capas dos parafusos] */
+// Nas paredes de 4 mm a cabeça do parafuso fica rebaixada cap_h num caixilho
+// cilíndrico; a capa entra à pressão nesse caixilho e fica à face.
+capas   = true;
+cap_d   = 8.0;   // diâmetro do caixilho [mm]
+cap_h   = 1.2;   // profundidade do caixilho [mm]
+cap_c   = 0.05;  // folga radial da capa (aperto: o furo impresso sai mais pequeno) [mm]
+cap_n   = 24;    // capas por placa de impressão
 
 /* [Saída] */
 part = "montagem";
@@ -93,21 +103,29 @@ module cbox(s) {
 }
 
 // Braços: ao longo da aresta lateral (y) e da aresta das costas (x)
-module braco_y(len = A) cbox([X1, len, ZA]);
+module braco_y(len = A, wx = X1) cbox([wx, len, ZA]);
 module braco_x(len = A) cbox([len, Y1, ZA]);
 
-// Furo escareado que entra pela face exterior (plano z=0) no sentido +z
-module furo() {
+// Furo escareado que entra pela face exterior (plano z=0) no sentido +z.
+// cap=true: caixilho para a capa, com a cabeça rebaixada cap_h (só paredes de 4 mm).
+module furo(cap = false) {
     if (furos) {
+        r = (cap && capas) ? cap_h : 0;
         translate([0, 0, -1]) cylinder(d = screw_d, h = w + 2);
-        translate([0, 0, -0.01]) cylinder(d1 = head_d, d2 = screw_d, h = (head_d - screw_d) / 2);
+        translate([0, 0, r - 0.01]) cylinder(d1 = head_d, d2 = screw_d, h = (head_d - screw_d) / 2);
+        if (r > 0) translate([0, 0, -1]) cylinder(d = cap_d, h = r + 1, $fn = 48);
     }
 }
-module furo_z(x, y) translate([x, y, 0]) furo();                      // pé -> base
-module furo_x(y, z) translate([0, y, z]) rotate([0, 90, 0]) furo();   // parede -> lateral
-module furo_y(x, z) translate([x, 0, z]) rotate([-90, 0, 0]) furo();  // parede -> costas
+module furo_z(x, y) translate([x, y, 0]) furo();                           // pé -> base
+module furo_x(y, z) translate([0, y, z]) rotate([0, 90, 0]) furo(true);     // parede -> lateral
+module furo_y(x, z) translate([x, 0, z]) rotate([-90, 0, 0]) furo(true);    // parede -> costas
+module furo_xi(x, y, z) translate([x, y, z]) rotate([0, -90, 0]) furo(true); // parede interior -> lateral
 
 ZF = ZP + G/2;           // altura dos furos nas laterais e costas
+XI = w + t + w;          // duplo_frente: parede interior engrossada para w (cabe o caixilho)
+ZI = ZA - 7;             // duplo_frente: furo interior mais alto, longe da base (chave de fendas)
+
+assert(cap_h + (head_d - screw_d)/2 <= w - 1, "caixilho da capa demasiado fundo para a parede");
 
 // Canto traseiro. lat=false nos duplos: a parede da lateral fica entre
 // duas laterais e não é acessível, por isso não leva furo.
@@ -121,14 +139,30 @@ module canto3(lat = true) {
     }
 }
 
-// Canto frontal: manga aberta à frente (local: y=0 é a face da frente)
+// Canto frontal: manga aberta à frente (local: y=0 é a face da frente).
+// lat=false nos duplos: a parede exterior fica entre duas laterais, por isso a
+// lateral aparafusa-se por dentro do cubo, pela parede interior (engrossada para w).
 module canto2(lat = true) {
+    wx = lat ? X1 : XI;
     difference() {
-        braco_y();
+        braco_y(A, wx);
         cut_base(-BIG/2); cut_lateral(-BIG/2);
-        furo_z((w + X1)/2, A/2);
+        furo_z((w + wx)/2, A/2);
         if (lat) furo_x(A/2, ZF);
+        else     furo_xi(wx, A/2, ZI);
     }
+}
+
+// Capa: tampão à face no caixilho. Imprime com a face à vista na mesa;
+// o chanfro de cima ajuda a entrar.
+module capa() {
+    d = cap_d - 2*cap_c; h = cap_h - 0.1; k = 0.3;
+    cylinder(d = d, h = h - k, $fn = 48);
+    translate([0, 0, h - k]) cylinder(d1 = d, d2 = d - 2*k, h = k, $fn = 48);
+}
+module capas_placa() {
+    cols = ceil(sqrt(cap_n)); s = cap_d + 3;
+    for (i = [0:cap_n-1]) translate([(i % cols)*s, floor(i / cols)*s, 0]) capa();
 }
 
 // Grampo a meio da aresta das costas, centrado em x=0
@@ -220,7 +254,10 @@ echo(str("IMPRESSÃO: canto=", 2*R, " canto_espelho=", 2*R,
          " canto_frente=", 2*R, " canto_frente_espelho=", 2*R,
          " duplo=", 2*R*(N-1), " duplo_frente=", 2*R*(N-1), " clip=", 2*N*R));
 echo(str("PARAFUSOS 3,5 x 16 (máx.): ",
-         4*R*3 + 4*R*2 + 2*R*(N-1)*4 + 2*R*(N-1)*2 + 2*N*R*2));
+         4*R*3 + 4*R*2 + 2*R*(N-1)*4 + 2*R*(N-1)*4 + 2*N*R*2));
+echo(str("CAPAS (laterais + costas): ",
+         4*R*2 + 4*R*1 + 2*R*(N-1)*2 + 2*R*(N-1)*2 + 2*N*R*1,
+         "  (só laterais à vista: ", 4*R + 4*R + 2*R*(N-1)*2, ")"));
 echo(str("Estante: ", N*W, " x ", D, " x ", R*H, " mm"));
 
 // ============================================================
@@ -233,6 +270,8 @@ else if (part == "canto_frente_espelho") mirror([1,0,0]) print_frente() canto2()
 else if (part == "duplo")                print_45() duplo3();
 else if (part == "duplo_frente")         print_frente() duplo2();
 else if (part == "clip")                 print_clip() clip();
+else if (part == "capa")                 capa();
+else if (part == "capas")                capas_placa();
 else if (part == "conectores")           conectores();
 else if (part == "tabuas")               tabuas();
 else                                     montagem();

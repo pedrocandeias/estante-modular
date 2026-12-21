@@ -52,6 +52,7 @@ Para 9 cubos: 18 bases/tampos, 18 laterais e 9 costas.
 | 12 | `duplo.stl` (entre dois cubos lado a lado, atrás) |
 | 12 | `duplo_frente.stl` (entre dois cubos lado a lado, à frente) |
 | 18 | `clip.stl` (a meio da aresta de trás da base e do tampo) |
+| 102 | `capa.stl` (ou `capas.stl`, placa de 24): tampas dos parafusos das paredes |
 
 **Material: PETG.** As paredes têm 3–4 mm, por isso, com 4 perímetros
 (bico de 0,4 mm), a peça fica quase toda em perímetros: o enchimento de 40 %
@@ -75,20 +76,39 @@ Usa parafusos de madeira de cabeça escareada **3,5 × 16 mm**: atravessam
 | `canto` | base (pelo pé), lateral, costas |
 | `canto_frente` | base (pelo pé), lateral |
 | `duplo` | 2 × base, 2 × costas (a parede do meio fica entre duas laterais e não leva furo) |
-| `duplo_frente` | 2 × base |
+| `duplo_frente` | 2 × base, 2 × lateral (por dentro do cubo, pela parede interior) |
 | `clip` | base/tampo, costas |
 
-Para 3 × 3 são no máximo 168 parafusos. O peso passa de madeira para madeira,
+Para 3 × 3 são no máximo 192 parafusos. O peso passa de madeira para madeira,
 por isso os parafusos só travam as tábuas: basta aparafusar os cantos das pontas
 e os `clip`, e deixar os restantes furos como opção.
 
+No `duplo_frente` a parede de fora fica entre duas laterais, por isso cada lateral
+aparafusa-se por dentro do cubo, pela parede interior (engrossada para 4 mm). O furo
+fica 18 mm acima da base (ou abaixo do tampo): uma chave curta ou de ponta angular ajuda.
+
 Os furos dos pés e das placas de cima ficam tapados quando se empilham os cubos:
 aparafusa-os **antes** de pousar o cubo seguinte.
+
+## Capas dos parafusos
+
+Os furos das paredes (laterais e costas, 4 mm de plástico) têm um caixilho de
+Ø 8 × 1,2 mm por cima do escareado: a cabeça fica rebaixada e a `capa` entra
+à pressão e fica à face. Por baixo da cabeça ficam 1,2 mm de plástico.
+
+- Imprime a capa com a face à vista na mesa (o STL já vem assim): fica lisa.
+- O aperto regula-se com `cap_c` (0,05 mm por omissão). Testa primeiro 2–3 capas;
+  se ficarem soltas, uma gota de cola resolve. Para desaparafusar, levanta-se com
+  a ponta de um x-ato.
+- Para 3 × 3 são 102 capas: 48 nas laterais à vista e o resto nas costas.
+- Os furos dos pés e das placas de cima (3 mm de plástico) não têm caixilho:
+  ficam tapados pelos cubos de cima ou por baixo da estante.
 
 ## Montagem
 
 1. Pousa os conectores de baixo, encaixa a base e aparafusa-a pelos pés.
 2. Encaixa as laterais e as costas em cima da base e aparafusa-as pelas paredes.
+   Põe as capas no fim, depois de tudo apertado.
 3. Encaixa os conectores de cima, pousa o tampo e aparafusa-o pelas placas de cima.
 4. Os cubos de cima assentam diretamente nos de baixo.
 5. Para travar a estrutura, aparafusa madeira a madeira, sem passar pelo plástico:
