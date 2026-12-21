@@ -14,7 +14,7 @@ done
 openscad -o render/tabuas.echo -D 'part="tabuas"' estante.scad 2>/dev/null
 openscad --backend manifold -o render/conectores.stl -D 'part="conectores"' estante.scad 2>/dev/null
 tmp=$(mktemp --suffix=.echo); openscad -o "$tmp" estante.scad 2>/dev/null
-grep -E 'ECHO: "(  |LISTA|IMPRESS|Estante)' "$tmp" | sed 's/ECHO: //; s/"//g'; rm -f "$tmp"
+grep -E 'ECHO: "(  |LISTA|IMPRESS|PARAF|Estante)' "$tmp" | sed 's/ECHO: //; s/"//g'; rm -f "$tmp"
 if [[ "${1:-}" == "render" ]]; then
   B="${BLENDER:-blender}"; S="${SAMPLES:-256}"
   "$B" -b -P render/render.py -- --samples "$S" --res 2400x1500 --out render/estante.png | grep 'RENDER OK'

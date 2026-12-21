@@ -39,6 +39,14 @@ ch   = 0.8;   // chanfro das arestas [mm]
 clip_len = 40;   // comprimento do grampo das costas [mm]
 base_cut = 4;    // chanfro da aresta de apoio na impressão a 45° [mm]
 
+/* [Parafusos] */
+// Furos escareados nas paredes exteriores, um por tábua em cada conector.
+// O peso passa madeira-madeira; os parafusos só travam as tábuas no sítio.
+// Parafuso de madeira de cabeça escareada 3,5 x 16 mm (entra 12-13 mm na tábua).
+furos   = true;
+screw_d = 4.0;   // furo passante no plástico (parafuso 3,5) [mm]
+head_d  = 7.2;   // cabeça escareada a 90° [mm]
+
 /* [Saída] */
 part = "montagem";
 
@@ -88,19 +96,38 @@ module cbox(s) {
 module braco_y(len = A) cbox([X1, len, ZA]);
 module braco_x(len = A) cbox([len, Y1, ZA]);
 
-// Canto traseiro
-module canto3() {
+// Furo escareado que entra pela face exterior (plano z=0) no sentido +z
+module furo() {
+    if (furos) {
+        translate([0, 0, -1]) cylinder(d = screw_d, h = w + 2);
+        translate([0, 0, -0.01]) cylinder(d1 = head_d, d2 = screw_d, h = (head_d - screw_d) / 2);
+    }
+}
+module furo_z(x, y) translate([x, y, 0]) furo();                      // pé -> base
+module furo_x(y, z) translate([0, y, z]) rotate([0, 90, 0]) furo();   // parede -> lateral
+module furo_y(x, z) translate([x, 0, z]) rotate([-90, 0, 0]) furo();  // parede -> costas
+
+ZF = ZP + G/2;           // altura dos furos nas laterais e costas
+
+// Canto traseiro. lat=false nos duplos: a parede da lateral fica entre
+// duas laterais e não é acessível, por isso não leva furo.
+module canto3(lat = true) {
     difference() {
         union() { braco_x(); braco_y(); }
         cut_base(); cut_lateral(); cut_costas();
+        furo_z((w + X1)/2, (Y1 + A)/2);          // base (pelo pé)
+        furo_y((X1 + A)/2, ZF);                  // costas
+        if (lat) furo_x((w + A)/2, ZF);          // lateral
     }
 }
 
 // Canto frontal: manga aberta à frente (local: y=0 é a face da frente)
-module canto2() {
+module canto2(lat = true) {
     difference() {
         braco_y();
         cut_base(-BIG/2); cut_lateral(-BIG/2);
+        furo_z((w + X1)/2, A/2);
+        if (lat) furo_x(A/2, ZF);
     }
 }
 
@@ -109,12 +136,14 @@ module clip() {
     difference() {
         translate([-clip_len/2, 0, 0]) braco_x(clip_len);
         translate([-BIG/2, 0, 0]) { cut_base(); tabua_cut([0, w, ZP], [BIG, t, BIG]); }
+        furo_z(0, (w + Y1)/2);                   // base/tampo
+        furo_y(0, ZF);                           // costas
     }
 }
 
 module duplo_x() { union() { children(); mirror([1,0,0]) children(); } }
-module duplo3() duplo_x() canto3();
-module duplo2() duplo_x() canto2();
+module duplo3() duplo_x() canto3(lat = false);
+module duplo2() duplo_x() canto2(lat = false);
 
 // ============================================================
 // Orientação de impressão
@@ -190,6 +219,8 @@ echo(str("  módulos: ", N*R, " (", N, " colunas x ", R, " níveis)"));
 echo(str("IMPRESSÃO: canto=", 2*R, " canto_espelho=", 2*R,
          " canto_frente=", 2*R, " canto_frente_espelho=", 2*R,
          " duplo=", 2*R*(N-1), " duplo_frente=", 2*R*(N-1), " clip=", 2*N*R));
+echo(str("PARAFUSOS 3,5 x 16 (máx.): ",
+         4*R*3 + 4*R*2 + 2*R*(N-1)*4 + 2*R*(N-1)*2 + 2*N*R*2));
 echo(str("Estante: ", N*W, " x ", D, " x ", R*H, " mm"));
 
 // ============================================================

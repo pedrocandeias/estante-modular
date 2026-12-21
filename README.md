@@ -64,12 +64,34 @@ frontais e os clips imprimem de pé.
 testa-o numa sobra de tábua. Se ficar apertado, sobe `c`; se ficar solto, desce-o.
 O pinho "de 18" mede muitas vezes 17,5–18,5 mm.
 
+## Parafusos dos conectores
+
+Cada conector tem furos escareados nas paredes exteriores, um por tábua.
+Usa parafusos de madeira de cabeça escareada **3,5 × 16 mm**: atravessam
+3–4 mm de plástico e entram 12–13 mm na tábua de 18 mm, sem furar do outro lado.
+
+| Peça | Furos |
+|---|---|
+| `canto` | base (pelo pé), lateral, costas |
+| `canto_frente` | base (pelo pé), lateral |
+| `duplo` | 2 × base, 2 × costas (a parede do meio fica entre duas laterais e não leva furo) |
+| `duplo_frente` | 2 × base |
+| `clip` | base/tampo, costas |
+
+Para 3 × 3 são no máximo 168 parafusos. O peso passa de madeira para madeira,
+por isso os parafusos só travam as tábuas: basta aparafusar os cantos das pontas
+e os `clip`, e deixar os restantes furos como opção.
+
+Os furos dos pés e das placas de cima ficam tapados quando se empilham os cubos:
+aparafusa-os **antes** de pousar o cubo seguinte.
+
 ## Montagem
 
-1. Pousa os conectores de baixo, encaixa a base, depois as laterais e as costas em cima dela.
-2. Encaixa os conectores de cima e pousa o tampo.
-3. Os cubos de cima assentam diretamente nos de baixo.
-4. Para travar a estrutura, aparafusa madeira a madeira, sem passar pelo plástico:
+1. Pousa os conectores de baixo, encaixa a base e aparafusa-a pelos pés.
+2. Encaixa as laterais e as costas em cima da base e aparafusa-as pelas paredes.
+3. Encaixa os conectores de cima, pousa o tampo e aparafusa-o pelas placas de cima.
+4. Os cubos de cima assentam diretamente nos de baixo.
+5. Para travar a estrutura, aparafusa madeira a madeira, sem passar pelo plástico:
    - 2 parafusos 4 × 40 da base de cada cubo de cima para o tampo do cubo de baixo;
    - 2 parafusos 4 × 40 entre laterais de cubos vizinhos (18 + 8 + 18 mm: o de 45 furava do outro lado).
-5. Fixa a estante à parede no nível de cima.
+6. Fixa a estante à parede no nível de cima.
