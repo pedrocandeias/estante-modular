@@ -1,0 +1,8 @@
+{
+  "name": "estante-teste",
+  "private": true,
+  "type": "module",
+  "description": "Testa o estante.scad com o mesmo OpenSCAD em WebAssembly que o configurador usa",
+  "scripts": { "test": "node teste.mjs" },
+  "devDependencies": { "openscad-wasm": "0.0.4" }
+}

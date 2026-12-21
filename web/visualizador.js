@@ -1,0 +1,92 @@
+// Pré-visualização 3D: tábuas a partir dos echos "TABUA" do modelo e
+// conectores a partir do STL de part="conectores". Eixo z para cima, como no OpenSCAD.
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { STLLoader } from "three/addons/loaders/STLLoader.js";
+
+const cor = (nome) => getComputedStyle(document.documentElement).getPropertyValue(nome).trim() || "#999";
+
+export class Visualizador {
+  constructor(contentor) {
+    this.contentor = contentor;
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    contentor.appendChild(this.renderer.domElement);
+
+    this.cena = new THREE.Scene();
+    this.camara = new THREE.PerspectiveCamera(35, 1, 10, 50000);
+    this.camara.up.set(0, 0, 1);
+    this.controlos = new OrbitControls(this.camara, this.renderer.domElement);
+    this.controlos.enableDamping = true;
+
+    this.cena.add(new THREE.HemisphereLight(0xffffff, 0x8a8478, 1.6));
+    const sol = new THREE.DirectionalLight(0xffffff, 1.6);
+    sol.position.set(-0.6, 1.4, 1.2);
+    this.cena.add(sol);
+    const contraluz = new THREE.DirectionalLight(0xffffff, 0.5);
+    contraluz.position.set(1, -0.5, 0.3);
+    this.cena.add(contraluz);
+
+    this.grupoTabuas = new THREE.Group();
+    this.grupoConectores = new THREE.Group();
+    this.cena.add(this.grupoTabuas, this.grupoConectores);
+    this.enquadrado = false;
+
+    new ResizeObserver(() => this.redimensionar()).observe(contentor);
+    this.redimensionar();
+    const ciclo = () => { this.controlos.update(); this.renderer.render(this.cena, this.camara); requestAnimationFrame(ciclo); };
+    ciclo();
+  }
+
+  redimensionar() {
+    const { clientWidth: l, clientHeight: a } = this.contentor;
+    if (!l || !a) return;
+    this.renderer.setSize(l, a, false);
+    this.camara.aspect = l / a;
+    this.camara.updateProjectionMatrix();
+  }
+
+  static limpar(grupo) {
+    for (const o of [...grupo.children]) { o.geometry?.dispose(); grupo.remove(o); }
+  }
+
+  mostrarTabuas(tabuas) {
+    Visualizador.limpar(this.grupoTabuas);
+    const base = new THREE.Color(cor("--pinho"));
+    const aresta = new THREE.LineBasicMaterial({ color: cor("--pinho-aresta") });
+    tabuas.forEach(([o, s], i) => {
+      const g = new THREE.BoxGeometry(s[0], s[1], s[2]);
+      // ligeira variação de tom entre tábuas, como madeira verdadeira
+      const tom = base.clone().offsetHSL(0, 0, ((i * 37) % 11 - 5) / 220);
+      const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: tom, roughness: 0.85 }));
+      m.position.set(o[0] + s[0] / 2, o[1] + s[1] / 2, o[2] + s[2] / 2);
+      const linhas = new THREE.LineSegments(new THREE.EdgesGeometry(g), aresta);
+      m.add(linhas);
+      this.grupoTabuas.add(m);
+    });
+    this.enquadrar();
+  }
+
+  mostrarConectores(stl) {
+    Visualizador.limpar(this.grupoConectores);
+    if (!stl) return;
+    const g = new STLLoader().parse(stl.buffer.slice(stl.byteOffset, stl.byteOffset + stl.byteLength));
+    g.computeVertexNormals();
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: cor("--petg"), roughness: 0.45, metalness: 0.05 }));
+    this.grupoConectores.add(m);
+  }
+
+  enquadrar(forcar = false) {
+    const caixa = new THREE.Box3().setFromObject(this.grupoTabuas);
+    if (caixa.isEmpty()) return;
+    const centro = caixa.getCenter(new THREE.Vector3());
+    const tamanho = caixa.getSize(new THREE.Vector3()).length();
+    this.controlos.target.copy(centro);
+    if (this.enquadrado && !forcar) return;   // mantém o ângulo escolhido pelo utilizador
+    this.camara.position.set(centro.x - 0.75 * tamanho, centro.y + 1.55 * tamanho, centro.z + 0.55 * tamanho);
+    this.camara.lookAt(centro);
+    this.enquadrado = true;
+  }
+
+  imagem() { return this.renderer.domElement.toDataURL("image/png"); }
+}

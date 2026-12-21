@@ -1,0 +1,58 @@
+# Publica o configurador (pasta web/) no GitHub Pages a cada push para main.
+# Antes de publicar, testa o estante.scad com o mesmo OpenSCAD em WebAssembly
+# que o site usa (teste/teste.mjs) e copia-o para o site.
+name: Publicar configurador
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  construir:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Testar o estante.scad com o openscad-wasm
+        working-directory: teste
+        run: |
+          npm ci
+          npm test
+
+      - name: Montar o site
+        run: |
+          mkdir -p _site
+          cp -r web/. _site/
+          rm -f _site/package.json
+          cp estante.scad _site/estante.scad
+          printf '{"commit":"%s","data":"%s"}\n' "$GITHUB_SHA" "$(git log -1 --format=%cs)" > _site/versao.json
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  publicar:
+    needs: construir
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.publicacao.outputs.page_url }}
+    steps:
+      - id: publicacao
+        uses: actions/deploy-pages@v4

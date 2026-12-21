@@ -1,0 +1,24 @@
+{
+  "_leia": "Rótulos e limites dos campos. Os valores por omissão NÃO estão aqui: vêm do estante.scad (exportação .param do OpenSCAD). Um parâmetro novo no .scad aparece sozinho em 'Mais opções', sem limites. Os asserts do modelo continuam a valer: se uma combinação os violar, a página mostra a mensagem do assert.",
+  "ocultos": ["part", "$fn", "BIG"],
+  "principais": ["W", "H", "D", "N", "R", "t", "c", "furos"],
+  "campos": {
+    "W":        { "rotulo": "Largura do módulo", "unidade": "mm", "min": 200, "max": 1000, "passo": 1 },
+    "H":        { "rotulo": "Altura do módulo", "unidade": "mm", "min": 200, "max": 1000, "passo": 1 },
+    "D":        { "rotulo": "Profundidade", "unidade": "mm", "min": 150, "max": 600, "passo": 1 },
+    "N":        { "rotulo": "Colunas", "min": 1, "max": 8, "passo": 1 },
+    "R":        { "rotulo": "Níveis", "min": 1, "max": 8, "passo": 1 },
+    "t":        { "rotulo": "Espessura da tábua", "unidade": "mm", "min": 12, "max": 25, "passo": 0.5 },
+    "c":        { "rotulo": "Folga por face", "unidade": "mm", "min": 0, "max": 0.8, "passo": 0.05, "ajuda": "PETG 0,3; PLA 0,25. Sobe se o clip de teste ficar apertado." },
+    "furos":    { "rotulo": "Furos para parafusos" },
+    "w":        { "rotulo": "Parede exterior", "unidade": "mm", "min": 2, "max": 8, "passo": 0.5 },
+    "p":        { "rotulo": "Placa entre tábuas", "unidade": "mm", "min": 2, "max": 6, "passo": 0.5 },
+    "G":        { "rotulo": "Altura de agarre", "unidade": "mm", "min": 10, "max": 60, "passo": 1 },
+    "A":        { "rotulo": "Comprimento dos braços", "unidade": "mm", "min": 40, "max": 120, "passo": 1 },
+    "ch":       { "rotulo": "Chanfro das arestas", "unidade": "mm", "min": 0, "max": 2, "passo": 0.1 },
+    "clip_len": { "rotulo": "Comprimento do clip", "unidade": "mm", "min": 20, "max": 100, "passo": 1 },
+    "base_cut": { "rotulo": "Chanfro de apoio (45°)", "unidade": "mm", "min": 1, "max": 10, "passo": 0.5 },
+    "screw_d":  { "rotulo": "Furo do parafuso", "unidade": "mm", "min": 2, "max": 6, "passo": 0.1 },
+    "head_d":   { "rotulo": "Cabeça escareada", "unidade": "mm", "min": 4, "max": 12, "passo": 0.1 }
+  }
+}

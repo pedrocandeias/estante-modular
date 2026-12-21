@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Configurador de estantes</title>
+  <meta name="description" content="Escolhe as medidas da estante modular em pinho, vê a montagem em 3D e descarrega os conectores para imprimir.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='1' width='14' height='14' fill='none' stroke='%239c7a45' stroke-width='2'/%3E%3Cpath d='M1 8h14M8 1v14' stroke='%239c7a45' stroke-width='2'/%3E%3Crect x='0' y='0' width='4' height='4' fill='%232d6e8e'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="estilo.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+        "fflate": "https://cdn.jsdelivr.net/npm/fflate@0.8.2/esm/browser.js"
+      }
+    }
+  </script>
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header class="topo">
+    <h1>Estante modular</h1>
+    <div class="medidas-bloco">
+      <p class="medidas" id="medidas" aria-live="polite">&nbsp;</p>
+      <p class="medidas-eixos">largura × profundidade × altura</p>
+    </div>
+  </header>
+
+  <main class="grelha">
+    <section class="vista" aria-label="Pré-visualização 3D">
+      <div id="tela" class="tela"></div>
+      <div class="vista-barra">
+        <span id="estado" class="estado" role="status">A carregar o OpenSCAD…</span>
+        <button type="button" id="enquadrar" class="botao-leve">Enquadrar</button>
+      </div>
+      <div id="erro" class="erro" role="alert" hidden></div>
+    </section>
+
+    <form id="opcoes" class="opcoes" autocomplete="off" aria-label="Medidas e opções">
+      <h2>Medidas</h2>
+      <div id="campos-principais" class="campos"></div>
+      <details id="mais">
+        <summary>Mais opções do conector</summary>
+        <div id="campos-mais" class="campos"></div>
+      </details>
+      <div class="acoes">
+        <button type="button" id="repor" class="botao-leve">Repor valores do modelo</button>
+      </div>
+    </form>
+
+    <section class="listas" aria-label="Listas">
+      <div class="bloco">
+        <h2>Lista de corte</h2>
+        <p class="sub" id="corte-titulo"></p>
+        <table class="tabela" id="corte">
+          <thead><tr><th>Peça</th><th class="num">Medida (mm)</th><th class="num">Por módulo</th><th class="num">Total</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p class="sub" id="corte-notas"></p>
+      </div>
+
+      <div class="bloco">
+        <h2>Impressão</h2>
+        <p class="sub">Conectores em PETG, já orientados para imprimir sem suportes.</p>
+        <table class="tabela" id="impressao">
+          <thead><tr><th>Peça</th><th class="num">Qtd</th><th class="num"><span class="sr">Descarregar</span></th></tr></thead>
+          <tbody></tbody>
+          <tfoot><tr><th>Total</th><th class="num" id="total-pecas"></th><th></th></tr></tfoot>
+        </table>
+        <button type="button" id="zip" class="botao" disabled>Descarregar todos os STL (ZIP)</button>
+        <p class="sub" id="zip-estado" role="status"></p>
+      </div>
+
+      <div class="bloco">
+        <h2>Parafusos e capas</h2>
+        <ul id="parafusos" class="parafusos"></ul>
+        <details>
+          <summary>Relatório completo do modelo</summary>
+          <pre id="relatorio" class="relatorio"></pre>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <p>Tudo é calculado pelo próprio <a href="estante.scad" id="link-scad">estante.scad</a>, a correr no teu browser com o OpenSCAD em WebAssembly. Nada é enviado para um servidor.
+    <span id="versao"></span></p>
+  </footer>
+</body>
+</html>

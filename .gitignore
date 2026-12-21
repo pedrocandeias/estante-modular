@@ -5,3 +5,8 @@ render/conectores.stl
 render/tabuas.echo
 # Pré-visualizações antigas do OpenSCAD
 previews/
+# Configurador: o estante.scad é copiado para o site pelo workflow
+web/estante.scad
+web/versao.json
+_site/
+teste/node_modules/

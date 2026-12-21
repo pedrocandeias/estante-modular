@@ -1,0 +1,396 @@
+import { zipSync } from "fflate";
+import { Visualizador } from "./visualizador.js";
+import { argumentos, lerParametros, lerEchos, lerErros, mensagemErro, listaPecas } from "./modelo.js";
+
+const $ = (s) => document.querySelector(s);
+const fmt = (n) => Number(n).toLocaleString("pt-PT", { maximumFractionDigits: 2 });
+
+// ------------------------------------------------------------
+// Worker do OpenSCAD: um pedido de cada vez, pela ordem
+// ------------------------------------------------------------
+const worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
+let proximoId = 0;
+const pendentes = new Map();
+worker.onmessage = ({ data }) => {
+  const p = pendentes.get(data.id);
+  pendentes.delete(data.id);
+  data.ok ? p.resolve(data) : p.reject(new Error(data.erro));
+};
+worker.onerror = (e) => mostrarErro(`O worker do OpenSCAD falhou: ${e.message || e}`);
+function pedir(msg) {
+  return new Promise((resolve, reject) => {
+    const id = ++proximoId;
+    pendentes.set(id, { resolve, reject });
+    worker.postMessage({ ...msg, id });
+  });
+}
+// Corre o OpenSCAD e devolve {texto|bytes, log, erros, ms}
+async function correr(parametros, part, saida) {
+  const r = await pedir({ tipo: "correr", args: argumentos(parametros, part, saida), saida });
+  const texto = r.ficheiro && !saida.endsWith(".stl") ? new TextDecoder().decode(r.ficheiro) : null;
+  // nas exportações .echo os erros (asserts) vão para o ficheiro e o rc fica 0
+  const erros = lerErros(`${r.log}\n${texto || ""}`);
+  const falhou = r.rc !== 0 || !r.ficheiro || erros.some((l) => l.startsWith("ERROR"));
+  return { ...r, erros, falhou, texto };
+}
+
+// ------------------------------------------------------------
+// Estado
+// ------------------------------------------------------------
+let defs = [];          // parâmetros do .scad (exportação .param)
+let cfgCampos = {};     // parametros.json
+let cfgPecas = [];      // pecas.json
+let scadTexto = "";
+let valores = {};       // valores atuais do formulário
+let ultimo = null;      // último resultado bom: {valores, echos, pecas}
+const cacheStl = new Map();   // chave(valores)+part -> {bytes, ms}
+
+const chave = (v) => JSON.stringify(v);
+const vis = new Visualizador($("#tela"));
+$("#enquadrar").onclick = () => vis.enquadrar(true);
+
+function estado(t) { $("#estado").textContent = t; }
+function mostrarErro(t) {
+  const el = $("#erro");
+  el.hidden = !t;
+  el.textContent = t || "";
+}
+
+async function buscarTexto(urls) {
+  for (const u of urls) {
+    const r = await fetch(u, { cache: "no-cache" }).catch(() => null);
+    if (r && r.ok) return { url: r.url, texto: await r.text() };
+  }
+  throw new Error(`não encontrei ${urls[0]}`);
+}
+
+// ------------------------------------------------------------
+// Formulário, gerado a partir dos parâmetros do .scad
+// ------------------------------------------------------------
+function construirFormulario(cfg) {
+  const ocultos = new Set(cfg.ocultos || []);
+  const principais = cfg.principais || [];
+  const visiveis = defs.filter((d) => !ocultos.has(d.name));
+  const ordenados = [
+    ...principais.map((n) => visiveis.find((d) => d.name === n)).filter(Boolean),
+    ...visiveis.filter((d) => !principais.includes(d.name)),
+  ];
+  $("#campos-principais").replaceChildren();
+  $("#campos-mais").replaceChildren();
+  for (const d of ordenados) {
+    const c = cfgCampos[d.name] || {};
+    const alvo = principais.includes(d.name) ? $("#campos-principais") : $("#campos-mais");
+    const linha = document.createElement("div");
+    linha.className = `campo campo-${d.type}`;
+    const id = `p-${d.name.replace(/\W/g, "_")}`;
+    const rotulo = c.rotulo || d.caption || d.name;
+    if (d.type === "boolean") {
+      linha.innerHTML = `<label class="interruptor"><input type="checkbox" id="${id}"><span>${rotulo}</span></label>`;
+    } else if (d.type === "number") {
+      linha.innerHTML = `
+        <label for="${id}">${rotulo} <var>${d.name}</var></label>
+        <div class="entrada">
+          <input type="number" id="${id}" inputmode="decimal" step="${c.passo ?? "any"}"
+            ${c.min !== undefined ? `min="${c.min}"` : ""} ${c.max !== undefined ? `max="${c.max}"` : ""} required>
+          ${c.unidade ? `<span class="unidade">${c.unidade}</span>` : ""}
+        </div>
+        ${c.ajuda ? `<p class="ajuda">${c.ajuda}</p>` : ""}
+        ${c.min !== undefined && c.max !== undefined ? `<p class="limites">${fmt(c.min)} a ${fmt(c.max)}</p>` : ""}`;
+    } else {
+      linha.innerHTML = `<label for="${id}">${rotulo} <var>${d.name}</var></label>
+        <div class="entrada"><input type="text" id="${id}"></div>`;
+    }
+    const input = linha.querySelector("input");
+    input.dataset.nome = d.name;
+    input.dataset.tipo = d.type;
+    input.addEventListener("input", aoMudar);
+    input.addEventListener("change", aoMudar);
+    alvo.appendChild(linha);
+  }
+  if (!$("#campos-mais").children.length) $("#mais").hidden = true;
+}
+
+function preencher(v) {
+  for (const input of document.querySelectorAll("#opcoes input[data-nome]")) {
+    const x = v[input.dataset.nome];
+    if (input.type === "checkbox") input.checked = !!x;
+    else input.value = x;
+  }
+}
+
+function lerFormulario() {
+  const v = {};
+  let valido = true;
+  for (const input of document.querySelectorAll("#opcoes input[data-nome]")) {
+    const nome = input.dataset.nome;
+    if (input.dataset.tipo === "boolean") v[nome] = input.checked;
+    else if (input.dataset.tipo === "number") {
+      const n = Number(input.value);
+      const ok = input.value !== "" && Number.isFinite(n) && input.checkValidity();
+      input.closest(".campo").classList.toggle("invalido", !ok);
+      if (!ok) valido = false;
+      v[nome] = n;
+    } else v[nome] = input.value;
+  }
+  return valido ? v : null;
+}
+
+// Só os valores diferentes do modelo vão para o endereço (#W=500&N=2)
+function guardarNoEndereco(v) {
+  const q = new URLSearchParams();
+  for (const d of defs) if (d.name in v && v[d.name] !== d.initial) q.set(d.name, v[d.name]);
+  history.replaceState(null, "", q.toString() ? `#${q}` : location.pathname + location.search);
+}
+function lerEndereco(base) {
+  const v = { ...base };
+  for (const [k, x] of new URLSearchParams(location.hash.slice(1))) {
+    const d = defs.find((d) => d.name === k);
+    if (!d) continue;
+    v[k] = d.type === "number" ? Number(x) : d.type === "boolean" ? x === "true" : x;
+  }
+  return v;
+}
+
+let temporizador;
+function aoMudar() {
+  clearTimeout(temporizador);
+  temporizador = setTimeout(() => {
+    const v = lerFormulario();
+    if (!v) { estado("Há valores fora dos limites."); return; }
+    valores = v;
+    guardarNoEndereco(v);
+    atualizar();
+  }, 350);
+}
+
+// ------------------------------------------------------------
+// Pré-visualização: só corre a configuração mais recente
+// ------------------------------------------------------------
+let ocupado = false, deNovo = false;
+async function atualizar() {
+  if (ocupado) { deNovo = true; return; }
+  ocupado = true;
+  try {
+    do {
+      deNovo = false;
+      const v = { ...valores };
+      estado("A calcular as listas…");
+      const e = await correr(v, "tabuas", "/estante.echo");
+      if (e.falhou) {
+        mostrarErro(`O modelo recusou estas medidas: ${e.erros.filter((l) => l.startsWith("ERROR")).map(mensagemErro).join("; ") || "erro desconhecido"}`);
+        estado("Corrige as medidas para continuar.");
+        $("#zip").disabled = true;
+        continue;
+      }
+      mostrarErro("");
+      const echos = lerEchos(e.texto);
+      const pecas = listaPecas(echos.impressao, cfgPecas, scadTexto);
+      ultimo = { valores: v, echos, pecas };
+      mostrarListas(echos, pecas);
+      vis.mostrarTabuas(echos.tabuas);
+      if (deNovo) continue;
+      estado("A gerar os conectores…");
+      const c = await correr(v, "conectores", "/conectores.stl");
+      if (deNovo) continue;
+      if (c.falhou) { mostrarErro(`Os conectores falharam: ${c.erros.map(mensagemErro).join("; ")}`); continue; }
+      vis.mostrarConectores(c.ficheiro);
+      estado(`Pronto. Conectores gerados em ${fmt((c.ms.iniciar + c.ms.correr) / 1000)} s.`);
+    } while (deNovo);
+  } catch (err) {
+    mostrarErro(String(err.message || err));
+    estado("Falhou.");
+  } finally {
+    ocupado = false;
+  }
+}
+
+// ------------------------------------------------------------
+// Listas, tal como o modelo as escreve
+// ------------------------------------------------------------
+function celula(tr, texto, classe) {
+  const td = document.createElement("td");
+  td.textContent = texto;
+  if (classe) td.className = classe;
+  tr.appendChild(td);
+  return td;
+}
+
+function mostrarListas(echos, pecas) {
+  const { corte, parafusos, relatorio, dimensoes } = echos;
+  $("#medidas").textContent = dimensoes ? dimensoes.replace(/^Estante:\s*/i, "").replace(/ x /g, " × ") : "";
+  $("#corte-titulo").textContent = corte.titulo || "";
+  const tb = $("#corte tbody");
+  tb.replaceChildren();
+  for (const p of corte.pecas) {
+    const tr = document.createElement("tr");
+    const nome = celula(tr, p.nome);
+    if (p.nota) { const s = document.createElement("small"); s.textContent = p.nota; nome.append(" ", s); }
+    celula(tr, `${fmt(p.a)} × ${fmt(p.b)}`, "num");
+    celula(tr, p.qtd, "num");
+    celula(tr, corte.modulos ? p.qtd * corte.modulos : "—", "num");
+    tb.appendChild(tr);
+  }
+  $("#corte-notas").textContent = corte.notas.join(" ");
+
+  const ti = $("#impressao tbody");
+  ti.replaceChildren();
+  let total = 0;
+  for (const p of pecas) {
+    const tr = document.createElement("tr");
+    const nome = celula(tr, "");
+    const code = document.createElement("code");
+    code.textContent = `${p.part}.stl`;
+    nome.append(code);
+    if (p.descricao) { const s = document.createElement("small"); s.textContent = p.descricao; nome.append(s); }
+    celula(tr, p.qtd ?? "—", "num");
+    const acao = celula(tr, "", "num");
+    if (p.qtd === 0) acao.textContent = "não é precisa";
+    else {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "botao-leve";
+      b.textContent = "STL";
+      b.setAttribute("aria-label", `Descarregar ${p.part}.stl`);
+      b.onclick = () => descarregarPeca(p.part, b);
+      acao.appendChild(b);
+    }
+    total += p.qtd || 0;
+    ti.appendChild(tr);
+  }
+  $("#total-pecas").textContent = total;
+  $("#zip-estado").textContent = "";
+  $("#zip").disabled = false;
+
+  const ul = $("#parafusos");
+  ul.replaceChildren(...parafusos.map((l) => {
+    const li = document.createElement("li");
+    li.textContent = l.replace(/^PARAFUSOS\s*/i, "Parafusos ").replace(/^CAPAS\s*/i, "Capas ");
+    return li;
+  }));
+  $("#relatorio").textContent = relatorio.join("\n");
+}
+
+// ------------------------------------------------------------
+// STL
+// ------------------------------------------------------------
+async function gerarStl(v, part) {
+  const k = chave(v) + "|" + part;
+  if (cacheStl.has(k)) return cacheStl.get(k);
+  const r = await correr(v, part, `/${part}.stl`);
+  if (r.falhou) throw new Error(`${part}: ${r.erros.map(mensagemErro).join("; ") || "sem geometria"}`);
+  const res = { bytes: r.ficheiro, ms: r.ms.iniciar + r.ms.correr };
+  cacheStl.set(k, res);
+  return res;
+}
+
+function guardar(nome, bytes, tipo) {
+  const url = URL.createObjectURL(new Blob([bytes], { type: tipo }));
+  const a = Object.assign(document.createElement("a"), { href: url, download: nome });
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+async function descarregarPeca(part, botao) {
+  if (!ultimo) return;
+  const texto = botao.textContent;
+  botao.disabled = true;
+  botao.textContent = "A gerar…";
+  try {
+    const { bytes, ms } = await gerarStl(ultimo.valores, part);
+    guardar(`${part}.stl`, bytes, "model/stl");
+    botao.textContent = `${fmt(ms / 1000)} s`;
+    setTimeout(() => { botao.textContent = texto; }, 2500);
+  } catch (e) {
+    mostrarErro(String(e.message || e));
+    botao.textContent = texto;
+  } finally {
+    botao.disabled = false;
+  }
+}
+
+function nomeConjunto(v) {
+  return `estante_${v.N}x${v.R}_${v.W}x${v.H}x${v.D}`;
+}
+
+function textoLeia(r) {
+  const linhas = [
+    "Estante modular: conectores para imprimir",
+    "",
+    ...r.echos.relatorio,
+    "",
+    "Parâmetros usados (openscad -D ...):",
+    ...Object.entries(r.valores).map(([k, x]) => `  ${k} = ${JSON.stringify(x)}`),
+    "",
+    `Gerado em ${new Date().toLocaleString("pt-PT")} por ${location.href}`,
+  ];
+  return linhas.join("\n") + "\n";
+}
+
+$("#zip").onclick = async () => {
+  if (!ultimo) return;
+  const r = ultimo;
+  const botao = $("#zip");
+  const pecas = r.pecas.filter((p) => p.qtd !== 0);
+  botao.disabled = true;
+  const t0 = performance.now();
+  try {
+    const ficheiros = {};
+    for (const [i, p] of pecas.entries()) {
+      $("#zip-estado").textContent = `A gerar ${p.part}.stl (${i + 1} de ${pecas.length})…`;
+      ficheiros[`${p.part}.stl`] = (await gerarStl(r.valores, p.part)).bytes;
+    }
+    ficheiros["LEIA-ME.txt"] = new TextEncoder().encode(textoLeia(r));
+    const zip = zipSync(ficheiros, { level: 6 });
+    guardar(`${nomeConjunto(r.valores)}.zip`, zip, "application/zip");
+    $("#zip-estado").textContent = `${pecas.length} STL gerados em ${fmt((performance.now() - t0) / 1000)} s.`;
+  } catch (e) {
+    mostrarErro(String(e.message || e));
+    $("#zip-estado").textContent = "";
+  } finally {
+    botao.disabled = false;
+  }
+};
+
+// ------------------------------------------------------------
+// Arranque
+// ------------------------------------------------------------
+async function arrancar() {
+  try {
+    const [scad, pecasJson, paramJson] = await Promise.all([
+      // no GitHub Pages o .scad é copiado para o site; localmente lê-se o da raiz
+      buscarTexto(["estante.scad", "../estante.scad"]),
+      fetch("pecas.json").then((r) => r.json()),
+      fetch("parametros.json").then((r) => r.json()),
+    ]);
+    scadTexto = scad.texto;
+    $("#link-scad").href = scad.url;
+    cfgPecas = pecasJson.pecas || [];
+    cfgCampos = paramJson.campos || {};
+    fetch("versao.json").then((r) => (r.ok ? r.json() : null)).then((v) => {
+      if (v?.commit) $("#versao").textContent = `Versão ${v.commit.slice(0, 7)} de ${v.data}.`;
+    }).catch(() => {});
+
+    await pedir({ tipo: "scad", texto: scadTexto });
+    estado("A carregar o OpenSCAD (cerca de 4 MB, só da primeira vez)…");
+    await pedir({ tipo: "iniciar" });
+    const p = await correr({}, "tabuas", "/estante.param");
+    if (p.falhou) throw new Error(`não consegui ler os parâmetros do modelo: ${p.erros.join("; ")}`);
+    defs = lerParametros(p.texto);
+    construirFormulario(paramJson);
+    const omissao = Object.fromEntries(defs.filter((d) => !(paramJson.ocultos || []).includes(d.name)).map((d) => [d.name, d.initial]));
+    $("#repor").onclick = () => { preencher(omissao); aoMudar(); };
+    valores = lerEndereco(omissao);
+    preencher(valores);
+    if (!lerFormulario()) estado("Há valores fora dos limites.");
+    else atualizar();
+  } catch (e) {
+    mostrarErro(`Não foi possível arrancar: ${e.message || e}`);
+    estado("Falhou.");
+  }
+}
+arrancar();
+
+// Para testes automáticos (browser headless)
+window.configurador = { correr, gerarStl, get ultimo() { return ultimo; } };

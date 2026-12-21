@@ -1,0 +1,1 @@
+{ "_leia": "Só para o node tratar os .js desta pasta como módulos ES (teste/teste.mjs importa modelo.js).", "type": "module" }

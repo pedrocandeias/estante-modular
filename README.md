@@ -30,6 +30,8 @@ O plástico só posiciona e trava as tábuas.
 | `stl/*.stl` | peças prontas a imprimir, já orientadas (sem suportes) |
 | `build.sh` | regenera os STL e a lista de corte; `./build.sh render` faz também os renders |
 | `render/render.py` | cena Blender/Cycles (pinho, tijoleira, rodapé de nogueira) |
+| `web/` | configurador online (GitHub Pages) |
+| `teste/` | teste do `estante.scad` com o OpenSCAD em WebAssembly do configurador |
 
 As medidas mudam-se no topo do `estante.scad`:
 
@@ -78,6 +80,47 @@ Com `costas = false` não há `clip`, os cantos traseiros passam a ser mangas fe
 atrás (imprimem de pé, como os da frente) e o `duplo` traseiro aparafusa as laterais
 por dentro do cubo, como o `duplo_frente`. **Sem fundo a estante não tem travamento
 diagonal: tem de ser fixa à parede**, de preferência em todos os níveis.
+
+## Configurador online
+
+**https://pedrocandeias.github.io/estante-modular/**
+
+Escolhe as medidas, vê a montagem em 3D, lê a lista de corte, a lista de impressão
+e a contagem de parafusos, e descarrega os STL (um a um ou todos num ZIP).
+
+O configurador corre o próprio `estante.scad` no browser, com o OpenSCAD compilado
+para WebAssembly ([openscad-wasm](https://www.npmjs.com/package/openscad-wasm) 0.0.4,
+OpenSCAD 2025.07.18, backend manifold), num Web Worker. Não há uma segunda cópia do
+modelo em JavaScript:
+
+- os valores por omissão vêm da exportação de parâmetros do OpenSCAD (`-o x.param`);
+- a lista de corte, a de impressão e os parafusos vêm dos `echo` do modelo;
+- as tábuas da pré-visualização vêm dos `echo("TABUA", ...)` de `part="tabuas"` e os
+  conectores do STL de `part="conectores"`;
+- as peças a imprimir são as chaves do echo `IMPRESSÃO: nome=qtd ...`.
+
+Uma peça nova entra no configurador só por aparecer nesse echo (com o mesmo nome
+que se usa em `part`). Para lhe dar uma descrição, acrescenta-a a `web/pecas.json`;
+rótulos e limites dos campos estão em `web/parametros.json`.
+
+A cada push para `main`, o workflow `.github/workflows/pages.yml` testa o
+`estante.scad` com o mesmo wasm, copia-o para o site e publica a pasta `web/`.
+
+Para correr localmente, a partir da raiz do repositório:
+
+```sh
+python3 -m http.server 8000
+# abre http://localhost:8000/web/
+```
+
+(Localmente a página lê o `estante.scad` da raiz; precisa de internet para o
+OpenSCAD, o three.js e o fflate, que vêm do jsDelivr com versões fixas.)
+
+Teste em node, o mesmo que corre antes de publicar:
+
+```sh
+cd teste && npm install && npm test
+```
 
 ## Lista de corte (por cubo, pinho de 18 mm)
 
