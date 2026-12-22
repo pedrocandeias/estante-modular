@@ -2,6 +2,8 @@ import { zipSync } from "fflate";
 import { Visualizador } from "./visualizador.js";
 import { argumentos, lerParametros, lerEchos, lerErros, mensagemErro, listaPecas, modulosNaMensagem, legivel, CHAVES_COMPOSICAO } from "./modelo.js";
 import { EditorComposicao, grelha, EXEMPLO } from "./composicao.js";
+import { Peso } from "./peso.js";
+import { Simulador, resumoPeso } from "./simulador.js";
 
 const $ = (s) => document.querySelector(s);
 const fmt = (n) => Number(n).toLocaleString("pt-PT", { maximumFractionDigits: 2 });
@@ -61,6 +63,8 @@ try {
 }
 $("#enquadrar").onclick = () => vis.enquadrar(true);
 const editor = new EditorComposicao({ editor: $("#editor"), vista: $("#frente"), aoMudar: () => aoMudar() });
+
+const simulador = new Simulador();
 
 // Versão da estante: "tabuas" (caixas), "cilindros" ou "barrotes"
 const VERSOES = ["tabuas", "cilindros", "barrotes"];
@@ -250,6 +254,7 @@ function aoMudar() {
 // ------------------------------------------------------------
 let ocupado = false, deNovo = false;
 async function atualizar() {
+  simulador.definir(new Peso(valores, valores));
   if (ocupado) { deNovo = true; return; }
   ocupado = true;
   try {
@@ -265,6 +270,7 @@ async function atualizar() {
         estado("Corrige as medidas para continuar.");
         $("#zip").disabled = true;
         $(".listas").classList.add("obsoleto");
+        if (!deNovo) simulador.definir(null);
         continue;
       }
       mostrarErro("");
@@ -432,6 +438,8 @@ function textoLeia(r) {
     "Licença CC BY 4.0: https://creativecommons.org/licenses/by/4.0/",
     "",
     ...r.echos.relatorio,
+    "",
+    `PESO (estimativa): ${resumoPeso(new Peso(r.valores, r.valores))}`,
     "",
     "Parâmetros usados (openscad -D ...):",
     ...Object.entries(r.valores).map(([k, x]) => `  ${k} = ${JSON.stringify(x)}`),

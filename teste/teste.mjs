@@ -8,6 +8,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { createOpenSCAD } from "openscad-wasm";
+import { Peso, uso, MADEIRA, FLECHA } from "../web/peso.js";
 import { argumentos, lerParametros, lerEchos, lerErros, mensagemErro, listaPecas, resolverLinhas, verificarApoio, modulosNaMensagem, desenhoPrumos, ladoFlange } from "../web/modelo.js";
 
 const aqui = path.dirname(fileURLToPath(import.meta.url));
@@ -251,7 +252,44 @@ for (const estilo of ["cilindros", "barrotes"]) {
   ok(raso.falhou && raso.erros.some((l) => /profundidade mínima/.test(l)), "profundidade de 120 mm recusada");
 }
 
-// 9. Um assert do modelo tem de chegar como erro legível
+// 9. Simulação de peso (web/peso.js)
+{
+  const g = 9.81, k = { ...omissao, costas: false };
+  const perto = (a, b, tol = 0.005) => Math.abs(a / b - 1) < tol;
+  const grelha = (n, r, W, H) => ({ largura_total: n * W, altura_total: r * H, linhas: Array.from({ length: r }, () => [0, Array(n).fill(0)]) });
+  const comps = {};
+  for (const estilo of ["tabuas", "cilindros", "barrotes"]) {
+    const e = await correr({ ...omissao, estilo }, "tabuas", "/estante.echo"), ec = lerEchos(e.log);
+    const [largura_total, altura_total, linhas] = ec.etiquetas.COMPOSICAO[0];
+    comps[estilo] = { largura_total, altura_total, linhas };
+    const p = new Peso(comps[estilo], { ...k, estilo }), r = p.simular(20);
+    ok(p.valida && perto(r.chao[1] / g, 20 * p.metros, 1e-6), `peso, ${estilo}: tudo o que se carrega chega ao chão (${(r.chao[1] / g).toFixed(1)} kg)`);
+    // a madeira que a conta pesa é a que o modelo corta
+    const vol = [...ec.tabuas, ...ec.barrotes].reduce((q, [, s]) => q + s[0] * s[1] * s[2], 0) + ec.cilindros.reduce((q, [, d, h]) => q + (Math.PI * d * d * h) / 4, 0);
+    ok(perto(p.madeira, vol * MADEIRA.rho * 1e-9, 1e-3), `peso, ${estilo}: ${p.madeira.toFixed(1)} kg de madeira, como no modelo`);
+    const max = (f) => Math.max(...p.simular(p.maximo * f).elementos.map((x) => uso(x).u));
+    ok(Math.abs(max(1) - 1) < 1e-6 && max(1.01) > 1 && max(0.99) < 1, `peso, ${estilo}: máximo de ${p.maximo.toFixed(1)} kg/m é mesmo o limite`);
+    ok(p.sozinha.every((kg, i) => kg >= (p.maximo * p.prateleiras[i].l) / 1000 - 1e-6), `peso, ${estilo}: sozinha, uma prateleira aguenta pelo menos o mesmo`);
+  }
+  // fórmula de manual: 5 q L^4 / (384 E I), numa só caixa com 800 de largura
+  const L = 800 - 2 * k.w - k.t, b = k.D - k.w, EI = ((MADEIRA.E / (1 + MADEIRA.kdef)) * b * k.t ** 3) / 12;
+  const q = (384 * EI * (L / FLECHA)) / (5 * L ** 4) - b * k.t * MADEIRA.rho * 1e-9 * g;
+  const uma = new Peso(grelha(1, 1, 800, 400), { ...k, estilo: "tabuas" });
+  ok(perto(uma.maximo, (q * 1000) / g), `peso: caixa de 800 mm, ${uma.maximo.toFixed(1)} kg/m, como na fórmula da viga`);
+  // caixas desencontradas (a composição por omissão antiga): conferido à parte com elementos finitos (0,997 do limite a 4,1 kg/m; 3,152 a 25)
+  const om = new Peso({ largura_total: 2800, altura_total: 2200, linhas: [[480, [800, 400, 800, 400, 400]], [400, Array(7).fill("cubo")],
+    [520, [400, 800, 400, 800, 400]], [400, [800, "cubo", 800, "cubo", "cubo"]], [400, ["cubo", "cubo", 800, "cubo", 800]]] },
+    { ...k, estilo: "tabuas", t: 18, D: 300, w: 4, p: 3, A: 45 });
+  const pior = (kg) => Math.max(...om.simular(kg).elementos.map((x) => uso(x).u));
+  ok(perto(pior(4.1), 0.9973) && perto(pior(25), 3.152), `peso: igual aos elementos finitos (${pior(4.1).toFixed(3)} e ${pior(25).toFixed(3)})`);
+  ok(om.primeiro.meio, "peso: com um pé a meio de um tampo, é esse tampo que manda");
+  const al = new Peso(comps.barrotes, { ...k, estilo: "tabuas" });
+  ok(al.maximo > 5 * om.maximo && !al.primeiro.meio, `peso: arestas alinhadas, ${al.maximo.toFixed(0)} em vez de ${om.maximo.toFixed(0)} kg/m`);
+  ok(new Peso(grelha(2, 2, 600, 400), { ...k, estilo: "tabuas", t: 22 }).maximo > new Peso(grelha(2, 2, 600, 400), { ...k, estilo: "tabuas" }).maximo, "peso: tábuas mais grossas aguentam mais");
+  ok(!new Peso({ largura_total: 1200, altura_total: 800, linhas: [[0, [0, 0]], [0, [580, 0]]] }, { ...k, estilo: "tabuas" }).valida, "peso: composição em conflito não dá resultado");
+}
+
+// 10. Um assert do modelo tem de chegar como erro legível
 const mau = await correr({ ...omissao, p: 1 }, "tabuas", "/estante.echo");
 const msg = mau.erros.filter((l) => l.startsWith("ERROR")).map(mensagemErro).join("; ");
 ok(mau.falhou && /paredes demasiado finas/.test(msg), `p=1 é recusado: "${msg}"`);

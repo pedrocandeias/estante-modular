@@ -300,3 +300,28 @@ body[data-versao="barrotes"] [data-so]:not([data-so~="barrotes"]) { display: non
   .capa-texto { padding: 1.25rem 0 0.5rem; }
   .marca img { height: 38px; }
 }
+
+/* --- Simulação de peso ------------------------------------------------- */
+.peso { margin-top: 1.25rem; --passa: var(--erro); --perto: #c77700; }
+.peso-max { margin: 0 0 1rem; color: var(--suave); max-width: 70ch; }
+.peso-max strong { display: block; color: var(--tinta); font: 700 clamp(1.7rem, 3.4vw, 2.3rem)/1.1 var(--numeros); font-variant-numeric: tabular-nums; }
+.peso-carga label { display: block; font-weight: 500; }
+.peso-carga output { font: 700 1.5rem/1 var(--numeros); font-variant-numeric: tabular-nums; display: inline-block; min-width: 1.5em; text-align: center; }
+.peso-carga input { width: 100%; accent-color: var(--acao); margin: 0.6rem 0 0; }
+.peso-carga .predefinidas { margin: 0.6rem 0 0.9rem; }
+.peso-veredito { border-left: 4px solid var(--acao); padding: 0.1rem 0 0.1rem 0.9rem; margin-bottom: 0.75rem; min-height: 3.2rem; }
+.peso-veredito.perto { border-color: var(--perto); }
+.peso-veredito.passa { border-color: var(--passa); }
+.peso-veredito p { margin: 0; max-width: 75ch; }
+.peso-veredito p:first-child { font-weight: 600; }
+.peso-desenho svg { display: block; width: 100%; height: auto; max-height: clamp(300px, 55vh, 620px); }
+.peso-desenho .carga { fill: var(--agua); }
+.peso-desenho .madeira { fill: var(--pinho); stroke: var(--pinho-aresta); }
+.peso-desenho .perto { fill: #f0a020; stroke: #8a5200; }
+.peso-desenho .passa { fill: var(--passa); stroke: #7d1a15; }
+.peso-desenho text { fill: var(--tinta); text-anchor: middle; font-family: var(--numeros); font-weight: 600; font-variant-numeric: tabular-nums; }
+.uso-bem { background: var(--pinho); outline: 1px solid var(--pinho-aresta); }
+.uso-perto { background: #f0a020; }
+.uso-passa { background: var(--erro); }
+.peso details p { max-width: 75ch; font-size: 0.92rem; }
+.peso .sem-peso { margin: 0; }

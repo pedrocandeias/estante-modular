@@ -247,7 +247,7 @@ export function ladoFlange({ estilo, cil_d, bar_x, c, w, head_d }) {   // largur
   const b = (Math.sqrt(2 * rf ** 2 - dif ** 2) - dif) / 2;
   return 2 * (b + dif + head_d / 2 + 2.5);
 }
-function linhasDeModulos(mods) {
+export function linhasDeModulos(mods) {
   const ls = [];
   for (const m of mods) {
     const l = (ls[m.linha] ||= { z: m.z, a: m.a, arestas: [m.x], mods: [] });
@@ -257,7 +257,7 @@ function linhasDeModulos(mods) {
   return ls;
 }
 // Eixos: nas arestas; nas pontas da linha, recuados meia flange
-const eixos = (e, F) => e.map((x, i) => (i === 0 ? x + F : i === e.length - 1 ? x - F : x));
+export const eixos = (e, F) => e.map((x, i) => (i === 0 ? x + F : i === e.length - 1 ? x - F : x));
 
 function apoioPrumos(mods, k) {
   const F = ladoFlange(k) / 2, ls = linhasDeModulos(mods), resultado = [];

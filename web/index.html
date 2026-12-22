@@ -133,6 +133,43 @@
       <p id="estado" class="estado" role="status">A carregar o OpenSCAD…</p>
       <div id="erro" class="erro" role="alert" hidden></div>
       <div id="avisos" class="aviso" role="status" hidden></div>
+
+      <div class="bloco peso" id="peso">
+        <h2>Quanto peso aguenta</h2>
+        <p class="peso-max" id="peso-max" aria-live="polite">&nbsp;</p>
+        <div id="peso-corpo">
+          <div class="peso-carga">
+            <label for="carga">Experimentar com <output id="carga-valor" for="carga">25</output> kg em cada metro de prateleira</label>
+            <input type="range" id="carga" min="0" max="100" step="1" value="25">
+            <div class="predefinidas" id="cargas">
+              <button type="button" class="botao-leve" data-carga="10">Decoração: 10 kg</button>
+              <button type="button" class="botao-leve" data-carga="25">Livros: 25 kg</button>
+              <button type="button" class="botao-leve" data-carga="40">Livros pesados: 40 kg</button>
+            </div>
+          </div>
+          <div class="peso-veredito" id="peso-veredito" role="status"></div>
+          <div id="peso-desenho" class="peso-desenho"></div>
+          <p class="legenda">
+            <span><i class="cor uso-bem"></i>aguenta</span>
+            <span><i class="cor uso-perto"></i>acima de 80 % do limite</span>
+            <span><i class="cor uso-passa"></i>passa o limite</span>
+            <span id="peso-escala"></span>
+          </p>
+          <details>
+            <summary>Prateleira a prateleira</summary>
+            <p class="sub">Com a estante toda cheia, o limite é o da peça mais fraca. Uma prateleira cheia sozinha pode aguentar mais, porque só ela pesa nas de baixo.</p>
+            <table class="tabela" id="peso-tabela">
+              <thead><tr><th>Prateleira</th><th class="num">Qtd</th><th class="num">Com todas cheias</th><th class="num">Só esta cheia</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </details>
+          <details>
+            <summary>Como se faz a conta</summary>
+            <p>Cada tábua conta como uma viga pousada nas pontas, em pinho comum (classe C18), carregada durante anos. O limite é o que chegar primeiro: vergar mais de 1/300 do vão, já com o que a madeira cede com o tempo, ou ficar sem margem de segurança para partir, esmagar um topo ou encurvar um apoio. O peso é seguido prateleira a prateleira até ao chão.</p>
+            <p>É uma estimativa, não um ensaio nem um projeto de estruturas. Conta com peso espalhado por igual, madeira sem nós grandes nem fendas e a estante fixa à parede. Não verifica os conectores, a fixação à parede nem o chão, e não serve para subir às prateleiras.</p>
+          </details>
+        </div>
+      </div>
     </section>
 
     <section class="listas" aria-label="Listas">

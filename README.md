@@ -9,9 +9,10 @@ de 12 mm), com cantos impressos em 3D. A composição é livre: cada linha pode 
 altura e módulos de larguras diferentes.
 
 A estante por omissão tem 2800 × 300 × 2200 mm, em pinho de 18 mm e **sem fundo**:
-cinco linhas (480, 400, 520, 400 e 400 mm de altura) com 27 módulos de 400 e 800 mm de
+cinco linhas (480, 400, 520, 400 e 400 mm de altura) com 22 módulos de 400 e 800 mm de
 largura, misturando cubos e paralelepípedos. Nenhuma prateleira passa dos 792 mm,
-abaixo dos ~810 mm em que o pinho de 18 começa a vergar com livros.
+abaixo dos ~810 mm em que o pinho de 18 começa a vergar com livros, e as arestas
+estão sempre por cima de arestas, para o peso descer em linha até ao chão: ver [Peso](#peso).
 
 ![render](render/estante.png)
 ![detalhe](render/estante_detalhe.png)
@@ -101,6 +102,26 @@ atrás (imprimem de pé, como os da frente) e o `duplo` traseiro aparafusa as la
 por dentro do cubo, como o `duplo_frente`. **Sem fundo a estante não tem travamento
 diagonal: tem de ser fixa à parede**, de preferência em todos os níveis.
 
+## Peso
+
+O configurador simula o peso: escolhe-se quantos quilos vão em cada metro de prateleira, vê-se
+a estante a vergar e lê-se o máximo. Com as medidas por omissão e todas as prateleiras cheias por igual:
+
+| Estante (pinho de 18 mm) | Máximo por metro | Na estante toda |
+|---|---|---|
+| caixas | 43 kg | 722 kg |
+| cilindros de 28 mm ou barrotes de 30 × 50 mm | 39 kg | 666 kg |
+
+Uma fila de livros anda pelos 25 kg por metro. **As arestas alinhadas são o que mais conta**: com
+módulos desencontrados, colunas inteiras descarregam a meio de um tampo. Uma estante do mesmo tamanho,
+com as juntas de cima a meio de tampos de 800 mm, fica-se pelos 4 kg por metro.
+
+A conta (`web/peso.js`) trata cada tábua como uma viga pousada nas pontas, sem ajuda dos conectores,
+e segue o peso até ao chão. Usa pinho C18 (EN 338) e coeficientes do Eurocódigo 5 para carga de
+longa duração (`kmod` 0,7, `kdef` 0,6, cargas × 1,5). O limite é o primeiro de quatro: flecha final de
+vão/300, flexão, esmagamento da madeira sob um topo e encurvadura dos apoios. É uma estimativa, não um
+ensaio: não verifica os conectores, a fixação à parede nem o chão.
+
 ## Configurador online
 
 **https://pedrocandeias.github.io/estante-modular/**
@@ -164,13 +185,13 @@ Comprimento no sentido do veio × largura. As laterais têm o veio na vertical.
 
 | Qtd | Peça | Medida (mm) |
 |---|---|---|
-| 16 | base e tampo | 792 × 296 |
-| 38 | base e tampo | 392 × 296 |
-| 10 | lateral | 472 × 296 |
+| 26 | base e tampo | 792 × 296 |
+| 18 | base e tampo | 392 × 296 |
 | 10 | lateral | 432 × 296 |
-| 34 | lateral | 352 × 296 |
+| 8 | lateral | 472 × 296 |
+| 26 | lateral | 352 × 296 |
 
-São 108 tábuas, 14,4 m² sem contar com o desperdício.
+São 88 tábuas, 13,3 m² sem contar com o desperdício.
 
 ## Lista de impressão (estante por omissão)
 
@@ -180,17 +201,16 @@ São 108 tábuas, 14,4 m² sem contar com o desperdício.
 | 10 | `canto_espelho.stl` |
 | 10 | `canto_frente.stl` |
 | 10 | `canto_frente_espelho.stl` |
-| 44 | `duplo.stl` (entre dois módulos lado a lado, atrás) |
-| 44 | `duplo_frente.stl` (entre dois módulos lado a lado, à frente) |
-| 24 | `calco.stl` (sob os pés que não assentam noutro conector) |
-| 256 | `capa.stl` (ou `capas.stl`, placa de 24): tampas dos parafusos das paredes |
+| 34 | `duplo.stl` (entre dois módulos lado a lado, atrás) |
+| 34 | `duplo_frente.stl` (entre dois módulos lado a lado, à frente) |
+| 216 | `capa.stl` (ou `capas.stl`, placa de 24): tampas dos parafusos das paredes |
 
-Sem fundo não há `clip`. Com `costas = true` aparece o `clip.stl` (a meio da aresta de
+Como todos os pés assentam noutro conector, não há `calco`; noutra composição pode haver. Sem fundo não há `clip`. Com `costas = true` aparece o `clip.stl` (a meio da aresta de
 trás da base e do tampo) e os cantos traseiros passam a agarrar também as costas.
 
 **Material: PETG.** As paredes têm 3–4 mm, por isso, com 4 perímetros
 (bico de 0,4 mm), a peça fica quase toda em perímetros: o enchimento de 40 %
-quase não entra e o peso fica em **cerca de 5,4 kg de PETG** para a estante por omissão
+quase não entra e o peso fica em **cerca de 4,2 kg de PETG** para a estante por omissão
 (igual a 100 %).
 Perfil sugerido: camada de 0,2 mm, 4 perímetros, 40 % de enchimento
 gyroid, sem suportes. Sem fundo, todos os cantos imprimem de pé; com fundo,
@@ -217,7 +237,7 @@ e 3,5 × 20 para 22 mm).
 | `clip` | base/tampo, costas |
 | `calco` | 1 × para o tampo de baixo |
 
-Para a estante por omissão são no máximo 456 parafusos. O peso passa de madeira para madeira,
+Para a estante por omissão são no máximo 352 parafusos. O peso passa de madeira para madeira,
 por isso os parafusos só travam as tábuas: basta aparafusar os cantos das pontas
 (e os `clip`, com fundo) e deixar os restantes furos como opção.
 
@@ -240,7 +260,7 @@ Os furos das paredes (laterais e costas, 4 mm de plástico) têm um caixilho de
 - O aperto regula-se com `cap_c` (0,05 mm por omissão). Testa primeiro 2–3 capas;
   se ficarem soltas, uma gota de cola resolve. Para desaparafusar, levanta-se com
   a ponta de um x-ato.
-- Para a estante por omissão são no máximo 256 capas: tapam também os furos de lateral
+- Para a estante por omissão são no máximo 216 capas: tapam também os furos de lateral
   que não se usam.
 - Os furos dos pés e das placas de cima (3 mm de plástico) não têm caixilho:
   ficam tapados pelos cubos de cima ou por baixo da estante.
@@ -282,7 +302,7 @@ A estante por omissão tem as mesmas medidas (2800 × 300 × 2200 mm):
 | 10 | cilindro Ø28 | 496 |
 | 10 | cilindro Ø28 | 367 |
 
-São 5 m² de tábua (as caixas levam 14,4), 22,2 m de cilindro e cerca de 3 kg de PETG.
+São 5 m² de tábua (as caixas levam 13,3), 22,2 m de cilindro e cerca de 3 kg de PETG.
 Os cilindros da primeira e da última linha têm comprimentos diferentes dos do meio
 para a altura total dar certa: não os troques.
 

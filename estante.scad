@@ -57,19 +57,14 @@ modulos = [];
 //                [0,   [0, "cubo", 0]]];      // paralelepípedo + cubo + paralelepípedo
 // A estante por omissão: 2,80 x 2,20 m, sem fundo, módulos de 400 e 800 mm
 // (nenhuma prateleira passa dos ~810 mm em que o pinho de 18 começa a vergar).
-// Com cilindros ou barrotes, a composição por omissão tem os apoios de cada linha sempre
-// por cima de apoios da linha de baixo (as arestas só desaparecem ao subir).
-linhas = estilo != "tabuas" ?
-         [[480, [800, 400, 400, 400, 800]],
+// As arestas de cada linha estão sempre por cima de arestas da linha de baixo (só
+// desaparecem ao subir): o peso desce em linha até ao chão. Um módulo que assente a
+// meio de um tampo de 800 fá-lo vergar com muito pouco peso (ver web/peso.js).
+linhas = [[480, [800, 400, 400, 400, 800]],     // em baixo, mais alta
           [400, [800, 400, 400, 400, 800]],
-          [520, [800, 800, 400, 800]],
+          [520, [800, 800, 400, 800]],          // a meio, mais alta
           [400, [800, 800, 400, 800]],
-          [400, [800, 800, 400, 800]]] :
-         [[480, [800, 400, 800, 400, 400]],                          // em baixo, mais alta
-          [400, ["cubo", "cubo", "cubo", "cubo", "cubo", "cubo", "cubo"]],
-          [520, [400, 800, 400, 800, 400]],                          // a meio, mais alta
-          [400, [800, "cubo", 800, "cubo", "cubo"]],
-          [400, ["cubo", "cubo", 800, "cubo", 800]]];
+          [400, [800, 800, 400, 800]]];
 largura_total = 2800;
 altura_total  = 2200;
 //
