@@ -38,6 +38,10 @@
       "descricao": "Copo do cilindro, aparafusado por cima ou por baixo da prateleira"
     },
     {
+      "part": "encaixe",
+      "descricao": "Encaixe do barrote, aparafusado por cima ou por baixo da prateleira"
+    },
+    {
       "part": "pe",
       "descricao": "Pé no chão, por baixo da prateleira de baixo"
     },

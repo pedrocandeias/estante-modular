@@ -16,12 +16,13 @@ abaixo dos ~810 mm em que o pinho de 18 começa a vergar com livros.
 ![render](render/estante.png)
 ![detalhe](render/estante_detalhe.png)
 
-Há duas versões, à escolha no configurador ou com `estilo` no `estante.scad`:
+Há três versões, à escolha no configurador ou com `estilo` no `estante.scad`:
 
 | `estilo` | O quê |
 |---|---|
 | `"tabuas"` (por omissão) | caixas: laterais em tábua, com ou sem fundo. É a versão descrita nas secções seguintes |
 | `"cilindros"` | prateleiras sobre cilindros de madeira, à frente e atrás: ver [Versão com cilindros](#versão-com-cilindros) |
+| `"barrotes"` | o mesmo, com barrotes de secção retangular: ver [Versão com barrotes](#versão-com-barrotes) |
 
 ## Princípio: madeira sobre madeira
 
@@ -43,7 +44,7 @@ O plástico só posiciona e trava as tábuas.
 |---|---|
 | `estante.scad` | modelo paramétrico (OpenSCAD): conectores, montagem e lista de corte |
 | `stl/*.stl` | peças das caixas prontas a imprimir, já orientadas (sem suportes) |
-| `stl/cilindros/*.stl` | peças da versão com cilindros |
+| `stl/cilindros/*.stl`, `stl/barrotes/*.stl` | peças das versões com cilindros e com barrotes |
 | `build.sh` | regenera os STL e a lista de corte; `./build.sh render` faz também os renders |
 | `render/render.py` | cena Blender/Cycles (pinho, tijoleira, rodapé de nogueira) |
 | `web/` | configurador online (GitHub Pages) |
@@ -53,8 +54,9 @@ As medidas mudam-se no topo do `estante.scad`:
 
 | Parâmetro | O quê |
 |---|---|
-| `estilo` | `"tabuas"` ou `"cilindros"` |
+| `estilo` | `"tabuas"`, `"cilindros"` ou `"barrotes"` |
 | `cil_d`, `cil_g` | com cilindros: diâmetro do cilindro e profundidade do copo |
+| `bar_x`, `bar_y`, `bar_g` | com barrotes: largura (vista de frente), fundo e profundidade do encaixe |
 | `t` | espessura das tábuas (12 mm ou mais); os conectores, a lista de corte e o comprimento dos parafusos acompanham |
 | `D` | profundidade exterior, igual em todos os módulos |
 | `costas` | `true`/`false`: módulos com ou sem fundo (por omissão, sem) |
@@ -325,6 +327,46 @@ Nas pontas da estante os cilindros ficam recuados meia flange, à face da tábua
    impedir a estante de se deformar para os lados.
 
 Os lados ficam abertos: na ponta de uma prateleira, os livros precisam de um cerra-livros.
+
+## Versão com barrotes
+
+![render](render/barrotes.png)
+![detalhe](render/barrotes_detalhe.png)
+
+A mesma estante da versão com cilindros, com barrotes de 30 × 50 mm em vez de
+cilindros: 30 mm vistos de frente, 50 mm de fundo. As duas medidas são livres
+(`bar_x`, `bar_y`) e um barrote quadrado também serve. A composição, as regras de
+alinhamento e as prateleiras são as da [versão com cilindros](#versão-com-cilindros).
+
+O topo do barrote tem mais do dobro da área de um cilindro de 28 mm: com a mesma carga
+de 60 kg, a pressão desce de 1 MPa para 0,4 MPa.
+
+| Qtd | Peça | Medida (mm) |
+|---|---|---|
+| 15 | prateleira | 799 × 300 |
+| 12 | prateleira | 399 × 300 |
+| 22 | barrote 30 × 50 | 376 |
+| 12 | barrote 30 × 50 | 444 |
+| 10 | barrote 30 × 50 | 496 |
+| 10 | barrote 30 × 50 | 367 |
+
+São 5 m² de tábua, 22,2 m de barrote e cerca de 4,9 kg de PETG.
+
+| Qtd | STL | O quê |
+|---|---|---|
+| 108 | `encaixe.stl` | encaixe do barrote; a mesma peça serve por cima e por baixo da tábua |
+| 12 | `pe.stl` | placa de 3 mm sob a prateleira de baixo (não é igual à dos cilindros) |
+
+São 588 parafusos de 3,5 × 16 mm: quatro por placa e um por encaixe.
+
+**Antes de imprimir tudo**, mede o barrote nos dois sentidos e acerta `bar_x` e `bar_y`:
+a medida real costuma ser menor que a da etiqueta. Imprime um encaixe e experimenta.
+
+A montagem é a dos cilindros, com uma diferença: **as peças não rodam 90°**. Põe sempre
+o furo lateral virado para o meio da prateleira, por cima e por baixo da tábua. Os furos
+da placa estão desencontrados e os parafusos dos dois lados não chocam. Os entalhes à
+frente e atrás acertam com a junta entre as tábuas. Fixar à parede continua a ser
+obrigatório, em todos os níveis.
 
 ## Licença
 

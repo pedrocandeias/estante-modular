@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Gera os STL de impressão e, opcionalmente, o render realista.
-#   ./build.sh            -> STL em stl/ (caixas) e stl/cilindros/ (versão com cilindros)
-#   ./build.sh render     -> STL + render/estante*.png e render/cilindros*.png
+#   ./build.sh            -> STL em stl/ (caixas) e stl/cilindros/, stl/barrotes/
+#   ./build.sh render     -> STL + render/estante*.png e render/cilindros*.png, render/barrotes*.png
 # Variáveis: BLENDER=/caminho/para/blender  SAMPLES=256
 set -euo pipefail
 cd "$(dirname "$0")"
-mkdir -p stl/cilindros render
-rm -f stl/*.stl stl/cilindros/*.stl
+mkdir -p stl/cilindros stl/barrotes render
+rm -f stl/*.stl stl/cilindros/*.stl stl/barrotes/*.stl
 
 # gerar <estilo> <pasta dos stl> <sufixo dos ficheiros do render> <peças...>
 gerar() {
@@ -28,12 +28,15 @@ gerar() {
 }
 gerar tabuas stl "" canto canto_espelho canto_frente canto_frente_espelho duplo duplo_frente clip calco capa capas
 gerar cilindros stl/cilindros _cilindros flange pe
+gerar barrotes stl/barrotes _barrotes encaixe pe
 
 if [[ "${1:-}" == "render" ]]; then
   B="${BLENDER:-blender}"; S="${SAMPLES:-256}"
   render() { "$B" -b -P render/render.py -- --samples "$S" "$@" | grep 'RENDER OK'; }
   render --res 2400x1500 --out render/estante.png
   render --view detalhe --res 1800x1125 --out render/estante_detalhe.png
-  render --dados cilindros --res 2400x1500 --out render/cilindros.png
-  render --dados cilindros --view detalhe --res 1800x1125 --out render/cilindros_detalhe.png
+  for v in cilindros barrotes; do
+    render --dados "$v" --res 2400x1500 --out "render/$v.png"
+    render --dados "$v" --view detalhe --res 1800x1125 --out "render/${v}_detalhe.png"
+  done
 fi

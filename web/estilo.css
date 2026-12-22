@@ -236,13 +236,14 @@ i.pe-conflito { background: var(--erro); }
   color: var(--suave);
 }
 
-/* --- Versão da estante: caixas ou cilindros ---------------------------- */
-body[data-versao="tabuas"] [data-so="cilindros"],
-body[data-versao="cilindros"] [data-so="tabuas"] { display: none; }
-.versoes { border: 0; margin: 0 0 1.4rem; padding: 0; min-width: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+/* --- Versão da estante: caixas, cilindros ou barrotes ---------------------------- */
+body[data-versao="tabuas"] [data-so]:not([data-so~="tabuas"]),
+body[data-versao="cilindros"] [data-so]:not([data-so~="cilindros"]),
+body[data-versao="barrotes"] [data-so]:not([data-so~="barrotes"]) { display: none; }
+.versoes { border: 0; margin: 0 0 1.4rem; padding: 0; min-width: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
 .versoes legend { padding: 0; margin-bottom: 0.5rem; font: 600 1.45rem/1.2 var(--titulo); letter-spacing: 0.01em; }
 .versao {
-  position: relative; display: block; cursor: pointer; padding: 0.7rem;
+  position: relative; display: block; cursor: pointer; padding: 0.6rem;
   border: 1px solid var(--linha); border-radius: var(--raio); background: var(--fundo);
 }
 .versao input { position: absolute; opacity: 0; }
@@ -256,7 +257,7 @@ body[data-versao="cilindros"] [data-so="tabuas"] { display: none; }
 .v-petg { fill: var(--petg); }
 .frente .mod-aberto:not(.mod-erro) { fill: transparent; stroke: none; }
 .frente .mod-aberto.mod-aviso { fill: color-mix(in srgb, var(--pinho) 25%, var(--papel)); }
-.frente .prateleira, .frente .cilindro { fill: var(--pinho); stroke: var(--pinho-aresta); }
+.frente .prateleira, .frente .prumo { fill: var(--pinho); stroke: var(--pinho-aresta); }
 
 /* --- Capa: a estante pousa no fundo da faixa, como no chão -------------- */
 .capa { background: var(--agua); padding: 1.1rem var(--margem) 0; }

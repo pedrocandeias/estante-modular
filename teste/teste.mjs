@@ -8,7 +8,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { createOpenSCAD } from "openscad-wasm";
-import { argumentos, lerParametros, lerEchos, lerErros, mensagemErro, listaPecas, resolverLinhas, verificarApoio, modulosNaMensagem, desenhoCilindros, ladoFlange } from "../web/modelo.js";
+import { argumentos, lerParametros, lerEchos, lerErros, mensagemErro, listaPecas, resolverLinhas, verificarApoio, modulosNaMensagem, desenhoPrumos, ladoFlange } from "../web/modelo.js";
 
 const aqui = path.dirname(fileURLToPath(import.meta.url));
 const raiz = path.join(aqui, "..");
@@ -191,15 +191,18 @@ if (scad.includes("linhas")) {
   ok(estreito.falhou, `módulo de 100 mm recusado: "${estreito.erros.filter((l) => l.startsWith("ERROR")).map(mensagemErro).join("; ")}"`);
 }
 
-// 8. Versão com cilindros
-{
-  const cil = { ...omissao, estilo: "cilindros" };
+// 8. Versões com cilindros e com barrotes
+for (const estilo of ["cilindros", "barrotes"]) {
+  const bar = estilo === "barrotes", peca = bar ? "encaixe" : "flange";
+  const cil = { ...omissao, estilo };
   const k = cil;
   const perto = (a, b) => a.length === b.length && a.every((r, i) => r.every((x, q) => Math.abs(x - b[i][q]) < 0.01));
-  const ec = await listas(cil, "cilindros");
-  ok(ec.impressao.map((x) => x.part).join() === "flange,pe", "cilindros: só flange e pé");
+  const ec = await listas(cil, estilo);
+  // [x, z, largura, altura] de cada apoio, visto de frente
+  const prumos = bar ? ec.barrotes.map(([o, s]) => [o[0], o[2], s[0], s[2]]) : ec.cilindros.map(([o, d, h]) => [o[0] - d / 2, o[2], d, h]);
+  ok(ec.impressao.map((x) => x.part).join() === `${peca},pe`, `${estilo}: só ${peca} e pé`);
   const pc = listaPecas(ec.impressao, cfgPecas, scad, ec.contagens, cil);
-  ok(pc.length === 2, `cilindros: sem capas na lista de peças (${pc.map((x) => x.part).join(" ")})`);
+  ok(pc.length === 2, `${estilo}: sem capas na lista de peças (${pc.map((x) => x.part).join(" ")})`);
   ok(ec.avisos.length === 0, `composição por omissão sem avisos ${ec.avisos.join("; ")}`);
   for (const { part } of pc) {
     const r = await correr(cil, part, `/${part}.stl`);
@@ -209,18 +212,18 @@ if (scad.includes("linhas")) {
   }
   const con = await correr(cil, "conectores", "/conectores.stl");
   const sc = verStl(con.ficheiro);
-  ok(!con.falhou && sc.valido, `conectores.stl com cilindros (${con.ms.toFixed(0)} ms)`);
-  ok(ec.cilindros.length * 2 === ec.impressao[0].qtd, "duas flanges por cilindro");
+  ok(!con.falhou && sc.valido, `conectores.stl com ${estilo} (${con.ms.toFixed(0)} ms)`);
+  ok(prumos.length * 2 === ec.impressao[0].qtd, `duas peças ${peca} por apoio`);
   // desenho de frente em JS = modelo
   const [lt, at, ls] = ec.etiquetas.COMPOSICAO[0];
   const mods = resolverLinhas(ls, lt, at).mods;
-  const des = desenhoCilindros(mods, k);
+  const des = desenhoPrumos(mods, k);
   ok(perto(des.prateleiras.map((r) => [r.x, r.z, r.l, r.a]), ec.tabuas.map(([o, s]) => [o[0], o[2], s[0], s[2]])), "prateleiras do modelo = desenho em JS");
-  const frente = ec.cilindros.filter((_, i) => i % 2 === 1);
-  ok(perto(des.cilindros.map((r) => [r.x, r.z, r.l, r.a]), frente.map(([o, d, h]) => [o[0] - d / 2, o[2], d, h])), "cilindros do modelo = desenho em JS");
-  ok(verificarApoio(mods, k).every((f) => f.estado === "alinhado"), "composição por omissão: cilindros todos alinhados");
+  const frente = prumos.filter((_, i) => i % 2 === 1);
+  ok(perto(des.prumos.map((r) => [r.x, r.z, r.l, r.a]), frente), "apoios do modelo = desenho em JS");
+  ok(verificarApoio(mods, k).every((f) => f.estado === "alinhado"), "composição por omissão: apoios todos alinhados");
   // na vertical não sobra nem falta nada: placas + tábuas + cilindros = altura total
-  const col = frente.filter(([o]) => o[0] === frente[0][0][0]).reduce((s, q) => s + q[2], 0);
+  const col = frente.filter(([x]) => x === frente[0][0]).reduce((s, q) => s + q[3], 0);
   const n = ls.length;
   ok(Math.abs(col + (n + 1) * cil.t + (2 * n + 1) * cil.p - at) < 0.01, `a coluna soma ${at} mm`);
 
@@ -239,10 +242,10 @@ if (scad.includes("linhas")) {
     const r = await correr({ ...cil, ...comp }, "tabuas", "/estante.echo");
     const meio = !r.falhou && lerEchos(r.log).avisos.some((x) => /assenta a meio/.test(x));
     const scadDiz = r.falhou ? "conflito" : meio ? "calco" : "alinhado";
-    ok(pior === esperado && scadDiz === esperado, `${JSON.stringify(linhas)}: JS ${pior}, modelo ${scadDiz}`);
+    ok(pior === esperado && scadDiz === esperado, `${estilo} ${JSON.stringify(linhas)}: JS ${pior}, modelo ${scadDiz}`);
   }
   // grelha N x R, outras medidas e limites
-  const g = await listas({ ...cil, linhas: [], N: 2, R: 2, t: 30, cil_d: 35, D: 250 }, "cilindros, grelha 2 × 2, t=30, Ø35");
+  const g = await listas({ ...cil, linhas: [], N: 2, R: 2, t: 30, cil_d: 35, bar_x: 45, bar_y: 45, D: 250 }, `${estilo}, grelha 2 × 2, t=30, Ø35 / 45×45`);
   ok(/800 x 250 x 800/.test(g.dimensoes), `dimensões: ${g.dimensoes}`);
   const raso = await correr({ ...cil, D: 120 }, "tabuas", "/estante.echo");
   ok(raso.falhou && raso.erros.some((l) => /profundidade mínima/.test(l)), "profundidade de 120 mm recusada");

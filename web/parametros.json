@@ -1,5 +1,5 @@
 {
-  "_leia": "Rótulos e limites dos campos. Os valores por omissão NÃO estão aqui: vêm do estante.scad (exportação .param do OpenSCAD). Um parâmetro novo no .scad aparece sozinho em 'Mais opções', sem limites. Os asserts do modelo continuam a valer: se uma combinação os violar, a página mostra a mensagem do assert. A composição (linhas, largura_total, altura_total) edita-se no editor de linhas; W, H, N e R (a grelha) só servem para a composição inicial. \"estilo\": \"tabuas\" ou \"cilindros\" mostra o campo só nessa versão da estante.",
+  "_leia": "Rótulos e limites dos campos. Os valores por omissão NÃO estão aqui: vêm do estante.scad (exportação .param do OpenSCAD). Um parâmetro novo no .scad aparece sozinho em 'Mais opções', sem limites. Os asserts do modelo continuam a valer: se uma combinação os violar, a página mostra a mensagem do assert. A composição (linhas, largura_total, altura_total) edita-se no editor de linhas; W, H, N e R (a grelha) só servem para a composição inicial. \"estilo\": \"tabuas\", \"cilindros\" ou \"barrotes\" (uma ou várias, separadas por espaços) mostra o campo só nessa versão da estante.",
   "ocultos": [
     "part",
     "$fn",
@@ -17,6 +17,8 @@
     "D",
     "t",
     "cil_d",
+    "bar_x",
+    "bar_y",
     "costas",
     "c",
     "furos",
@@ -199,6 +201,31 @@
       "max": 60,
       "passo": 1,
       "estilo": "cilindros"
+    },
+    "bar_x": {
+      "rotulo": "Largura do barrote",
+      "unidade": "mm",
+      "min": 20,
+      "max": 100,
+      "passo": 0.5,
+      "ajuda": "Vista de frente. Mede o barrote: a medida real costuma ser menor que a da etiqueta.",
+      "estilo": "barrotes"
+    },
+    "bar_y": {
+      "rotulo": "Fundo do barrote",
+      "unidade": "mm",
+      "min": 25,
+      "max": 120,
+      "passo": 0.5,
+      "estilo": "barrotes"
+    },
+    "bar_g": {
+      "rotulo": "Profundidade do encaixe",
+      "unidade": "mm",
+      "min": 20,
+      "max": 60,
+      "passo": 1,
+      "estilo": "barrotes"
     }
   }
 }

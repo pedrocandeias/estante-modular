@@ -62,10 +62,11 @@ try {
 $("#enquadrar").onclick = () => vis.enquadrar(true);
 const editor = new EditorComposicao({ editor: $("#editor"), vista: $("#frente"), aoMudar: () => aoMudar() });
 
-// Versão da estante: "tabuas" (caixas) ou "cilindros"
+// Versão da estante: "tabuas" (caixas), "cilindros" ou "barrotes"
+const VERSOES = ["tabuas", "cilindros", "barrotes"];
 const obterEstilo = () => $("#estilo input:checked")?.value || "tabuas";
 function definirEstilo(e) {
-  const alvo = $(`#estilo input[value="${e === "cilindros" ? "cilindros" : "tabuas"}"]`);
+  const alvo = $(`#estilo input[value="${VERSOES.includes(e) ? e : "tabuas"}"]`);
   alvo.checked = true;
   document.body.dataset.versao = alvo.value;   // o CSS esconde o que é só da outra versão
 }
@@ -90,7 +91,7 @@ function rotuloModelo() {
 // O que a vista de frente precisa de saber para desenhar e verificar os apoios
 const apoio = (v) => ({
   A: v.A ?? 45, w: v.w ?? 4, costas: v.costas ?? true, estilo: v.estilo, t: v.t ?? 18, p: v.p ?? 3,
-  c: v.c ?? 0.3, head_d: v.head_d ?? 7.2, cil_d: v.cil_d ?? 28,
+  c: v.c ?? 0.3, head_d: v.head_d ?? 7.2, cil_d: v.cil_d ?? 28, bar_x: v.bar_x ?? 30,
 });
 
 // Valores para o OpenSCAD: formulário + composição do editor
@@ -198,7 +199,7 @@ function lerFormulario() {
     const nome = input.dataset.nome;
     // um campo escondido (só da outra versão) não pode bloquear a página
     const so = input.closest(".campo").dataset.so;
-    if (so && so !== v.estilo && !input.checkValidity()) { v[nome] = defs.find((d) => d.name === nome).initial; continue; }
+    if (so && !so.split(" ").includes(v.estilo) && !input.checkValidity()) { v[nome] = defs.find((d) => d.name === nome).initial; continue; }
     if (input.dataset.tipo === "boolean") v[nome] = input.checked;
     else if (input.dataset.tipo === "number") {
       const n = Number(input.value);
@@ -273,7 +274,7 @@ async function atualizar() {
       ultimo = { valores: v, echos, pecas };
       mostrarListas(echos, pecas);
       editor.definirDestaques({ aviso: echos.avisos.flatMap(modulosNaMensagem) });
-      vis.mostrarTabuas(echos.tabuas, echos.cilindros);
+      vis.mostrarTabuas([...echos.tabuas, ...echos.barrotes], echos.cilindros);
       if (deNovo) continue;
       if (!$("#ver-conectores").checked) { vis.mostrarConectores(null); estado("Pronto."); continue; }
       estado("A gerar os conectores para o 3D…");
@@ -302,7 +303,7 @@ function celula(tr, texto, classe) {
   return td;
 }
 
-const eCilindro = (p) => /^cilindro/.test(p.nome);   // o diâmetro já vem no nome
+const eApoio = (p) => /^(cilindro|barrote)/.test(p.nome);   // a secção já vem no nome
 
 function mostrarListas(echos, pecas) {
   const { corte, parafusos, relatorio, dimensoes } = echos;
@@ -314,7 +315,7 @@ function mostrarListas(echos, pecas) {
     const tr = document.createElement("tr");
     const nome = celula(tr, p.nome);
     if (p.nota) { const s = document.createElement("small"); s.textContent = p.nota; nome.append(" ", s); }
-    celula(tr, eCilindro(p) ? fmt(p.a) : `${fmt(p.a)} × ${fmt(p.b)}`, "num");
+    celula(tr, eApoio(p) ? fmt(p.a) : `${fmt(p.a)} × ${fmt(p.b)}`, "num");
     // formato antigo do modelo: quantidades por módulo
     celula(tr, corte.porModulo && corte.modulos ? p.qtd * corte.modulos : p.qtd, "num");
     tb.appendChild(tr);
@@ -411,7 +412,7 @@ async function descarregarPeca(part, botao) {
 }
 
 function nomeConjunto(v) {
-  return `estante_${v.estilo === "cilindros" ? "cilindros_" : ""}${v.largura_total}x${v.D}x${v.altura_total}_${v.t}mm`;
+  return `estante_${v.estilo === "tabuas" ? "" : `${v.estilo}_`}${v.largura_total}x${v.D}x${v.altura_total}_${v.t}mm`;
 }
 
 // Lista de corte em CSV (separador ";" e vírgula decimal, como o Excel em português)
@@ -419,7 +420,7 @@ function csvCorte(r) {
   const n = (x) => String(x).replace(".", ",");
   const linhas = [`peça;comprimento (veio) mm;largura mm;quantidade;espessura mm`,
     ...r.echos.corte.pecas.map((p) => [p.nome, n(p.a), n(p.b),
-      r.echos.corte.porModulo && r.echos.corte.modulos ? p.qtd * r.echos.corte.modulos : p.qtd, n(eCilindro(p) ? p.b : r.valores.t)].join(";"))];
+      r.echos.corte.porModulo && r.echos.corte.modulos ? p.qtd * r.echos.corte.modulos : p.qtd, n(/^cilindro/.test(p.nome) ? p.b : /^barrote/.test(p.nome) ? r.valores.bar_x : r.valores.t)].join(";"))];
   return "\ufeff" + linhas.join("\r\n") + "\r\n";
 }
 $("#csv").onclick = () => { if (ultimo) guardar(`${nomeConjunto(ultimo.valores)}_corte.csv`, new TextEncoder().encode(csvCorte(ultimo)), "text/csv"); };
@@ -498,7 +499,7 @@ async function arrancar() {
     // listas de listas, por isso o modelo escreve-a num echo "COMPOSICAO" [largura,
     // altura, linhas]. Sem ele (linhas vazias), o estante.scad faz uma grelha N x R.
     const ini = Object.fromEntries(defs.map((d) => [d.name, d.initial]));
-    for (const estilo of ["tabuas", "cilindros"]) {
+    for (const estilo of VERSOES) {
       const eco = await correr({ estilo }, "tabuas", "/estante.echo");
       const [lt, at, ls] = (!eco.falhou && lerEchos(eco.texto).etiquetas.COMPOSICAO?.[0]) || [];
       compModelo[estilo] = ls ? { largura_total: lt, altura_total: at, linhas: ls }

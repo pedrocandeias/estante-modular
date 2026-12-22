@@ -4,7 +4,7 @@ Uso:
   blender -b -P render/render.py -- [--samples 128] [--res 1600x1000] [--out render/estante.png]
 
 Lê render/tabuas.echo e render/conectores.stl, gerados pelo estante.scad (ver
-build.sh); --dados cilindros lê tabuas_cilindros.echo e conectores_cilindros.stl.
+build.sh); --dados X (cilindros, barrotes) lê tabuas_X.echo e conectores_X.stl.
 """
 import bpy, bmesh, math, random, re, sys, ast
 from pathlib import Path
@@ -164,7 +164,7 @@ def box(name, origin_mm, size_mm, mat, bevel=0.0008):
 # ---------------------------------------------------------------- estante
 panels, MODS, DUPLOS, POSTES, CIL = [], [], [], [], None
 for line in (HERE / f"tabuas{SUF}.echo").read_text().splitlines():
-    m = re.match(r'ECHO: "(TABUA|PARAMS|MODULO|DUPLOS|CILINDROS|CILINDRO)", (.*)$', line)
+    m = re.match(r'ECHO: "(TABUA|PARAMS|MODULO|DUPLOS|APOIOS|CILINDRO|BARROTE)", (.*)$', line)
     if not m:
         continue
     v = ast.literal_eval(m.group(2))
@@ -174,8 +174,10 @@ for line in (HERE / f"tabuas{SUF}.echo").read_text().splitlines():
         MODS.append(v)                      # [x, z, largura, altura]
     elif m.group(1) == "DUPLOS":
         DUPLOS = v                          # [[x, z, sz], ...]
-    elif m.group(1) == "CILINDROS":
-        CIL = v                             # [diâmetro, lado da flange, [z das prateleiras], [z das linhas]]
+    elif m.group(1) == "APOIOS":
+        CIL = v                             # [fundo do apoio, largura da placa, [z das prateleiras], [z das linhas]]
+    elif m.group(1) == "BARROTE":
+        panels.append(v); POSTES.append([[v[0][k] + v[1][k] / 2 * (k < 2) for k in range(3)], None, v[1][2]])
     elif m.group(1) == "CILINDRO":
         POSTES.append(v)                    # [[x, y, z], diâmetro, comprimento]
     else:
@@ -184,6 +186,7 @@ for i, (o, sz, ax) in enumerate(panels):
     box(f"tabua_{i}", o, sz, M_WOOD[ax], bevel=0.0006)
 
 for o, d, h in POSTES:
+    if d is None: continue      # barrote: já desenhado com as tábuas
     bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=d / 2 * S, depth=h * S,
                                         location=(o[0] * S, o[1] * S, (o[2] + h / 2) * S))
     ob = bpy.context.active_object
