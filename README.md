@@ -1,4 +1,8 @@
+![Estante modular](web/logo-horizontal.svg)
+
 # Estante modular em pinho com conectores impressos
+
+Um projeto de **Pedro Candeias**. Configurador online: https://pedrocandeias.github.io/estante-modular/
 
 Estante em módulos de pinho (cubos ou paralelepípedos, de qualquer espessura a partir
 de 12 mm), com cantos impressos em 3D. A composição é livre: cada linha pode ter outra

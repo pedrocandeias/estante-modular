@@ -427,6 +427,7 @@ $("#csv").onclick = () => { if (ultimo) guardar(`${nomeConjunto(ultimo.valores)}
 function textoLeia(r) {
   const linhas = [
     "Estante modular: conectores para imprimir",
+    "Um projeto de Pedro Candeias, https://github.com/pedrocandeias/estante-modular",
     "",
     ...r.echos.relatorio,
     "",
@@ -522,6 +523,13 @@ async function arrancar() {
   }
 }
 arrancar();
+
+// O endereço (#...) guarda a estante: o botão desce a página sem o alterar
+$("#comecar").onclick = (e) => {
+  e.preventDefault();
+  $("#configurador").scrollIntoView();
+  $("#configurador").focus({ preventScroll: true });
+};
 
 // Para testes automáticos (browser headless)
 window.configurador = { correr, gerarStl, get ultimo() { return ultimo; } };

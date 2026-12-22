@@ -79,7 +79,7 @@ export class Visualizador {
     if (!stl) return;
     const g = new STLLoader().parse(stl.buffer.slice(stl.byteOffset, stl.byteOffset + stl.byteLength));
     g.computeVertexNormals();
-    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: cor("--petg"), roughness: 0.45, metalness: 0.05 }));
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: cor("--petg-3d"), roughness: 0.45, metalness: 0.05 }));
     this.grupoConectores.add(m);
   }
 

@@ -3,12 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Configurador de estantes</title>
+  <title>Estante modular: configurador de estantes em pinho</title>
+  <meta name="author" content="Pedro Candeias">
+  <meta name="theme-color" content="#bfe8de">
   <meta name="description" content="Compõe uma estante modular em pinho, em caixas ou com prateleiras sobre cilindros de madeira, vê-a em 3D, tira a lista de corte e descarrega os conectores para imprimir.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='1' width='14' height='14' fill='none' stroke='%239c7a45' stroke-width='2'/%3E%3Cpath d='M1 8h14M8 1v14' stroke='%239c7a45' stroke-width='2'/%3E%3Crect x='0' y='0' width='4' height='4' fill='%232d6e8e'/%3E%3C/svg%3E">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=Gabarito:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="estilo.css">
   <script type="importmap">
     {
@@ -22,13 +24,38 @@
   <script type="module" src="app.js"></script>
 </head>
 <body>
-  <header class="topo">
-    <h1>Estante modular</h1>
+  <header class="capa">
+    <div class="capa-barra">
+      <h1 class="marca"><img src="logo-horizontal.svg" alt="Estante modular" width="222" height="40"></h1>
+      <p class="autor">Um projeto de <strong>Pedro Candeias</strong></p>
+    </div>
+    <div class="capa-corpo">
+      <div class="capa-texto">
+        <p class="chamada">Uma estante à medida da tua parede</p>
+        <p>Tábuas de pinho cortadas a direito e conectores impressos em 3D, sem encaixes de marcenaria. Dás a largura e a altura, divides a estante em módulos e escolhes a versão: caixas de tábua ou prateleiras sobre cilindros de madeira.</p>
+        <p>Enquanto desenhas, a página calcula a lista de corte, os parafusos e as peças a imprimir. O peso passa de madeira para madeira; o plástico só segura as tábuas no sítio.</p>
+        <p class="capa-acoes">
+          <a class="botao-capa" href="#configurador" id="comecar">Desenhar a estante</a>
+          <a href="https://github.com/pedrocandeias/estante-modular#readme">Ler as instruções de montagem</a>
+        </p>
+      </div>
+      <img class="capa-imagem" src="ilustracao.svg" alt="Duas estantes com livros: à esquerda em caixas de pinho, à direita com prateleiras sobre cilindros, com os conectores a salmão" width="620" height="412">
+    </div>
+  </header>
+
+  <ol class="passos">
+    <li><strong>Desenha</strong> Escolhe a versão, as medidas e os módulos. Vês logo a estante de frente e em 3D.</li>
+    <li><strong>Corta</strong> Leva a lista de corte à loja ou à serra. São tudo cortes a direito.</li>
+    <li><strong>Imprime e monta</strong> Descarrega os conectores em STL, aparafusa e fixa a estante à parede.</li>
+  </ol>
+
+  <div class="topo" id="configurador" tabindex="-1">
+    <h2>A tua estante</h2>
     <div class="medidas-bloco">
       <p class="medidas" id="medidas" aria-live="polite">&nbsp;</p>
       <p class="medidas-eixos">largura × profundidade × altura</p>
     </div>
-  </header>
+  </div>
 
   <main class="grelha">
     <form id="opcoes" class="opcoes" autocomplete="off" aria-label="Composição e opções" onsubmit="return false">
@@ -139,8 +166,12 @@
   </main>
 
   <footer class="rodape">
+    <img src="logo.svg" alt="" width="44" height="44">
+    <div>
+    <p class="rodape-autor">Estante modular, concebida por <strong>Pedro Candeias</strong>. <a href="https://github.com/pedrocandeias/estante-modular">Código e modelo no GitHub</a></p>
     <p>Tudo é calculado pelo próprio <a href="estante.scad" id="link-scad">estante.scad</a>, a correr no teu browser com o OpenSCAD em WebAssembly. Nada é enviado para um servidor.
     <span id="versao"></span></p>
+    </div>
   </footer>
 </body>
 </html>
