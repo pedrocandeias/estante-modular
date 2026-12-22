@@ -79,7 +79,7 @@ code, var { font-family: inherit; font-style: normal; }
 .vista { grid-area: vista; position: relative; min-width: 0; }
 .opcoes { grid-area: opcoes; }
 .listas.obsoleto { opacity: 0.4; pointer-events: none; }
-.listas { grid-area: listas; display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 1.25rem; min-width: 0; }
+.listas { grid-area: listas; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 1.25rem; min-width: 0; }
 
 @media (max-width: 820px) {
   .medidas-bloco { text-align: left; }
@@ -233,4 +233,11 @@ i.pe-conflito { background: var(--erro); }
 .interruptor-mini input { accent-color: var(--petg); margin: 0; }
 @media (max-width: 820px) {
   .frente, .tela { height: 300px; }
+}
+
+.sem-3d {
+  margin: 0;
+  padding: 1.5rem;
+  text-align: center;
+  color: var(--suave);
 }

@@ -47,7 +47,18 @@ let ultimo = null;      // último resultado bom: {valores, echos, pecas}
 const cacheStl = new Map();   // chave(valores)+part -> {bytes, ms}
 
 const chave = (v) => JSON.stringify(v);
-const vis = new Visualizador($("#tela"));
+// Sem WebGL (browser antigo, aceleração desligada) a página continua: só não há 3D.
+let vis;
+try {
+  vis = new Visualizador($("#tela"));
+} catch (e) {
+  console.warn("Pré-visualização 3D indisponível:", e);
+  const aviso = document.createElement("p");
+  aviso.className = "sem-3d";
+  aviso.textContent = "A pré-visualização 3D não está disponível neste browser (sem WebGL). As listas e os ficheiros funcionam na mesma.";
+  $("#tela").appendChild(aviso);
+  vis = { enquadrar() {}, mostrarTabuas() {}, mostrarConectores() {} };
+}
 $("#enquadrar").onclick = () => vis.enquadrar(true);
 const editor = new EditorComposicao({ editor: $("#editor"), vista: $("#frente"), aoMudar: () => aoMudar() });
 
