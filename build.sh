@@ -8,8 +8,12 @@ cd "$(dirname "$0")"
 mkdir -p stl render
 rm -f stl/*.stl
 for p in canto canto_espelho canto_frente canto_frente_espelho duplo duplo_frente clip calco capa capas; do
-  openscad --backend manifold -o "stl/$p.stl" -D "part=\"$p\"" estante.scad 2>/dev/null
-  echo "stl/$p.stl"
+  # peças que esta configuração não usa (por exemplo, clip sem costas) não geram nada
+  if openscad --backend manifold -o "stl/$p.stl" -D "part=\"$p\"" estante.scad 2>/dev/null; then
+    echo "stl/$p.stl"
+  else
+    rm -f "stl/$p.stl"; echo "stl/$p.stl  (não usada nesta configuração)"
+  fi
 done
 openscad -o render/tabuas.echo -D 'part="tabuas"' estante.scad 2>/dev/null
 openscad --backend manifold -o render/conectores.stl -D 'part="conectores"' estante.scad 2>/dev/null

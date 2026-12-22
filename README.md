@@ -1,9 +1,13 @@
 # Estante modular em pinho com conectores impressos
 
 Estante em módulos de pinho (cubos ou paralelepípedos, de qualquer espessura a partir
-de 12 mm), com cantos impressos em 3D. Por omissão é uma grelha de 3 × 3 cubos de
-400 mm em pinho de 18 mm (1200 × 300 × 1200 mm), mas a composição é livre: cada linha
-pode ter outra altura e módulos de larguras diferentes.
+de 12 mm), com cantos impressos em 3D. A composição é livre: cada linha pode ter outra
+altura e módulos de larguras diferentes.
+
+A estante por omissão tem 2800 × 300 × 2200 mm, em pinho de 18 mm e **sem fundo**:
+cinco linhas (480, 400, 520, 400 e 400 mm de altura) com 27 módulos de 400 e 800 mm de
+largura, misturando cubos e paralelepípedos. Nenhuma prateleira passa dos 792 mm,
+abaixo dos ~810 mm em que o pinho de 18 começa a vergar com livros.
 
 ![render](render/estante.png)
 ![detalhe](render/estante_detalhe.png)
@@ -39,12 +43,12 @@ As medidas mudam-se no topo do `estante.scad`:
 |---|---|
 | `t` | espessura das tábuas (12 mm ou mais); os conectores, a lista de corte e o comprimento dos parafusos acompanham |
 | `D` | profundidade exterior, igual em todos os módulos |
-| `costas` | `true`/`false`: módulos com ou sem fundo |
+| `costas` | `true`/`false`: módulos com ou sem fundo (por omissão, sem) |
 | `linhas`, `largura_total`, `altura_total` | composição por linhas (ver abaixo) |
 | `modulos` | composição livre: lista de `[x, z, largura, altura]` |
-| `W`, `H`, `N`, `R` | grelha de N × R módulos iguais, quando `linhas` e `modulos` estão vazias |
+| `W`, `H`, `N`, `R` | grelha de N × R módulos iguais, com `-D 'linhas=[]'` |
 
-As tabelas abaixo são para o caso por omissão (3 × 3 cubos de 400 mm, pinho de 18 mm, com costas).
+As tabelas abaixo são para a estante por omissão (2,80 × 2,20 m, sem fundo).
 Para outra composição, o `build.sh` (ou `openscad estante.scad`) imprime a lista de corte
 agrupada por medida, as quantidades a imprimir, os parafusos e as capas.
 
@@ -138,38 +142,45 @@ Teste em node, o mesmo que corre antes de publicar:
 cd teste && npm install && npm test
 ```
 
-## Lista de corte (por cubo, pinho de 18 mm)
+## Lista de corte (estante por omissão, pinho de 18 mm)
+
+Comprimento no sentido do veio × largura. As laterais têm o veio na vertical.
 
 | Qtd | Peça | Medida (mm) |
 |---|---|---|
-| 2 | base e tampo | 392 × 296 |
-| 2 | laterais | 296 × 352 (veio na vertical) |
-| 1 | costas | 350 × 352 |
+| 16 | base e tampo | 792 × 296 |
+| 38 | base e tampo | 392 × 296 |
+| 10 | lateral | 472 × 296 |
+| 10 | lateral | 432 × 296 |
+| 34 | lateral | 352 × 296 |
 
-Para 9 cubos: 18 bases/tampos, 18 laterais e 9 costas.
+São 108 tábuas, 14,4 m² sem contar com o desperdício.
 
-## Lista de impressão (3 × 3)
+## Lista de impressão (estante por omissão)
 
 | Qtd | STL |
 |---|---|
-| 6 | `canto.stl` |
-| 6 | `canto_espelho.stl` |
-| 6 | `canto_frente.stl` |
-| 6 | `canto_frente_espelho.stl` |
-| 12 | `duplo.stl` (entre dois cubos lado a lado, atrás) |
-| 12 | `duplo_frente.stl` (entre dois cubos lado a lado, à frente) |
-| 18 | `clip.stl` (a meio da aresta de trás da base e do tampo) |
-| 0 | `calco.stl` (só em composições com linhas desalinhadas) |
-| 150 | `capa.stl` (ou `capas.stl`, placa de 24): tampas dos parafusos das paredes |
+| 10 | `canto.stl` |
+| 10 | `canto_espelho.stl` |
+| 10 | `canto_frente.stl` |
+| 10 | `canto_frente_espelho.stl` |
+| 44 | `duplo.stl` (entre dois módulos lado a lado, atrás) |
+| 44 | `duplo_frente.stl` (entre dois módulos lado a lado, à frente) |
+| 24 | `calco.stl` (sob os pés que não assentam noutro conector) |
+| 256 | `capa.stl` (ou `capas.stl`, placa de 24): tampas dos parafusos das paredes |
+
+Sem fundo não há `clip`. Com `costas = true` aparece o `clip.stl` (a meio da aresta de
+trás da base e do tampo) e os cantos traseiros passam a agarrar também as costas.
 
 **Material: PETG.** As paredes têm 3–4 mm, por isso, com 4 perímetros
 (bico de 0,4 mm), a peça fica quase toda em perímetros: o enchimento de 40 %
-quase não entra e o peso fica em **cerca de 2,2 kg de PETG** (igual a 100 %).
+quase não entra e o peso fica em **cerca de 5,4 kg de PETG** para a estante por omissão
+(igual a 100 %).
 Perfil sugerido: camada de 0,2 mm, 4 perímetros, 40 % de enchimento
-gyroid, sem suportes. Os cantos traseiros imprimem a 45°, com brim; os
-frontais e os clips imprimem de pé.
+gyroid, sem suportes. Sem fundo, todos os cantos imprimem de pé; com fundo,
+os traseiros imprimem a 45°, com brim, e os clips de pé.
 
-**Folga:** `c = 0.3` mm por face, para PETG. Imprime primeiro um `clip.stl` e
+**Folga:** `c = 0.3` mm por face, para PETG. Imprime primeiro um `canto_frente.stl` e
 testa-o numa sobra de tábua. Se ficar apertado, sobe `c`; se ficar solto, desce-o.
 O pinho "de 18" mede muitas vezes 17,5–18,5 mm.
 
@@ -190,9 +201,9 @@ e 3,5 × 20 para 22 mm).
 | `clip` | base/tampo, costas |
 | `calco` | 1 × para o tampo de baixo |
 
-Para 3 × 3 são no máximo 216 parafusos. O peso passa de madeira para madeira,
+Para a estante por omissão são no máximo 456 parafusos. O peso passa de madeira para madeira,
 por isso os parafusos só travam as tábuas: basta aparafusar os cantos das pontas
-e os `clip`, e deixar os restantes furos como opção.
+(e os `clip`, com fundo) e deixar os restantes furos como opção.
 
 Nos duplos a parede de fora fica entre duas laterais, por isso cada lateral
 aparafusa-se por dentro do módulo, pela parede interior (engrossada para 4 mm). Os cantos
@@ -213,7 +224,8 @@ Os furos das paredes (laterais e costas, 4 mm de plástico) têm um caixilho de
 - O aperto regula-se com `cap_c` (0,05 mm por omissão). Testa primeiro 2–3 capas;
   se ficarem soltas, uma gota de cola resolve. Para desaparafusar, levanta-se com
   a ponta de um x-ato.
-- Para 3 × 3 são no máximo 150 capas: tapam também os furos de lateral que não se usam.
+- Para a estante por omissão são no máximo 256 capas: tapam também os furos de lateral
+  que não se usam.
 - Os furos dos pés e das placas de cima (3 mm de plástico) não têm caixilho:
   ficam tapados pelos cubos de cima ou por baixo da estante.
 
@@ -228,4 +240,5 @@ Os furos das paredes (laterais e costas, 4 mm de plástico) têm um caixilho de
 5. Para travar a estrutura, aparafusa madeira a madeira, sem passar pelo plástico:
    - 2 parafusos 4 × 40 da base de cada cubo de cima para o tampo do cubo de baixo;
    - 2 parafusos 4 × 40 entre laterais de cubos vizinhos (18 + 8 + 18 mm: o de 45 furava do outro lado).
-6. Fixa a estante à parede no nível de cima.
+6. Fixa a estante à parede. Sem fundo, isto é obrigatório e deve ser feito em todos os
+   níveis: é a parede que impede a estante de se deformar para os lados.

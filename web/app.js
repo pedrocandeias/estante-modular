@@ -455,12 +455,17 @@ async function arrancar() {
     construirFormulario(paramJson);
     const ocultos = paramJson.ocultos || [];
     const omissao = Object.fromEntries(defs.filter((d) => !ocultos.includes(d.name) || ["largura_total", "altura_total"].includes(d.name)).map((d) => [d.name, d.initial]));
-    // A composição por omissão é a do modelo: com linhas e modulos vazios, o
-    // estante.scad faz uma grelha N x R de módulos W x H. Aqui escreve-se em linhas.
+    // A composição por omissão é a do modelo. O customizer não exporta listas de
+    // listas, por isso o modelo escreve-a num echo "COMPOSICAO" [largura, altura, linhas].
+    // Sem ele (linhas vazias), o estante.scad faz uma grelha N x R de módulos W x H.
     const ini = Object.fromEntries(defs.map((d) => [d.name, d.initial]));
-    const compOmissao = grelha(ini.N ?? 3, ini.R ?? 3, ini.W ?? 400, ini.H ?? 400);
+    const eco = await correr({}, "tabuas", "/estante.echo");
+    const [lt, at, ls] = (!eco.falhou && lerEchos(eco.texto).etiquetas.COMPOSICAO?.[0]) || [];
+    const compOmissao = ls ? { largura_total: lt, altura_total: at, linhas: ls }
+                           : grelha(ini.N ?? 3, ini.R ?? 3, ini.W ?? 400, ini.H ?? 400);
     Object.assign(omissao, { largura_total: compOmissao.largura_total, altura_total: compOmissao.altura_total, linhas: compOmissao.linhas });
-    $("#pre-grelha").textContent = `Grelha ${ini.N ?? 3} × ${ini.R ?? 3} (do modelo)`;
+    const m = (x) => (x / 1000).toLocaleString("pt-PT", { minimumFractionDigits: 2 });
+    $("#pre-grelha").textContent = ls ? `Do modelo (${m(lt)} × ${m(at)} m)` : `Grelha ${ini.N ?? 3} × ${ini.R ?? 3} (do modelo)`;
     $("#pre-grelha").onclick = () => definirComposicao(compOmissao);
     $("#repor").onclick = () => { preencher(omissao); definirComposicao(compOmissao); };
     const v0 = lerEndereco(omissao);

@@ -26,7 +26,7 @@
 /* [Tábuas] */
 t   = 18;     // espessura das tábuas [mm]
 D   = 300;    // profundidade exterior (y), igual em todos os módulos [mm]
-costas = true; // fundo (costas) em cada módulo. Sem fundo a estante não tem
+costas = false; // fundo (costas) em cada módulo. Sem fundo a estante não tem
                // travamento diagonal: tem de ser fixa à parede.
 
 /* [Composição] */
@@ -43,11 +43,18 @@ modulos = [];
 //                [0,   [0, 0, 0, 0, 0]],
 //                [0,   [0, 0, 0, 0, 0]],
 //                [0,   [0, "cubo", 0]]];      // paralelepípedo + cubo + paralelepípedo
-linhas = [];
-largura_total = 2200;
-altura_total  = 2000;
+// A estante por omissão: 2,80 x 2,20 m, sem fundo, módulos de 400 e 800 mm
+// (nenhuma prateleira passa dos ~810 mm em que o pinho de 18 começa a vergar).
+linhas = [[480, [800, 400, 800, 400, 400]],                          // em baixo, mais alta
+          [400, ["cubo", "cubo", "cubo", "cubo", "cubo", "cubo", "cubo"]],
+          [520, [400, 800, 400, 800, 400]],                          // a meio, mais alta
+          [400, [800, "cubo", 800, "cubo", "cubo"]],
+          [400, ["cubo", "cubo", 800, "cubo", 800]]];
+largura_total = 2800;
+altura_total  = 2200;
 //
-// 3) grelha de N x R módulos iguais W x H (quando as duas listas estão vazias).
+// 3) grelha de N x R módulos iguais W x H (quando as duas listas estão vazias:
+//    -D 'linhas=[]').
 W   = 400;    // largura exterior de um módulo (x) [mm]
 H   = 400;    // altura exterior de um módulo (z) [mm]
 N   = 3;      // colunas
@@ -345,6 +352,7 @@ function tabuas_lista(m) = let(x0 = m[0], z0 = m[1], L = m[2], h = m[3], hs = h 
 module tabuas() {
     echo("PARAMS", [D, t, w, p, A]);   // usado pelo render
     for (m = MODS) echo("MODULO", m);
+    if (len(modulos) == 0 && len(linhas) > 0) echo("COMPOSICAO", [largura_total, altura_total, linhas]);
     echo("DUPLOS", DUPLOS);
     color("BurlyWood")
         for (m = MODS, q = tabuas_lista(m)) {

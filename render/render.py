@@ -317,9 +317,9 @@ if opt["--view"] == "detalhe":
     look, fstop = tgt, 2.8
 else:
     h = HEIGHT * S
-    cam.location = (cx - 0.75, 1.0 + 1.55 * max(h, WIDTH * S), h * 0.6)
+    cam.location = (cx - 0.75, 1.0 + 1.75 * max(h, WIDTH * S), h * 0.6)
     cam.data.lens = float(opt["--cam"])
-    look = Vector((cx, 0.15, h * 0.53))
+    look = Vector((cx, 0.15, h * 0.5))
     tgt, fstop = Vector((cx, D * S, h * 0.5)), 8
 cam.rotation_euler = (look - cam.location).to_track_quat("-Z", "Y").to_euler()
 cam.data.dof.use_dof = True

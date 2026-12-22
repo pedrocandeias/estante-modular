@@ -119,7 +119,7 @@ const outra = await listas({ ...omissao, N: 1, R: 2, W: 500, furos: false }, "1 
 ok(outra.impressao.some((x) => x.qtd === 0), "1 coluna: há peças com quantidade 0 (duplos), que não se geram");
 
 // 6. Módulo não cúbico, madeira de 15 mm e, se o modelo o tiver, sem fundo
-const nc = { ...omissao, W: 600, H: 300, D: 250, t: 15 };
+const nc = { ...omissao, linhas: [], W: 600, H: 300, D: 250, t: 15 };   // linhas vazias -> grelha N x R
 const ncEchos = await listas(nc, "W=600 H=300 D=250, t=15");
 ok(/1800 x 250 x 900/.test(ncEchos.dimensoes || ""), `dimensões: ${ncEchos.dimensoes}`);
 const ncStl = await correr(nc, "canto", "/canto.stl");
@@ -147,7 +147,7 @@ if ("capas" in omissao) {
 if (scad.includes("linhas")) {
   const exemplo = { largura_total: 2200, altura_total: 2000,
     linhas: [[450, [0, 0, 0, 0, 0]], [0, [0, 0, 0, 0, 0]], [0, [0, 0, 0, 0, 0]], [440, [0, "cubo", 0]]] };
-  const ex = await listas({ ...omissao, ...exemplo }, "2,20 x 2,00 m (linhas)");
+  const ex = await listas({ ...omissao, costas: true, ...exemplo }, "2,20 x 2,00 m (linhas)");
   const js = resolverLinhas(exemplo.linhas, exemplo.largura_total, exemplo.altura_total).mods.map((m) => [m.x, m.z, m.l, m.a]);
   ok(JSON.stringify(js) === JSON.stringify(ex.modulos), `MODULO do modelo = desenho em JS (${ex.modulos.length} módulos)`);
   ok(/2200 x 300 x 2000/.test(ex.dimensoes || ""), `dimensões: ${ex.dimensoes}`);
@@ -158,6 +158,18 @@ if (scad.includes("linhas")) {
   ok(!apoioEx.some((f) => f.estado === "conflito"), `pré-verificação JS: sem conflitos (${calcosJs} pés em calço)`);
   const ex2 = listaPecas(ex.impressao, cfgPecas, scad, ex.contagens, omissao);
   console.log("     peças:", ex2.map((x) => `${x.part}=${x.qtd ?? "—"}`).join(" "));
+
+  // a composição por omissão do modelo (echo COMPOSICAO, que a página carrega no arranque)
+  const eco = await correr({}, "tabuas", "/estante.echo");
+  const comp = lerEchos(eco.log).etiquetas.COMPOSICAO?.[0];
+  if (comp) {
+    const [lt, at, ls] = comp;
+    const jsOm = resolverLinhas(ls, lt, at).mods.map((m) => [m.x, m.z, m.l, m.a]);
+    ok(JSON.stringify(jsOm) === JSON.stringify(lerEchos(eco.log).modulos),
+       `composição do modelo (${lt} x ${at}, ${ls.length} linhas) = desenho em JS (${jsOm.length} módulos)`);
+    const ap = verificarApoio(resolverLinhas(ls, lt, at).mods, { A: omissao.A, w: omissao.w, costas: omissao.costas });
+    ok(!ap.some((f) => f.estado === "conflito"), `composição do modelo sem conflitos (${ap.filter((f) => f.estado === "calco").length} pés em calço)`);
+  }
 
   // aresta de cima desviada 20 mm da de baixo: o pé cai em cima de um conector
   const mau = { largura_total: 1200, altura_total: 800, linhas: [[0, [0, 0]], [0, [580, 0]]] };
