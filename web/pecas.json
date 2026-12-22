@@ -1,5 +1,5 @@
 {
-  "_leia": "Peças a imprimir. A lista e as quantidades vêm do echo IMPRESSÃO do estante.scad (nome=qtd); uma peça nova nesse echo aparece sozinha no configurador. Aqui só se dão as descrições e, com \"extra\": true, peças que não têm quantidade nesse echo (só aparecem se o nome existir no estante.scad, para não gerar a montagem por engano). \"qtd_de\": \"CAPAS\" tira a quantidade da linha \"CAPAS: n\" do relatório; \"depende_de\": \"CAPAS\" deixa de gerar a peça quando essa linha dá 0; \"so_se\": \"capas\" só gera a peça quando o parâmetro booleano capas está ligado.",
+  "_leia": "Peças a imprimir. A lista e as quantidades vêm do echo IMPRESSÃO do estante.scad (nome=qtd); uma peça nova nesse echo aparece sozinha no configurador. Aqui só se dão as descrições e, com \"extra\": true, peças que não têm quantidade nesse echo (só aparecem se o nome existir no estante.scad, para não gerar a montagem por engano). \"qtd_de\": \"CAPAS\" tira a quantidade da linha \"CAPAS: n\" do relatório; \"depende_de\": \"CAPAS\" deixa de gerar a peça quando essa linha dá 0; \"so_se\": \"capas\" só gera a peça quando o parâmetro booleano capas está ligado. \"estilo\": \"tabuas\" só mostra a peça extra nessa versão da estante.",
   "pecas": [
     {
       "part": "canto",
@@ -34,18 +34,28 @@
       "descricao": "Calço sob um pé que assenta na madeira do tampo de baixo (aparafusa-se ao tampo)"
     },
     {
+      "part": "flange",
+      "descricao": "Copo do cilindro, aparafusado por cima ou por baixo da prateleira"
+    },
+    {
+      "part": "pe",
+      "descricao": "Pé no chão, por baixo da prateleira de baixo"
+    },
+    {
       "part": "capa",
       "descricao": "Tampa de um parafuso, entra à pressão no caixilho",
       "extra": true,
       "qtd_de": "CAPAS",
-      "so_se": "capas"
+      "so_se": "capas",
+      "estilo": "tabuas"
     },
     {
       "part": "capas",
       "descricao": "Placa com várias capas numa só impressão (alternativa à capa avulsa)",
       "extra": true,
       "depende_de": "CAPAS",
-      "so_se": "capas"
+      "so_se": "capas",
+      "estilo": "tabuas"
     }
   ]
 }

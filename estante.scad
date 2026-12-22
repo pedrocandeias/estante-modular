@@ -21,7 +21,15 @@
 //   "calco"                 calço de p mm sob um pé que não assenta noutro conector
 //   "capa" | "capas"        tampa dos parafusos das paredes (uma / placa de cap_n)
 //   "conectores" | "tabuas" | "montagem"   (pré-visualização e render)
+//
+// Versão com cilindros (estilo = "cilindros"): em vez de laterais, cilindros de
+// madeira à frente e atrás, cortados por nível, e uma só tábua por prateleira.
+//   "flange"                copo do cilindro, aparafusado por cima ou por baixo da prateleira
+//   "pe"                    placa sob a prateleira de baixo, a assentar no chão
 // ============================================================
+
+/* [Versão] */
+estilo = "tabuas"; // [tabuas:Caixas de tábuas, cilindros:Prateleiras sobre cilindros]
 
 /* [Tábuas] */
 t   = 18;     // espessura das tábuas [mm]
@@ -45,7 +53,15 @@ modulos = [];
 //                [0,   [0, "cubo", 0]]];      // paralelepípedo + cubo + paralelepípedo
 // A estante por omissão: 2,80 x 2,20 m, sem fundo, módulos de 400 e 800 mm
 // (nenhuma prateleira passa dos ~810 mm em que o pinho de 18 começa a vergar).
-linhas = [[480, [800, 400, 800, 400, 400]],                          // em baixo, mais alta
+// Com cilindros, a composição por omissão tem os cilindros de cada linha sempre por
+// cima de cilindros da linha de baixo (as arestas só desaparecem ao subir).
+linhas = estilo == "cilindros" ?
+         [[480, [800, 400, 400, 400, 800]],
+          [400, [800, 400, 400, 400, 800]],
+          [520, [800, 800, 400, 800]],
+          [400, [800, 800, 400, 800]],
+          [400, [800, 800, 400, 800]]] :
+         [[480, [800, 400, 800, 400, 400]],                          // em baixo, mais alta
           [400, ["cubo", "cubo", "cubo", "cubo", "cubo", "cubo", "cubo"]],
           [520, [400, 800, 400, 800, 400]],                          // a meio, mais alta
           [400, [800, "cubo", 800, "cubo", "cubo"]],
@@ -69,6 +85,10 @@ c    = 0.3;   // folga por face (PETG 0.3, PLA 0.25) [mm]
 ch   = 0.8;   // chanfro das arestas [mm]
 clip_len = 40;   // comprimento do grampo das costas [mm]
 base_cut = 4;    // chanfro da aresta de apoio na impressão a 45° [mm]
+
+/* [Cilindros] */
+cil_d = 28;   // diâmetro dos cilindros [mm]
+cil_g = 30;   // profundidade do copo que agarra o cilindro [mm]
 
 /* [Parafusos] */
 // O comprimento escolhe-se pela espessura das tábuas (ver screw_len, abaixo).
@@ -102,8 +122,10 @@ ZA = ZP + G;             // altura total do conector
 
 bt_d = D - w;            // base, tampo e laterais (y): à face na frente
 
+cil = estilo == "cilindros";
+assert(cil || estilo == "tabuas", "estilo desconhecido: usa tabuas ou cilindros");
 assert(p >= 2 && w >= 2, "paredes demasiado finas");
-assert(A > X1 + 10, "braços curtos demais");
+assert(cil || A > X1 + 10, "braços curtos demais");
 
 // ============================================================
 // Coordenadas locais do canto inferior-traseiro-esquerdo:
@@ -153,7 +175,7 @@ ZF = ZP + G/2;           // altura dos furos nas laterais e costas
 XI = w + t + w;          // largura do braço da lateral: parede interior engrossada para w (cabe o caixilho)
 ZI = ZA - 7;             // furo interior mais alto, longe da base (chave de fendas)
 
-assert(cap_h + (head_d - screw_d)/2 <= w - 1, "caixilho da capa demasiado fundo para a parede");
+assert(cil || cap_h + (head_d - screw_d)/2 <= w - 1, "caixilho da capa demasiado fundo para a parede");
 assert(t >= 12, "tábuas com menos de 12 mm: os parafusos não têm onde pegar");
 
 // Parafuso: o maior comprimento comercial que não fura a tábua do outro lado.
@@ -309,14 +331,142 @@ ERROS_APOIO = [for (m = MODS) if (m[1] > 0) for (f = pes(m))
 function sobrepoe(a, b) = a[0] < mright(b) && b[0] < mright(a) && a[1] < mtop(b) && b[1] < mtop(a);
 SOBREPOSTOS = [for (i = [0:1:NM-1], j = [i+1:1:NM-1]) if (sobrepoe(MODS[i], MODS[j])) [MODS[i], MODS[j]]];
 assert(len(SOBREPOSTOS) == 0, str("módulos sobrepostos: ", SOBREPOSTOS));
-for (m = MODS) {
+if (!cil) for (m = MODS) {
     assert(m[2] >= 2*A + clip_len + 10, str("módulo ", m, ": largura mínima ", 2*A + clip_len + 10, " mm"));
     assert(m[3] >= 2*ZA + 20,           str("módulo ", m, ": altura mínima ", 2*ZA + 20, " mm"));
 }
-assert(D >= 2*A + 20, str("profundidade mínima ", 2*A + 20, " mm"));
-assert(len(ERROS_APOIO) == 0, str(
+assert(cil || D >= 2*A + 20, str("profundidade mínima ", 2*A + 20, " mm"));
+assert(cil || len(ERROS_APOIO) == 0, str(
     "um pé de um módulo de cima cai em cima de um conector de baixo ou fora do tampo; ",
     "alinha as arestas ou afasta-as pelo menos ", A + 2, " mm. [módulo, pé x0..x1]: ", ERROS_APOIO));
+
+// ============================================================
+// Versão com cilindros
+// ------------------------------------------------------------
+// Em cada nível há uma só prateleira, partida nas arestas dos módulos que estão por
+// baixo dela. O peso desce em linha: cilindro -> placa p -> topos das tábuas ->
+// placa p -> cilindro de baixo. A peça é sempre a mesma (flange), virada ao
+// contrário por baixo da tábua e rodada 90° por cima: assim os parafusos de cima
+// e os de baixo nunca se encontram dentro da tábua.
+// ============================================================
+cil_ri  = cil_d/2 + c;                       // raio interior do copo
+cil_re  = cil_ri + w;                        // raio exterior do copo
+cil_dif = 6.2;                               // desencontro entre os furos de cima e os de baixo
+cil_rf  = cil_re + head_d/2 + 4;             // distância dos furos ao eixo (cabe a chave)
+cil_b   = (sqrt(2*pow(cil_rf, 2) - pow(cil_dif, 2)) - cil_dif) / 2;  // furos em (±a, ±b)
+cil_a   = cil_b + cil_dif;
+FL      = 2*(cil_a + head_d/2 + 2.5);        // lado da flange
+junta   = 1;                                 // folga entre duas prateleiras topo a topo
+
+module placa_flange() {
+    k = 0.6;
+    module q(d) offset(r = 6) square(FL - 12 - 2*d, center = true);
+    difference() {
+        hull() {
+            linear_extrude(p) q(k);
+            translate([0, 0, k]) linear_extrude(p - 2*k) q(0);
+        }
+        // entalhes a meio de cada lado: acertam com a junta entre duas tábuas
+        for (g = [0:90:270]) rotate(g) translate([FL/2, 0, -1]) rotate(45) translate([-1, -1, 0]) cube([2, 2, p + 2]);
+        for (x = [-1, 1], y = [-1, 1])
+            translate([x*cil_a, y*cil_b, p]) mirror([0, 0, 1]) furo();
+    }
+}
+
+// Copo com flange: face da tábua em z=0 (mesa de impressão), cilindro para cima.
+// Dois furos laterais desencontrados, a 90°: fica sempre um virado para dentro.
+module flange() {
+    difference() {
+        union() {
+            placa_flange();
+            cylinder(r = cil_re, h = p + cil_g - 1, $fn = 64);
+            translate([0, 0, p + cil_g - 1]) cylinder(r1 = cil_re, r2 = cil_re - 1, h = 1, $fn = 64);
+            translate([0, 0, p]) cylinder(r1 = cil_re + 2, r2 = cil_re, h = 2, $fn = 64);
+        }
+        translate([0, 0, p]) cylinder(r = cil_ri, h = cil_g + 1, $fn = 64);
+        translate([0, 0, p + cil_g - 1]) cylinder(r1 = cil_ri, r2 = cil_ri + 1.2, h = 1.2, $fn = 64);
+        translate([0, -cil_re, p + 0.65*cil_g]) rotate([-90, 0, 0]) furo_lado();
+        translate([cil_re, 0, p + 0.35*cil_g]) rotate([0, -90, 0]) furo_lado();
+    }
+}
+module furo_lado() translate([0, 0, 0.3]) { furo(); if (furos) translate([0, 0, -2]) cylinder(d = head_d, h = 2); }
+
+// Linhas resolvidas: [z, altura, arestas]
+CL = !cil ? [] :
+    len(linhas) > 0 ? [for (j = [0:1:len(linhas)-1]) let(ws = auto(linhas[j][1], largura_total, LH[j]))
+                          [LZ[j], LH[j], concat(cumul(ws), [soma(ws)])]] :
+    [for (j = [0:1:R-1]) [j*H, H, [for (i = [0:1:N]) i*W]]];
+CN = len(CL);
+CALT = CN > 0 ? CL[CN-1][0] + CL[CN-1][1] : 0;
+// Face de baixo da prateleira do nível k (0 = chão, CN = topo)
+function cil_zb(k) = k == 0 ? p : k == CN ? CALT - t : CL[k][0] - t/2;
+// Arestas que partem a prateleira do nível k: as da linha que a segura
+function cil_arestas(k) = CL[max(k - 1, 0)][2];
+// Eixos dos cilindros da linha j: nas arestas; nas pontas, recuados para dentro
+function cil_xs(j) = let(e = CL[j][2], n = len(e) - 1)
+    [for (i = [0:n]) i == 0 ? e[0] + FL/2 : i == n ? e[n] - FL/2 : e[i]];
+function cil_z0(j) = cil_zb(j) + t + p;
+function cil_len(j) = cil_zb(j + 1) - p - cil_z0(j);
+CIL_YS = [FL/2, D - FL/2];
+CIL_PRUMOS = [for (j = [0:1:CN-1], x = cil_xs(j)) [j, x]];
+CIL_PRATS = [for (k = [0:1:cil ? CN : -1]) let(e = cil_arestas(k)) for (i = [0:1:len(e)-2])
+                [k, e[i] + junta/2, e[i+1] - e[i] - junta]];
+
+// Apoio dos cilindros de cima: em cima de um de baixo; a meio de uma tábua (verga);
+// ou, erro, com a flange a apanhar uma junta fora do centro ou fora da prateleira.
+function cil_mau(j, x) = let(e = cil_arestas(j), n = len(e) - 1)
+    x - FL/2 < e[0] - 0.01 || x + FL/2 > e[n] + 0.01 ||
+    len([for (i = [1:1:n-1]) if (abs(x - e[i]) > 0.01 && abs(x - e[i]) < FL/2 - 0.01) 1]) > 0;
+function cil_apoiado(j, x) = len([for (q = cil_xs(j - 1)) if (abs(q - x) < FL) 1]) > 0;
+// módulo à direita do cilindro (ou o último), para as mensagens
+function cil_mod(j, i) = let(e = CL[j][2], k = min(i, len(e) - 2)) [e[k], CL[j][0], e[k+1] - e[k], CL[j][1]];
+CIL_ERROS = [for (j = [1:1:CN-1]) let(xs = cil_xs(j)) for (i = [0:1:len(xs)-1])
+                if (cil_mau(j, xs[i])) [cil_mod(j, i), xs[i]]];
+CIL_MEIO  = [for (j = [1:1:CN-1]) let(xs = cil_xs(j)) for (i = [0:1:len(xs)-1])
+                if (!cil_mau(j, xs[i]) && !cil_apoiado(j, xs[i])) [cil_mod(j, i), xs[i]]];
+
+if (cil) {
+    assert(len(modulos) == 0, "com cilindros a composição faz-se por linhas (modulos não é suportado)");
+    assert(cil_d >= 18, "cilindros demasiado finos: mínimo 18 mm");
+    assert(cil_g >= 20, "copo demasiado raso: mínimo 20 mm");
+    for (m = MODS)
+        assert(m[2] >= 2*FL + 20, str("módulo ", m, ": largura mínima ", ceil(2*FL + 20), " mm"));
+    for (j = [0:1:CN-1])
+        assert(cil_len(j) >= 2*cil_g + 20, str("módulo ", cil_mod(j, 0), ": altura mínima ",
+            ceil(CL[j][1] - cil_len(j) + 2*cil_g + 20), " mm"));
+    assert(D >= 2*FL + 20, str("profundidade mínima ", ceil(2*FL + 20), " mm"));
+    assert(len(CIL_ERROS) == 0, str(
+        "um cilindro de cima cai ao lado de uma junta entre prateleiras ou fora da prateleira de baixo; ",
+        "alinha as arestas ou afasta-as pelo menos ", ceil(FL/2), " mm. [módulo, cilindro x]: ", CIL_ERROS));
+}
+
+// sy: 0 trás, 1 frente. O furo lateral de baixo/cima fica virado para o meio da prateleira.
+module cil_conectores() {
+    for (q = CIL_PRUMOS, sy = [0, 1]) translate([q[1], CIL_YS[sy], 0]) rotate(sy ? 0 : 180) {
+        translate([0, 0, cil_zb(q[0]) + t]) rotate(-90) flange();              // por cima da tábua
+        translate([0, 0, cil_zb(q[0] + 1)]) mirror([0, 0, 1]) flange();        // por baixo da seguinte
+        if (q[0] == 0) translate([0, 0, p]) mirror([0, 0, 1]) placa_flange();  // no chão
+    }
+}
+
+module cil_tabuas() {
+    echo("PARAMS", [D, t, w, p, A]);
+    echo("CILINDROS", [cil_d, FL, [for (k = [0:1:CN]) cil_zb(k)], [for (j = [0:1:CN-1]) CL[j][0]]]);
+    for (m = MODS) echo("MODULO", m);
+    if (len(linhas) > 0) echo("COMPOSICAO", [largura_total, altura_total, linhas]);
+    color("BurlyWood") {
+        for (q = CIL_PRATS) {
+            o = [q[1], 0, cil_zb(q[0])]; s = [q[2], D, t];
+            echo("TABUA", [o, s, "x"]);
+            translate(o) cube(s);
+        }
+        for (q = CIL_PRUMOS, y = CIL_YS) {
+            o = [q[1], y, cil_z0(q[0])];
+            echo("CILINDRO", [o, cil_d, cil_len(q[0])]);   // centro da base, diâmetro, comprimento
+            translate(o) cylinder(d = cil_d, h = cil_len(q[0]), $fn = 48);
+        }
+    }
+}
 
 // ============================================================
 // Montagem
@@ -326,7 +476,10 @@ module at_corner(X, Z, sx, sy, sz) {
     translate([X, sy*D, Z]) mirror([sx,0,0]) mirror([0,sy,0]) mirror([0,0,sz]) children();
 }
 
-module conectores() {
+module conectores() { if (cil) cil_conectores(); else tab_conectores(); }
+module tabuas()     { if (cil) cil_tabuas();     else tab_tabuas(); }
+
+module tab_conectores() {
     for (q = SIMPLES) {
         at_corner(q[0], q[1], q[2], 0, q[3]) canto3();
         at_corner(q[0], q[1], q[2], 1, q[3]) canto2();
@@ -349,7 +502,7 @@ function tabuas_lista(m) = let(x0 = m[0], z0 = m[1], L = m[2], h = m[3], hs = h 
     [[x0+X1,      w, z0+ZP],       [L - 2*X1, t, hs],   "z"],  // costas
 ] : []);
 
-module tabuas() {
+module tab_tabuas() {
     echo("PARAMS", [D, t, w, p, A]);   // usado pelo render
     for (m = MODS) echo("MODULO", m);
     if (len(modulos) == 0 && len(linhas) > 0) echo("COMPOSICAO", [largura_total, altura_total, linhas]);
@@ -395,25 +548,68 @@ LARG = max([for (m = MODS) mright(m)]) - min([for (m = MODS) m[0]]);
 ALT  = max([for (m = MODS) mtop(m)]);
 VAO_MAX = 45 * t;                       // vão a partir do qual uma prateleira com livros verga
 
-echo(str("LISTA DE CORTE (", t, " mm, comprimento no sentido do veio):"));
-for (q = CORTE_LISTA) echo(str("  ", q[0], " x ", q[1], "  ", q[2], " x ", q[3]));
-for (q = CORTE_LISTA) echo("CORTE", q);
-echo(str("  área: ", round(AREA * 100) / 100, " m2 (sem desperdício)"));
-if (!costas) echo("  sem costas: fixar a estante à parede (não tem travamento diagonal)");
-echo(str("  módulos: ", NM));
-for (m = MODS) if (m[2] - 2*w > VAO_MAX)
-    echo(str("AVISO: módulo ", m, ": prateleira de ", m[2] - 2*w, " mm verga com livros (máx. ~", VAO_MAX, " mm em ", t, " mm)"));
-echo(str("IMPRESSÃO: canto=", n_canto, " canto_espelho=", n_canto_e,
-         " canto_frente=", n_canto, " canto_frente_espelho=", n_canto_e,
-         " duplo=", n_duplo, " duplo_frente=", n_duplo, " clip=", n_clip, " calco=", n_calco));
-echo(str("PARAFUSOS 3,5 x ", screw_len, " (máx.): ", FUROS[0]));
-echo(str("CAPAS (máx.): ", capas && furos ? FUROS[1] : 0));
-echo(str("Estante: ", LARG, " x ", D, " x ", ALT, " mm"));
+module tab_relatorio() {
+    echo(str("LISTA DE CORTE (", t, " mm, comprimento no sentido do veio):"));
+    for (q = CORTE_LISTA) echo(str("  ", q[0], " x ", q[1], "  ", q[2], " x ", q[3]));
+    for (q = CORTE_LISTA) echo("CORTE", q);
+    echo(str("  área: ", round(AREA * 100) / 100, " m2 (sem desperdício)"));
+    if (!costas) echo("  sem costas: fixar a estante à parede (não tem travamento diagonal)");
+    echo(str("  módulos: ", NM));
+    for (m = MODS) if (m[2] - 2*w > VAO_MAX)
+        echo(str("AVISO: módulo ", m, ": prateleira de ", m[2] - 2*w, " mm verga com livros (máx. ~", VAO_MAX, " mm em ", t, " mm)"));
+    echo(str("IMPRESSÃO: canto=", n_canto, " canto_espelho=", n_canto_e,
+             " canto_frente=", n_canto, " canto_frente_espelho=", n_canto_e,
+             " duplo=", n_duplo, " duplo_frente=", n_duplo, " clip=", n_clip, " calco=", n_calco));
+    echo(str("PARAFUSOS 3,5 x ", screw_len, " (máx.): ", FUROS[0]));
+    echo(str("CAPAS (máx.): ", capas && furos ? FUROS[1] : 0));
+    echo(str("Estante: ", LARG, " x ", D, " x ", ALT, " mm"));
+}
+
+// --- Com cilindros
+CIL_CORTES = concat(
+    [for (q = CIL_PRATS) ["prateleira", arred(q[2]), D]],
+    [for (q = CIL_PRUMOS, y = CIL_YS) [str("cilindro Ø", cil_d), arred(cil_len(q[0])), cil_d]]);
+module cil_relatorio() {
+    lista  = [for (u = unicos(CIL_CORTES)) [conta(CIL_CORTES, u), u[0], u[1], u[2]]];
+    n_cil  = 2 * len(CIL_PRUMOS);
+    n_fl   = 2 * n_cil;
+    n_pe   = 2 * len(cil_xs(0));
+    area   = soma([for (q = CIL_PRATS) q[2] * D]) / 1e6;
+    metros = 2 * soma([for (q = CIL_PRUMOS) cil_len(q[0])]) / 1000;
+    echo(str("LISTA DE CORTE (tábuas de ", t, " mm e cilindros de ", cil_d, " mm, comprimento no sentido do veio):"));
+    for (q = lista) echo(str("  ", q[0], " x ", q[1], "  ", q[2], " x ", q[3]));
+    for (q = lista) echo("CORTE", q);
+    echo(str("  área: ", round(area * 100) / 100, " m2 de tábua e ", round(metros * 10) / 10, " m de cilindro (sem desperdício)"));
+    echo("  com cilindros: fixar a estante à parede (não tem travamento diagonal)");
+    echo(str("  módulos: ", NM));
+    for (m = MODS) if (m[2] > VAO_MAX)
+        echo(str("AVISO: módulo ", m, ": prateleira de ", m[2], " mm verga com livros (máx. ~", VAO_MAX, " mm em ", t, " mm)"));
+    for (q = CIL_MEIO)
+        echo(str("AVISO: módulo ", q[0], ": o cilindro em x=", arred(q[1]),
+                 " assenta a meio de uma prateleira, que verga com o peso de cima; alinha-o com um cilindro da linha de baixo"));
+    echo(str("IMPRESSÃO: flange=", n_fl, " pe=", n_pe));
+    // o parafuso do copo não pode furar o cilindro do outro lado
+    copo_len = max([for (L = screw_lens) if (L <= screw_len && L - w <= cil_d - 5) L]);
+    if (copo_len == screw_len)
+        echo(str("PARAFUSOS 3,5 x ", screw_len, " (4 por flange e por pé, 1 por copo): ", furos ? 5*n_fl + 4*n_pe : 0));
+    else {
+        echo(str("PARAFUSOS 3,5 x ", screw_len, " (4 por flange e por pé): ", furos ? 4*n_fl + 4*n_pe : 0));
+        echo(str("PARAFUSOS 3,5 x ", copo_len, " (1 por copo): ", furos ? n_fl : 0));
+    }
+    echo(str("Estante: ", LARG, " x ", D, " x ", ALT, " mm"));
+}
+
+if (cil) cil_relatorio(); else tab_relatorio();
 
 // ============================================================
 // Saída
 // ============================================================
-if      (part == "canto")                print_tras() canto3();
+if      (cil && part == "flange")        flange();
+else if (cil && part == "pe")            placa_flange();
+else if (part == "conectores")           conectores();
+else if (part == "tabuas")               tabuas();
+else if (cil)                            { assert(part == "montagem", str("a peça ", part, " não existe na versão com cilindros")); montagem(); }
+else if (part == "canto")                print_tras() canto3();
 else if (part == "canto_espelho")        mirror([1,0,0]) print_tras() canto3();
 else if (part == "canto_frente")         print_frente() canto2();
 else if (part == "canto_frente_espelho") mirror([1,0,0]) print_frente() canto2();
@@ -423,6 +619,5 @@ else if (part == "clip")                 { if (costas) print_clip() clip(); else
 else if (part == "calco")                calco();
 else if (part == "capa")                 capa();
 else if (part == "capas")                capas_placa();
-else if (part == "conectores")           conectores();
-else if (part == "tabuas")               tabuas();
+else if (part == "flange" || part == "pe") echo("só na versão com cilindros");
 else                                     montagem();

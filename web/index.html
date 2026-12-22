@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Configurador de estantes</title>
-  <meta name="description" content="Compõe uma estante modular em pinho com módulos de várias medidas, vê-a em 3D, tira a lista de corte e descarrega os conectores para imprimir.">
+  <meta name="description" content="Compõe uma estante modular em pinho, em caixas ou com prateleiras sobre cilindros de madeira, vê-a em 3D, tira a lista de corte e descarrega os conectores para imprimir.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='1' width='14' height='14' fill='none' stroke='%239c7a45' stroke-width='2'/%3E%3Cpath d='M1 8h14M8 1v14' stroke='%239c7a45' stroke-width='2'/%3E%3Crect x='0' y='0' width='4' height='4' fill='%232d6e8e'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -32,6 +32,20 @@
 
   <main class="grelha">
     <form id="opcoes" class="opcoes" autocomplete="off" aria-label="Composição e opções" onsubmit="return false">
+      <fieldset id="estilo" class="versoes">
+        <legend>Versão</legend>
+        <label class="versao">
+          <input type="radio" name="estilo" value="tabuas" checked>
+          <svg viewBox="0 0 64 44" aria-hidden="true"><path class="v-madeira" d="M4 4h56v5H4zM4 35h56v5H4zM4 9h5v26H4zM55 9h5v26h-5zM29.5 9h5v26h-5z"/><path class="v-petg" d="M2 2h9v3H5v7H2zM62 2h-9v3h6v7h3zM2 42h9v-3H5v-7H2zM62 42h-9v-3h6v-7h3z"/></svg>
+          <span><strong>Caixas</strong><small>Laterais em tábua, com ou sem fundo</small></span>
+        </label>
+        <label class="versao">
+          <input type="radio" name="estilo" value="cilindros">
+          <svg viewBox="0 0 64 44" aria-hidden="true"><path class="v-madeira" d="M2 4h60v5H2zM2 35h60v5H2zM8 9h4v26H8zM52 9h4v26h-4zM30 9h4v26h-4z"/><path class="v-petg" d="M5 9h10v2h-2v5H7v-5H5zM27 9h10v2h-2v5h-6v-5h-2zM49 9h10v2h-2v5h-6v-5h-2zM5 35h10v-2h-2v-5H7v5H5zM27 35h10v-2h-2v-5h-6v5h-2zM49 35h10v-2h-2v-5h-6v5h-2z"/></svg>
+          <span><strong>Cilindros</strong><small>Prateleiras sobre cilindros de madeira</small></span>
+        </label>
+      </fieldset>
+
       <h2>Composição</h2>
       <p class="sub">Linhas de módulos, de cima para baixo como se veem. Em cada medida, <em>auto</em> reparte o que sobra da largura ou da altura total, <em>cubo</em> faz a largura igual à altura da linha.</p>
       <div class="campos">
@@ -67,9 +81,12 @@
         <figure class="painel">
           <div id="frente" class="frente"></div>
           <figcaption class="legenda">
-            <span><i class="cor pe-alinhado"></i>pé sobre um conector</span>
-            <span><i class="cor pe-calco"></i>pé sobre calço</span>
-            <span><i class="cor pe-conflito"></i>pé em cima de um conector: alinha ou afasta a aresta</span>
+            <span data-so="tabuas"><i class="cor pe-alinhado"></i>pé sobre um conector</span>
+            <span data-so="tabuas"><i class="cor pe-calco"></i>pé sobre calço</span>
+            <span data-so="tabuas"><i class="cor pe-conflito"></i>pé em cima de um conector: alinha ou afasta a aresta</span>
+            <span data-so="cilindros"><i class="cor pe-alinhado"></i>cilindro sobre outro cilindro</span>
+            <span data-so="cilindros"><i class="cor pe-calco"></i>cilindro a meio de uma prateleira: verga</span>
+            <span data-so="cilindros"><i class="cor pe-conflito"></i>cilindro ao lado de uma junta: alinha ou afasta a aresta</span>
           </figcaption>
         </figure>
         <figure class="painel">
@@ -111,7 +128,7 @@
       </div>
 
       <div class="bloco">
-        <h2>Parafusos e capas</h2>
+        <h2>Parafusos<span data-so="tabuas"> e capas</span></h2>
         <ul id="parafusos" class="parafusos"></ul>
         <details>
           <summary>Relatório completo do modelo</summary>

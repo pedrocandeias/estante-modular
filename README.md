@@ -12,6 +12,13 @@ abaixo dos ~810 mm em que o pinho de 18 começa a vergar com livros.
 ![render](render/estante.png)
 ![detalhe](render/estante_detalhe.png)
 
+Há duas versões, à escolha no configurador ou com `estilo` no `estante.scad`:
+
+| `estilo` | O quê |
+|---|---|
+| `"tabuas"` (por omissão) | caixas: laterais em tábua, com ou sem fundo. É a versão descrita nas secções seguintes |
+| `"cilindros"` | prateleiras sobre cilindros de madeira, à frente e atrás: ver [Versão com cilindros](#versão-com-cilindros) |
+
 ## Princípio: madeira sobre madeira
 
 Os conectores **não seguram peso à flexão**. A estante é uma caixa clássica:
@@ -31,7 +38,8 @@ O plástico só posiciona e trava as tábuas.
 | Ficheiro | O quê |
 |---|---|
 | `estante.scad` | modelo paramétrico (OpenSCAD): conectores, montagem e lista de corte |
-| `stl/*.stl` | peças prontas a imprimir, já orientadas (sem suportes) |
+| `stl/*.stl` | peças das caixas prontas a imprimir, já orientadas (sem suportes) |
+| `stl/cilindros/*.stl` | peças da versão com cilindros |
 | `build.sh` | regenera os STL e a lista de corte; `./build.sh render` faz também os renders |
 | `render/render.py` | cena Blender/Cycles (pinho, tijoleira, rodapé de nogueira) |
 | `web/` | configurador online (GitHub Pages) |
@@ -41,6 +49,8 @@ As medidas mudam-se no topo do `estante.scad`:
 
 | Parâmetro | O quê |
 |---|---|
+| `estilo` | `"tabuas"` ou `"cilindros"` |
+| `cil_d`, `cil_g` | com cilindros: diâmetro do cilindro e profundidade do copo |
 | `t` | espessura das tábuas (12 mm ou mais); os conectores, a lista de corte e o comprimento dos parafusos acompanham |
 | `D` | profundidade exterior, igual em todos os módulos |
 | `costas` | `true`/`false`: módulos com ou sem fundo (por omissão, sem) |
@@ -242,3 +252,72 @@ Os furos das paredes (laterais e costas, 4 mm de plástico) têm um caixilho de
    - 2 parafusos 4 × 40 entre laterais de cubos vizinhos (18 + 8 + 18 mm: o de 45 furava do outro lado).
 6. Fixa a estante à parede. Sem fundo, isto é obrigatório e deve ser feito em todos os
    níveis: é a parede que impede a estante de se deformar para os lados.
+
+## Versão com cilindros
+
+![render](render/cilindros.png)
+![detalhe](render/cilindros_detalhe.png)
+
+Em vez de laterais, cada linha tem cilindros de madeira à frente e atrás, cortados por
+nível. Em cada nível há **uma só tábua** (nas caixas são duas, tampo e base), partida
+por cima dos cilindros. O princípio é o mesmo: o peso desce de cilindro para tábua e de
+tábua para cilindro, com 3 mm de plástico comprimido pelo meio. Com 30 kg de livros por
+metro, o cilindro mais carregado da estante por omissão leva cerca de 60 kg: 1 MPa no
+topo de um cilindro de 28 mm. É mais do que nas caixas, mas pouco para o PETG.
+
+A estante por omissão tem as mesmas medidas (2800 × 300 × 2200 mm):
+
+| Qtd | Peça | Medida (mm) |
+|---|---|---|
+| 15 | prateleira | 799 × 300 |
+| 12 | prateleira | 399 × 300 |
+| 22 | cilindro Ø28 | 376 |
+| 12 | cilindro Ø28 | 444 |
+| 10 | cilindro Ø28 | 496 |
+| 10 | cilindro Ø28 | 367 |
+
+São 5 m² de tábua (as caixas levam 14,4), 22,2 m de cilindro e cerca de 3 kg de PETG.
+Os cilindros da primeira e da última linha têm comprimentos diferentes dos do meio
+para a altura total dar certa: não os troques.
+
+| Qtd | STL | O quê |
+|---|---|---|
+| 108 | `flange.stl` | copo do cilindro; a mesma peça serve por cima e por baixo da tábua |
+| 12 | `pe.stl` | placa de 3 mm sob a prateleira de baixo, a assentar no chão |
+
+São 588 parafusos de 3,5 × 16 mm: quatro por flange e por pé, um por copo. Aqui os
+parafusos são precisos: é a flange que une as duas tábuas em cada junta.
+
+**Antes de imprimir tudo**, mede o cilindro com um paquímetro e acerta `cil_d`; imprime
+uma flange e experimenta. A folga é a mesma `c` das caixas (0,3 mm no raio).
+
+### Composição
+
+A composição por linhas e o editor são os mesmos (a lista livre `modulos` não é
+suportada), mas os cilindros pedem mais cuidado com o alinhamento:
+
+- um cilindro deve ficar **por cima de outro cilindro**. As arestas podem desaparecer ao
+  subir, mas convém não aparecerem arestas novas;
+- um cilindro a meio de uma prateleira é aceite com um aviso: descarrega o peso de cima
+  a meio do vão e a tábua verga;
+- um cilindro ao lado de uma junta (a menos de meia flange, 28 mm), ou fora da
+  prateleira de baixo, dá erro.
+
+Nas pontas da estante os cilindros ficam recuados meia flange, à face da tábua.
+
+### Montagem
+
+1. Aparafusa os pés e as flanges às tábuas, com furos-guia de 2,5 mm. Nas pontas, a
+   flange fica à face da tábua; nas juntas, os entalhes a meio de cada lado acertam com
+   a junta.
+2. **Roda as flanges de cima 90° em relação às de baixo**, senão os parafusos dos dois
+   lados chocam dentro da tábua. Regra prática: por baixo da tábua, vira para o meio da
+   prateleira o furo lateral mais afastado da placa; por cima, o mais próximo. No `pe`, o
+   lado em que os furos estão mais afastados fica ao comprido da tábua.
+3. Monta de baixo para cima: pés e flanges na primeira prateleira, cilindros nos copos,
+   prateleira seguinte. O cilindro tem de assentar no fundo do copo.
+4. Aperta um parafuso por copo, no furo virado para dentro. O outro furo é opcional.
+5. **Fixa a estante à parede em todos os níveis.** É obrigatório: os copos não chegam para
+   impedir a estante de se deformar para os lados.
+
+Os lados ficam abertos: na ponta de uma prateleira, os livros precisam de um cerra-livros.

@@ -1,8 +1,8 @@
 # Fotos de referência de um produto de terceiros: não publicar
 *.webp
 # Gerados pelo build.sh (ver render/render.py)
-render/conectores.stl
-render/tabuas.echo
+render/conectores*.stl
+render/tabuas*.echo
 # Pré-visualizações antigas do OpenSCAD
 previews/
 # Configurador: o estante.scad é copiado para o site pelo workflow

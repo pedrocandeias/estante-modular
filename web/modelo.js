@@ -57,11 +57,13 @@ function lerLinhaEcho(linha) {
 export function lerEchos(texto) {
   const relatorio = [];   // linhas de texto, pela ordem do modelo
   const tabuas = [];      // [[origem], [tamanho], veio]
+  const cilindros = [];   // [[centro da base], diâmetro, comprimento]
   const etiquetas = {};   // outros echos com etiqueta (PARAMS, ...)
   for (const linha of texto.split(/\r?\n/)) {
     const e = lerLinhaEcho(linha.trim());
     if (!e) continue;
     if (e.etiqueta === "TABUA") tabuas.push(e.dados);
+    else if (e.etiqueta === "CILINDRO") cilindros.push(e.dados);
     else if (e.etiqueta) (etiquetas[e.etiqueta] ||= []).push(e.dados);
     else relatorio.push(e.texto);
   }
@@ -70,7 +72,7 @@ export function lerEchos(texto) {
   if (etiquetas.CORTE)
     r.corte.pecas = etiquetas.CORTE.map(([qtd, nome, a, b]) => ({ qtd, nome, a, b, nota: "" }));
   const modulos = etiquetas.MODULO || [];   // [x, z, largura, altura]
-  return { relatorio, tabuas, etiquetas, modulos, ...r };
+  return { relatorio, tabuas, cilindros, etiquetas, modulos, ...r };
 }
 
 // Interpreta as linhas do relatório. O que não for reconhecido continua no
@@ -148,6 +150,7 @@ export function legivel(texto) {
 // Peças marcadas "extra" em pecas.json entram mesmo sem quantidade no echo;
 // "qtd_de": "CAPAS" tira a quantidade da linha "CAPAS: n" do relatório, e
 // "depende_de": "CAPAS" põe a quantidade a 0 (não se gera) quando essa linha dá 0;
+// "estilo": "tabuas" só a mostra nessa versão da estante;
 // "so_se": "capas" põe-na a 0 quando o parâmetro booleano capas está desligado.
 export function listaPecas(impressao, configPecas, scadTexto = "", contagens = {}, parametros = {}) {
   const desc = {};
@@ -159,7 +162,7 @@ export function listaPecas(impressao, configPecas, scadTexto = "", contagens = {
   // Uma peça que o .scad não conhece cairia no "else montagem()": só entra
   // se o nome aparecer no ficheiro.
   for (const p of configPecas || [])
-    if (p.extra && !lista.some((x) => x.part === p.part) && scadTexto.includes(`"${p.part}"`))
+    if (p.extra && (!p.estilo || p.estilo === (parametros.estilo ?? "tabuas")) && !lista.some((x) => x.part === p.part) && scadTexto.includes(`"${p.part}"`))
       lista.push({
         part: p.part,
         qtd: p.so_se && parametros[p.so_se] === false ? 0
@@ -205,8 +208,9 @@ const iguais = (a, b) => Math.abs(a - b) < 1e-6;
 
 // Pés dos módulos que não estão no chão: alinhados com um conector de baixo,
 // num calço sobre a madeira, ou em conflito (o assert do modelo vai recusar).
-// k = {A, w, costas}
+// k = {A, w, costas}, ou os parâmetros da versão com cilindros (ver abaixo)
 export function verificarApoio(mods, k) {
+  if (k.estilo === "cilindros") return apoioCilindros(mods, k);
   const ncl = (m) => (m.l >= 700 ? 2 : 1);
   const pes = (m) => [
     [m.x, m.x + k.A, "canto"], [m.x + m.l - k.A, m.x + m.l, "canto"],
@@ -228,6 +232,61 @@ export function verificarApoio(mods, k) {
     }
   }
   return resultado;
+}
+
+// ------------------------------------------------------------
+// Versão com cilindros: as mesmas contas do estante.scad (FL, cil_xs, cil_zb,
+// cil_mau, cil_apoiado), para o desenho de frente.
+// k = {estilo: "cilindros", t, p, w, c, head_d, cil_d}
+// ------------------------------------------------------------
+export function ladoFlange({ cil_d, c, w, head_d }) {
+  const rf = cil_d / 2 + c + w + head_d / 2 + 4, dif = 6.2;
+  const b = (Math.sqrt(2 * rf ** 2 - dif ** 2) - dif) / 2;
+  return 2 * (b + dif + head_d / 2 + 2.5);
+}
+function linhasDeModulos(mods) {
+  const ls = [];
+  for (const m of mods) {
+    const l = (ls[m.linha] ||= { z: m.z, a: m.a, arestas: [m.x], mods: [] });
+    l.arestas.push(m.x + m.l);
+    l.mods.push(m);
+  }
+  return ls;
+}
+// Eixos: nas arestas; nas pontas da linha, recuados meia flange
+const eixos = (e, F) => e.map((x, i) => (i === 0 ? x + F : i === e.length - 1 ? x - F : x));
+
+function apoioCilindros(mods, k) {
+  const F = ladoFlange(k) / 2, ls = linhasDeModulos(mods), resultado = [];
+  for (let j = 1; j < ls.length; j++) {
+    const e = ls[j - 1].arestas, baixo = eixos(e, F);
+    eixos(ls[j].arestas, F).forEach((x, i) => {
+      const mau = x - F < e[0] - 0.01 || x + F > e.at(-1) + 0.01 ||
+        e.slice(1, -1).some((q) => Math.abs(x - q) > 0.01 && Math.abs(x - q) < F - 0.01);
+      const apoiado = baixo.some((q) => Math.abs(q - x) < 2 * F);
+      resultado.push({ modulo: ls[j].mods[Math.min(i, ls[j].mods.length - 1)], x0: x - F, x1: x + F, tipo: "cilindro",
+        estado: mau ? "conflito" : apoiado ? "alinhado" : "calco" });
+    });
+  }
+  return resultado;
+}
+
+// Retângulos da vista de frente: prateleiras e cilindros [{x, z, l, a}]
+export function desenhoCilindros(mods, k) {
+  const F = ladoFlange(k) / 2, ls = linhasDeModulos(mods), n = ls.length;
+  if (!n) return { prateleiras: [], cilindros: [] };
+  const alt = ls[n - 1].z + ls[n - 1].a;
+  const zb = (i) => (i === 0 ? k.p : i === n ? alt - k.t : ls[i].z - k.t / 2);
+  const prateleiras = [], cilindros = [];
+  for (let i = 0; i <= n; i++) {
+    const e = ls[Math.max(i - 1, 0)].arestas;
+    for (let q = 0; q < e.length - 1; q++) prateleiras.push({ x: e[q] + 0.5, z: zb(i), l: e[q + 1] - e[q] - 1, a: k.t });
+  }
+  ls.forEach((l, j) => {
+    const z = zb(j) + k.t + k.p;
+    for (const x of eixos(l.arestas, F)) cilindros.push({ x: x - k.cil_d / 2, z, l: k.cil_d, a: zb(j + 1) - k.p - z });
+  });
+  return { prateleiras, cilindros };
 }
 
 // Módulos citados numa mensagem do modelo ("módulo [0, 450, 440, 555]: ...")

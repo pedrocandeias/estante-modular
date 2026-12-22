@@ -50,7 +50,7 @@ export class Visualizador {
     for (const o of [...grupo.children]) { o.geometry?.dispose(); grupo.remove(o); }
   }
 
-  mostrarTabuas(tabuas) {
+  mostrarTabuas(tabuas, cilindros = []) {
     Visualizador.limpar(this.grupoTabuas);
     const base = new THREE.Color(cor("--pinho"));
     const aresta = new THREE.LineBasicMaterial({ color: cor("--pinho-aresta") });
@@ -62,6 +62,13 @@ export class Visualizador {
       m.position.set(o[0] + s[0] / 2, o[1] + s[1] / 2, o[2] + s[2] / 2);
       const linhas = new THREE.LineSegments(new THREE.EdgesGeometry(g), aresta);
       m.add(linhas);
+      this.grupoTabuas.add(m);
+    });
+    cilindros.forEach(([o, d, h], i) => {
+      const g = new THREE.CylinderGeometry(d / 2, d / 2, h, 32).rotateX(Math.PI / 2);   // eixo em z
+      const tom = base.clone().offsetHSL(0, 0, ((i * 37) % 11 - 5) / 220);
+      const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: tom, roughness: 0.85 }));
+      m.position.set(o[0], o[1], o[2] + h / 2);
       this.grupoTabuas.add(m);
     });
     this.enquadrar();

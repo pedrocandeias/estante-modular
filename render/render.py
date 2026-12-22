@@ -3,8 +3,8 @@
 Uso:
   blender -b -P render/render.py -- [--samples 128] [--res 1600x1000] [--out render/estante.png]
 
-Lê render/tabuas.echo e render/conectores.stl, gerados pelo estante.scad
-(ver render/build.sh).
+Lê render/tabuas.echo e render/conectores.stl, gerados pelo estante.scad (ver
+build.sh); --dados cilindros lê tabuas_cilindros.echo e conectores_cilindros.stl.
 """
 import bpy, bmesh, math, random, re, sys, ast
 from pathlib import Path
@@ -12,9 +12,10 @@ from mathutils import Vector
 
 HERE = Path(__file__).resolve().parent
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-opt = {"--samples": "128", "--res": "1600x1000", "--out": str(HERE / "estante.png"), "--cam": "46", "--view": "geral"}
+opt = {"--samples": "128", "--res": "1600x1000", "--out": str(HERE / "estante.png"), "--cam": "46", "--view": "geral", "--dados": ""}
 for k, v in zip(args[::2], args[1::2]):
     opt[k] = v
+SUF = f"_{opt['--dados']}" if opt["--dados"] else ""
 S = 0.001  # mm -> m
 random.seed(7)
 
@@ -161,9 +162,9 @@ def box(name, origin_mm, size_mm, mat, bevel=0.0008):
     return ob
 
 # ---------------------------------------------------------------- estante
-panels, MODS, DUPLOS = [], [], []
-for line in (HERE / "tabuas.echo").read_text().splitlines():
-    m = re.match(r'ECHO: "(TABUA|PARAMS|MODULO|DUPLOS)", (.*)$', line)
+panels, MODS, DUPLOS, POSTES, CIL = [], [], [], [], None
+for line in (HERE / f"tabuas{SUF}.echo").read_text().splitlines():
+    m = re.match(r'ECHO: "(TABUA|PARAMS|MODULO|DUPLOS|CILINDROS|CILINDRO)", (.*)$', line)
     if not m:
         continue
     v = ast.literal_eval(m.group(2))
@@ -173,12 +174,24 @@ for line in (HERE / "tabuas.echo").read_text().splitlines():
         MODS.append(v)                      # [x, z, largura, altura]
     elif m.group(1) == "DUPLOS":
         DUPLOS = v                          # [[x, z, sz], ...]
+    elif m.group(1) == "CILINDROS":
+        CIL = v                             # [diâmetro, lado da flange, [z das prateleiras], [z das linhas]]
+    elif m.group(1) == "CILINDRO":
+        POSTES.append(v)                    # [[x, y, z], diâmetro, comprimento]
     else:
         panels.append(v)
 for i, (o, sz, ax) in enumerate(panels):
     box(f"tabua_{i}", o, sz, M_WOOD[ax], bevel=0.0006)
 
-bpy.ops.wm.stl_import(filepath=str(HERE / "conectores.stl"), global_scale=S)
+for o, d, h in POSTES:
+    bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=d / 2 * S, depth=h * S,
+                                        location=(o[0] * S, o[1] * S, (o[2] + h / 2) * S))
+    ob = bpy.context.active_object
+    ob.data.materials.append(M_WOOD["z"])
+    for q in ob.data.polygons:
+        q.use_smooth = len(q.vertices) == 4
+
+bpy.ops.wm.stl_import(filepath=str(HERE / f"conectores{SUF}.stl"), global_scale=S)
 con = bpy.context.selected_objects[0]
 con.data.materials.append(M_PLA)
 for p in con.data.polygons:
@@ -256,6 +269,12 @@ for n, (mx, mz, mw, mh) in enumerate(sorted(MODS, key=lambda m: (m[1], m[0]))):
         x1 = mx + mw - INNER - 2
         span = x1 - x0
         zf = mz + ZBASE         # face de cima da base deste módulo
+        if CIL:                 # entre cilindros: a prateleira do nível, livros fora das flanges
+            k = CIL[3].index(mz)
+            zf = CIL[2][k] + T
+            clear_h = CIL[2][k + 1] - zf
+            x0, x1 = mx + CIL[1] + 4, mx + mw - CIL[1] - 4
+            span = x1 - x0
         hmax = min(245, clear_h - 25)
         style = (n + n // 3) % 4
         if style == 0:      # fila à esquerda
@@ -272,12 +291,13 @@ for n, (mx, mz, mw, mh) in enumerate(sorted(MODS, key=lambda m: (m[1], m[0]))):
 # no tampo: jarra e pilha de livros, assentes na face de cima do tampo.
 # Os conectores sobressaem do tampo, por isso os objetos ficam no meio
 # de um cubo, longe das juntas (zona livre: [i*W + A, (i+1)*W - A]).
+ZTOPO = lambda m: m[1] + m[3] - (0 if CIL else PL)   # com cilindros o topo é a própria tábua
 m = TOPO[0]
-lathe("jarra", VASE, (m[0] + 0.5 * m[2], D * 0.5, m[1] + m[3] - PL), M_CERAM)
+lathe("jarra", VASE, (m[0] + 0.5 * m[2], D * 0.5, ZTOPO(m)), M_CERAM)
 if len(TOPO) > 1:
     m = TOPO[1]
     wp = min(225, m[2] - 2 * A_CON - 20)
-    pile(m[0] + m[2] / 2 - wp / 2, m[1] + m[3] - PL, 3, D - 20, wmax=wp)
+    pile(m[0] + m[2] / 2 - wp / 2, ZTOPO(m), 3, D - 20, wmax=wp)
 
 # ---------------------------------------------------------------- luz
 world = bpy.data.worlds.new("mundo"); scene.world = world
@@ -307,7 +327,10 @@ bpy.ops.object.camera_add()
 cam = bpy.context.active_object; scene.camera = cam
 if opt["--view"] == "detalhe":
     # grande plano do conector duplo da frente mais alto (ou de um canto, se não houver)
-    if DUPLOS:
+    if CIL:             # nó da frente entre duas prateleiras, no penúltimo nível
+        q = max((q for q in POSTES if q[0][1] > D / 2 and X0 + 100 < q[0][0] < X0 + WIDTH - 100), key=lambda q: (q[0][2], -q[0][0]))
+        dx, dz = q[0][0], q[0][2] - T / 2 + 25
+    elif DUPLOS:
         dx, dz, _ = max(DUPLOS, key=lambda q: (q[1], -q[0]))
     else:
         dx, dz = TOPO[0][0], TOPO[0][1] + TOPO[0][3]

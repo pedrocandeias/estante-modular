@@ -1,5 +1,5 @@
 {
-  "_leia": "Rótulos e limites dos campos. Os valores por omissão NÃO estão aqui: vêm do estante.scad (exportação .param do OpenSCAD). Um parâmetro novo no .scad aparece sozinho em 'Mais opções', sem limites. Os asserts do modelo continuam a valer: se uma combinação os violar, a página mostra a mensagem do assert. A composição (linhas, largura_total, altura_total) edita-se no editor de linhas; W, H, N e R (a grelha) só servem para a composição inicial.",
+  "_leia": "Rótulos e limites dos campos. Os valores por omissão NÃO estão aqui: vêm do estante.scad (exportação .param do OpenSCAD). Um parâmetro novo no .scad aparece sozinho em 'Mais opções', sem limites. Os asserts do modelo continuam a valer: se uma combinação os violar, a página mostra a mensagem do assert. A composição (linhas, largura_total, altura_total) edita-se no editor de linhas; W, H, N e R (a grelha) só servem para a composição inicial. \"estilo\": \"tabuas\" ou \"cilindros\" mostra o campo só nessa versão da estante.",
   "ocultos": [
     "part",
     "$fn",
@@ -16,6 +16,7 @@
   "principais": [
     "D",
     "t",
+    "cil_d",
     "costas",
     "c",
     "furos",
@@ -61,11 +62,12 @@
       "min": 12,
       "max": 30,
       "passo": 0.5,
-      "ajuda": "12 mm ou mais. O máximo depende do braço A (cerca de 27 mm com A=45)."
+      "ajuda": "12 mm ou mais. Nas caixas, o máximo depende do braço A (cerca de 27 mm com A=45)."
     },
     "costas": {
       "rotulo": "Fundo (costas) em cada módulo",
-      "ajuda": "Sem fundo, a estante não tem travamento diagonal e tem de ser fixa à parede."
+      "ajuda": "Sem fundo, a estante não tem travamento diagonal e tem de ser fixa à parede.",
+      "estilo": "tabuas"
     },
     "c": {
       "rotulo": "Folga por face",
@@ -73,13 +75,14 @@
       "min": 0,
       "max": 0.8,
       "passo": 0.05,
-      "ajuda": "PETG 0,3; PLA 0,25. Sobe se o clip de teste ficar apertado."
+      "ajuda": "PETG 0,3; PLA 0,25. Sobe se a peça de teste ficar apertada."
     },
     "furos": {
       "rotulo": "Furos para parafusos"
     },
     "capas": {
-      "rotulo": "Capas para esconder os parafusos"
+      "rotulo": "Capas para esconder os parafusos",
+      "estilo": "tabuas"
     },
     "w": {
       "rotulo": "Parede exterior",
@@ -100,35 +103,40 @@
       "unidade": "mm",
       "min": 10,
       "max": 60,
-      "passo": 1
+      "passo": 1,
+      "estilo": "tabuas"
     },
     "A": {
       "rotulo": "Comprimento dos braços",
       "unidade": "mm",
       "min": 40,
       "max": 120,
-      "passo": 1
+      "passo": 1,
+      "estilo": "tabuas"
     },
     "ch": {
       "rotulo": "Chanfro das arestas",
       "unidade": "mm",
       "min": 0,
       "max": 2,
-      "passo": 0.1
+      "passo": 0.1,
+      "estilo": "tabuas"
     },
     "clip_len": {
       "rotulo": "Comprimento do clip",
       "unidade": "mm",
       "min": 20,
       "max": 100,
-      "passo": 1
+      "passo": 1,
+      "estilo": "tabuas"
     },
     "base_cut": {
       "rotulo": "Chanfro de apoio (45°)",
       "unidade": "mm",
       "min": 1,
       "max": 10,
-      "passo": 0.5
+      "passo": 0.5,
+      "estilo": "tabuas"
     },
     "screw_d": {
       "rotulo": "Furo do parafuso",
@@ -149,27 +157,48 @@
       "unidade": "mm",
       "min": 6,
       "max": 12,
-      "passo": 0.1
+      "passo": 0.1,
+      "estilo": "tabuas"
     },
     "cap_h": {
       "rotulo": "Profundidade do caixilho",
       "unidade": "mm",
       "min": 0.4,
       "max": 2,
-      "passo": 0.1
+      "passo": 0.1,
+      "estilo": "tabuas"
     },
     "cap_c": {
       "rotulo": "Folga radial da capa",
       "unidade": "mm",
       "min": 0,
       "max": 0.3,
-      "passo": 0.01
+      "passo": 0.01,
+      "estilo": "tabuas"
     },
     "cap_n": {
       "rotulo": "Capas por placa",
       "min": 1,
       "max": 100,
-      "passo": 1
+      "passo": 1,
+      "estilo": "tabuas"
+    },
+    "cil_d": {
+      "rotulo": "Diâmetro dos cilindros",
+      "unidade": "mm",
+      "min": 18,
+      "max": 50,
+      "passo": 0.5,
+      "ajuda": "Mede o cilindro antes de imprimir: os de 28 mm costumam variar uns décimos.",
+      "estilo": "cilindros"
+    },
+    "cil_g": {
+      "rotulo": "Profundidade do copo",
+      "unidade": "mm",
+      "min": 20,
+      "max": 60,
+      "passo": 1,
+      "estilo": "cilindros"
     }
   }
 }

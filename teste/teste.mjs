@@ -8,7 +8,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { createOpenSCAD } from "openscad-wasm";
-import { argumentos, lerParametros, lerEchos, lerErros, mensagemErro, listaPecas, resolverLinhas, verificarApoio, modulosNaMensagem } from "../web/modelo.js";
+import { argumentos, lerParametros, lerEchos, lerErros, mensagemErro, listaPecas, resolverLinhas, verificarApoio, modulosNaMensagem, desenhoCilindros, ladoFlange } from "../web/modelo.js";
 
 const aqui = path.dirname(fileURLToPath(import.meta.url));
 const raiz = path.join(aqui, "..");
@@ -191,7 +191,64 @@ if (scad.includes("linhas")) {
   ok(estreito.falhou, `módulo de 100 mm recusado: "${estreito.erros.filter((l) => l.startsWith("ERROR")).map(mensagemErro).join("; ")}"`);
 }
 
-// 8. Um assert do modelo tem de chegar como erro legível
+// 8. Versão com cilindros
+{
+  const cil = { ...omissao, estilo: "cilindros" };
+  const k = cil;
+  const perto = (a, b) => a.length === b.length && a.every((r, i) => r.every((x, q) => Math.abs(x - b[i][q]) < 0.01));
+  const ec = await listas(cil, "cilindros");
+  ok(ec.impressao.map((x) => x.part).join() === "flange,pe", "cilindros: só flange e pé");
+  const pc = listaPecas(ec.impressao, cfgPecas, scad, ec.contagens, cil);
+  ok(pc.length === 2, `cilindros: sem capas na lista de peças (${pc.map((x) => x.part).join(" ")})`);
+  ok(ec.avisos.length === 0, `composição por omissão sem avisos ${ec.avisos.join("; ")}`);
+  for (const { part } of pc) {
+    const r = await correr(cil, part, `/${part}.stl`);
+    const s = r.ficheiro ? verStl(r.ficheiro) : { valido: false };
+    ok(!r.falhou && s.valido && s.zmin === 0, `${part}.stl: ${s.tamanho?.join(" × ")} mm`);
+    ok(Math.abs(s.tamanho[0] - ladoFlange(k)) < 0.02, `${part}: lado igual ao calculado em JS (${ladoFlange(k).toFixed(2)})`);
+  }
+  const con = await correr(cil, "conectores", "/conectores.stl");
+  const sc = verStl(con.ficheiro);
+  ok(!con.falhou && sc.valido, `conectores.stl com cilindros (${con.ms.toFixed(0)} ms)`);
+  ok(ec.cilindros.length * 2 === ec.impressao[0].qtd, "duas flanges por cilindro");
+  // desenho de frente em JS = modelo
+  const [lt, at, ls] = ec.etiquetas.COMPOSICAO[0];
+  const mods = resolverLinhas(ls, lt, at).mods;
+  const des = desenhoCilindros(mods, k);
+  ok(perto(des.prateleiras.map((r) => [r.x, r.z, r.l, r.a]), ec.tabuas.map(([o, s]) => [o[0], o[2], s[0], s[2]])), "prateleiras do modelo = desenho em JS");
+  const frente = ec.cilindros.filter((_, i) => i % 2 === 1);
+  ok(perto(des.cilindros.map((r) => [r.x, r.z, r.l, r.a]), frente.map(([o, d, h]) => [o[0] - d / 2, o[2], d, h])), "cilindros do modelo = desenho em JS");
+  ok(verificarApoio(mods, k).every((f) => f.estado === "alinhado"), "composição por omissão: cilindros todos alinhados");
+  // na vertical não sobra nem falta nada: placas + tábuas + cilindros = altura total
+  const col = frente.filter(([o]) => o[0] === frente[0][0][0]).reduce((s, q) => s + q[2], 0);
+  const n = ls.length;
+  ok(Math.abs(col + (n + 1) * cil.t + (2 * n + 1) * cil.p - at) < 0.01, `a coluna soma ${at} mm`);
+
+  // cada situação de apoio: o JS e o modelo têm de concordar
+  const casos = [
+    ["alinhado", [[0, [0, 0]], [0, [0, 0]]]],
+    ["calco", [[0, [0]], [0, [0, 0]]]],
+    ["conflito", [[0, [0, 0]], [0, [615, 0]]]],
+    ["conflito", [[0, [400, 400]], [0, [0]]]],      // linha de cima mais larga que a de baixo
+    ["alinhado", [[0, [0, 0]], [0, [600]]]],        // linha de cima mais curta
+  ];
+  for (const [esperado, linhas] of casos) {
+    const comp = { largura_total: 1200, altura_total: 900, linhas };
+    const js = verificarApoio(resolverLinhas(linhas, 1200, 900).mods, k).map((f) => f.estado);
+    const pior = js.includes("conflito") ? "conflito" : js.includes("calco") ? "calco" : "alinhado";
+    const r = await correr({ ...cil, ...comp }, "tabuas", "/estante.echo");
+    const meio = !r.falhou && lerEchos(r.log).avisos.some((x) => /assenta a meio/.test(x));
+    const scadDiz = r.falhou ? "conflito" : meio ? "calco" : "alinhado";
+    ok(pior === esperado && scadDiz === esperado, `${JSON.stringify(linhas)}: JS ${pior}, modelo ${scadDiz}`);
+  }
+  // grelha N x R, outras medidas e limites
+  const g = await listas({ ...cil, linhas: [], N: 2, R: 2, t: 30, cil_d: 35, D: 250 }, "cilindros, grelha 2 × 2, t=30, Ø35");
+  ok(/800 x 250 x 800/.test(g.dimensoes), `dimensões: ${g.dimensoes}`);
+  const raso = await correr({ ...cil, D: 120 }, "tabuas", "/estante.echo");
+  ok(raso.falhou && raso.erros.some((l) => /profundidade mínima/.test(l)), "profundidade de 120 mm recusada");
+}
+
+// 9. Um assert do modelo tem de chegar como erro legível
 const mau = await correr({ ...omissao, p: 1 }, "tabuas", "/estante.echo");
 const msg = mau.erros.filter((l) => l.startsWith("ERROR")).map(mensagemErro).join("; ");
 ok(mau.falhou && /paredes demasiado finas/.test(msg), `p=1 é recusado: "${msg}"`);

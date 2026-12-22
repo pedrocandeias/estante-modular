@@ -1,6 +1,6 @@
 // Editor da composição (linhas de módulos) e vista de frente em SVG.
 // A vista desenha-se logo, em JS; o OpenSCAD corre depois para as listas e o 3D.
-import { resolverLinhas, verificarApoio } from "./modelo.js";
+import { resolverLinhas, verificarApoio, desenhoCilindros } from "./modelo.js";
 
 const NS = "http://www.w3.org/2000/svg";
 const fmt = (n) => Number(n).toLocaleString("pt-PT", { maximumFractionDigits: 1 });
@@ -145,13 +145,20 @@ export class EditorComposicao {
     const g = svg("g", { transform: `translate(0 ${alt}) scale(1 -1)` });   // z para cima
     const igual = (m, q) => [m.x, m.z, m.l, m.a].every((x, i) => Math.abs(x - q[i]) < 0.6);
     const traco = Math.max(larg, alt) / 400;
+    const cilindros = this.apoio.estilo === "cilindros";
     for (const m of mods) {
       const erro = this.destaques.erro.some((q) => igual(m, q));
       const aviso = this.destaques.aviso.some((q) => igual(m, q));
       g.append(svg("rect", {
         x: m.x, y: m.z, width: Math.max(m.l, 0), height: Math.max(m.a, 0),
-        class: `mod${erro ? " mod-erro" : aviso ? " mod-aviso" : ""}`, "stroke-width": traco * (erro || aviso ? 3 : 1.5),
+        class: `mod${cilindros ? " mod-aberto" : ""}${erro ? " mod-erro" : aviso ? " mod-aviso" : ""}`, "stroke-width": traco * (erro || aviso ? 3 : 1.5),
       }));
+    }
+    if (cilindros) {
+      const d = desenhoCilindros(mods, this.apoio);
+      for (const [lista, classe] of [[d.cilindros, "cilindro"], [d.prateleiras, "prateleira"]])
+        for (const r of lista)
+          g.append(svg("rect", { x: r.x, y: r.z, width: Math.max(r.l, 0), height: Math.max(r.a, 0), class: classe, "stroke-width": traco * 0.7 }));
     }
     // pés dos módulos de cima: alinhados, em calço, ou em conflito
     const pe = traco * 7;

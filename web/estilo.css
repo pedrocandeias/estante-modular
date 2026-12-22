@@ -241,3 +241,25 @@ i.pe-conflito { background: var(--erro); }
   text-align: center;
   color: var(--suave);
 }
+
+/* --- Versão da estante: caixas ou cilindros ---------------------------- */
+body[data-versao="tabuas"] [data-so="cilindros"],
+body[data-versao="cilindros"] [data-so="tabuas"] { display: none; }
+.versoes { border: 0; margin: 0 0 1.4rem; padding: 0; min-width: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+.versoes legend { padding: 0; margin-bottom: 0.5rem; font: 600 1.45rem/1.2 var(--titulo); letter-spacing: 0.01em; }
+.versao {
+  position: relative; display: block; cursor: pointer; padding: 0.7rem;
+  border: 1px solid var(--linha); border-radius: var(--raio); background: var(--fundo);
+}
+.versao input { position: absolute; opacity: 0; }
+.versao svg { display: block; width: 100%; max-width: 7rem; margin-bottom: 0.45rem; }
+.versao strong { display: block; font: 600 1.1rem/1.2 var(--titulo); }
+.versao small { display: block; color: var(--suave); font-size: 0.78rem; line-height: 1.3; }
+.versao:hover { border-color: var(--petg); }
+.versao:has(input:checked) { border-color: var(--petg); box-shadow: inset 0 0 0 1px var(--petg); background: var(--papel); }
+.versao:has(input:focus-visible) { outline: 3px solid var(--foco); outline-offset: 2px; }
+.v-madeira { fill: var(--pinho); }
+.v-petg { fill: var(--petg); }
+.frente .mod-aberto:not(.mod-erro) { fill: transparent; stroke: none; }
+.frente .mod-aberto.mod-aviso { fill: color-mix(in srgb, var(--pinho) 25%, var(--papel)); }
+.frente .prateleira, .frente .cilindro { fill: var(--pinho); stroke: var(--pinho-aresta); }

@@ -62,6 +62,37 @@ try {
 $("#enquadrar").onclick = () => vis.enquadrar(true);
 const editor = new EditorComposicao({ editor: $("#editor"), vista: $("#frente"), aoMudar: () => aoMudar() });
 
+// Versão da estante: "tabuas" (caixas) ou "cilindros"
+const obterEstilo = () => $("#estilo input:checked")?.value || "tabuas";
+function definirEstilo(e) {
+  const alvo = $(`#estilo input[value="${e === "cilindros" ? "cilindros" : "tabuas"}"]`);
+  alvo.checked = true;
+  document.body.dataset.versao = alvo.value;   // o CSS esconde o que é só da outra versão
+}
+let compModelo = {};   // composição por omissão do modelo, por versão
+const igualComp = (a, b) => JSON.stringify([a.largura_total, a.altura_total, a.linhas]) === JSON.stringify([b.largura_total, b.altura_total, b.linhas]);
+for (const r of document.querySelectorAll("#estilo input")) {
+  r.onchange = () => {
+    const antes = document.body.dataset.versao;
+    definirEstilo(r.value);
+    // Quem ainda está na composição do modelo passa para a da outra versão; uma
+    // composição já editada mantém-se.
+    if (compModelo[antes] && igualComp(editor.obter(), compModelo[antes])) definirComposicao(compModelo[r.value]);
+    else aoMudar();
+    rotuloModelo();
+  };
+}
+function rotuloModelo() {
+  const c = compModelo[obterEstilo()];
+  const m = (x) => (x / 1000).toLocaleString("pt-PT", { minimumFractionDigits: 2 });
+  $("#pre-grelha").textContent = `Do modelo (${m(c.largura_total)} × ${m(c.altura_total)} m)`;
+}
+// O que a vista de frente precisa de saber para desenhar e verificar os apoios
+const apoio = (v) => ({
+  A: v.A ?? 45, w: v.w ?? 4, costas: v.costas ?? true, estilo: v.estilo, t: v.t ?? 18, p: v.p ?? 3,
+  c: v.c ?? 0.3, head_d: v.head_d ?? 7.2, cil_d: v.cil_d ?? 28,
+});
+
 // Valores para o OpenSCAD: formulário + composição do editor
 function valoresCompletos(form) {
   const c = editor.obter();
@@ -109,7 +140,7 @@ async function buscarTexto(urls) {
 // Formulário, gerado a partir dos parâmetros do .scad
 // ------------------------------------------------------------
 function construirFormulario(cfg) {
-  const ocultos = new Set(cfg.ocultos || []);
+  const ocultos = new Set([...(cfg.ocultos || []), "estilo"]);   // a versão escolhe-se à parte
   const principais = cfg.principais || [];
   const visiveis = defs.filter((d) => !ocultos.has(d.name));
   const ordenados = [
@@ -123,6 +154,7 @@ function construirFormulario(cfg) {
     const alvo = principais.includes(d.name) ? $("#campos-principais") : $("#campos-mais");
     const linha = document.createElement("div");
     linha.className = `campo campo-${d.type}`;
+    if (c.estilo) linha.dataset.so = c.estilo;
     const id = `p-${d.name.replace(/\W/g, "_")}`;
     const rotulo = c.rotulo || d.caption || d.name;
     if (d.type === "boolean") {
@@ -160,10 +192,13 @@ function preencher(v) {
 }
 
 function lerFormulario() {
-  const v = {};
+  const v = { estilo: obterEstilo() };
   let valido = true;
   for (const input of document.querySelectorAll("#opcoes input[data-nome]")) {
     const nome = input.dataset.nome;
+    // um campo escondido (só da outra versão) não pode bloquear a página
+    const so = input.closest(".campo").dataset.so;
+    if (so && so !== v.estilo && !input.checkValidity()) { v[nome] = defs.find((d) => d.name === nome).initial; continue; }
     if (input.dataset.tipo === "boolean") v[nome] = input.checked;
     else if (input.dataset.tipo === "number") {
       const n = Number(input.value);
@@ -203,7 +238,7 @@ function aoMudar() {
     valores = valoresCompletos(v);
     editor.comp.largura_total = v.largura_total;
     editor.comp.altura_total = v.altura_total;
-    editor.definirApoio({ A: v.A ?? 45, w: v.w ?? 4, costas: v.costas ?? true });
+    editor.definirApoio(apoio(v));
     guardarNoEndereco(valores);
     atualizar();
   }, 350);
@@ -238,7 +273,7 @@ async function atualizar() {
       ultimo = { valores: v, echos, pecas };
       mostrarListas(echos, pecas);
       editor.definirDestaques({ aviso: echos.avisos.flatMap(modulosNaMensagem) });
-      vis.mostrarTabuas(echos.tabuas);
+      vis.mostrarTabuas(echos.tabuas, echos.cilindros);
       if (deNovo) continue;
       if (!$("#ver-conectores").checked) { vis.mostrarConectores(null); estado("Pronto."); continue; }
       estado("A gerar os conectores para o 3D…");
@@ -267,6 +302,8 @@ function celula(tr, texto, classe) {
   return td;
 }
 
+const eCilindro = (p) => /^cilindro/.test(p.nome);   // o diâmetro já vem no nome
+
 function mostrarListas(echos, pecas) {
   const { corte, parafusos, relatorio, dimensoes } = echos;
   $("#medidas").textContent = dimensoes ? dimensoes.replace(/^Estante:\s*/i, "").replace(/ x /g, " × ") : "";
@@ -277,7 +314,7 @@ function mostrarListas(echos, pecas) {
     const tr = document.createElement("tr");
     const nome = celula(tr, p.nome);
     if (p.nota) { const s = document.createElement("small"); s.textContent = p.nota; nome.append(" ", s); }
-    celula(tr, `${fmt(p.a)} × ${fmt(p.b)}`, "num");
+    celula(tr, eCilindro(p) ? fmt(p.a) : `${fmt(p.a)} × ${fmt(p.b)}`, "num");
     // formato antigo do modelo: quantidades por módulo
     celula(tr, corte.porModulo && corte.modulos ? p.qtd * corte.modulos : p.qtd, "num");
     tb.appendChild(tr);
@@ -374,7 +411,7 @@ async function descarregarPeca(part, botao) {
 }
 
 function nomeConjunto(v) {
-  return `estante_${v.largura_total}x${v.D}x${v.altura_total}_${v.t}mm`;
+  return `estante_${v.estilo === "cilindros" ? "cilindros_" : ""}${v.largura_total}x${v.D}x${v.altura_total}_${v.t}mm`;
 }
 
 // Lista de corte em CSV (separador ";" e vírgula decimal, como o Excel em português)
@@ -382,7 +419,7 @@ function csvCorte(r) {
   const n = (x) => String(x).replace(".", ",");
   const linhas = [`peça;comprimento (veio) mm;largura mm;quantidade;espessura mm`,
     ...r.echos.corte.pecas.map((p) => [p.nome, n(p.a), n(p.b),
-      r.echos.corte.porModulo && r.echos.corte.modulos ? p.qtd * r.echos.corte.modulos : p.qtd, n(r.valores.t)].join(";"))];
+      r.echos.corte.porModulo && r.echos.corte.modulos ? p.qtd * r.echos.corte.modulos : p.qtd, n(eCilindro(p) ? p.b : r.valores.t)].join(";"))];
   return "\ufeff" + linhas.join("\r\n") + "\r\n";
 }
 $("#csv").onclick = () => { if (ultimo) guardar(`${nomeConjunto(ultimo.valores)}_corte.csv`, new TextEncoder().encode(csvCorte(ultimo)), "text/csv"); };
@@ -455,22 +492,26 @@ async function arrancar() {
     construirFormulario(paramJson);
     const ocultos = paramJson.ocultos || [];
     const omissao = Object.fromEntries(defs.filter((d) => !ocultos.includes(d.name) || ["largura_total", "altura_total"].includes(d.name)).map((d) => [d.name, d.initial]));
-    // A composição por omissão é a do modelo. O customizer não exporta listas de
-    // listas, por isso o modelo escreve-a num echo "COMPOSICAO" [largura, altura, linhas].
-    // Sem ele (linhas vazias), o estante.scad faz uma grelha N x R de módulos W x H.
+    // A composição por omissão é a do modelo, uma por versão. O customizer não exporta
+    // listas de listas, por isso o modelo escreve-a num echo "COMPOSICAO" [largura,
+    // altura, linhas]. Sem ele (linhas vazias), o estante.scad faz uma grelha N x R.
     const ini = Object.fromEntries(defs.map((d) => [d.name, d.initial]));
-    const eco = await correr({}, "tabuas", "/estante.echo");
-    const [lt, at, ls] = (!eco.falhou && lerEchos(eco.texto).etiquetas.COMPOSICAO?.[0]) || [];
-    const compOmissao = ls ? { largura_total: lt, altura_total: at, linhas: ls }
-                           : grelha(ini.N ?? 3, ini.R ?? 3, ini.W ?? 400, ini.H ?? 400);
-    Object.assign(omissao, { largura_total: compOmissao.largura_total, altura_total: compOmissao.altura_total, linhas: compOmissao.linhas });
-    const m = (x) => (x / 1000).toLocaleString("pt-PT", { minimumFractionDigits: 2 });
-    $("#pre-grelha").textContent = ls ? `Do modelo (${m(lt)} × ${m(at)} m)` : `Grelha ${ini.N ?? 3} × ${ini.R ?? 3} (do modelo)`;
-    $("#pre-grelha").onclick = () => definirComposicao(compOmissao);
-    $("#repor").onclick = () => { preencher(omissao); definirComposicao(compOmissao); };
-    const v0 = lerEndereco(omissao);
+    for (const estilo of ["tabuas", "cilindros"]) {
+      const eco = await correr({ estilo }, "tabuas", "/estante.echo");
+      const [lt, at, ls] = (!eco.falhou && lerEchos(eco.texto).etiquetas.COMPOSICAO?.[0]) || [];
+      compModelo[estilo] = ls ? { largura_total: lt, altura_total: at, linhas: ls }
+                              : grelha(ini.N ?? 3, ini.R ?? 3, ini.W ?? 400, ini.H ?? 400);
+    }
+    $("#pre-grelha").onclick = () => definirComposicao(compModelo[obterEstilo()]);
+    // Repõe as medidas, mas não muda de versão
+    $("#repor").onclick = () => { preencher(omissao); definirComposicao(compModelo[obterEstilo()]); };
+    const pedido = new URLSearchParams(location.hash.slice(1)).get("estilo") ?? ini.estilo;
+    definirEstilo(pedido);
+    rotuloModelo();
+    Object.assign(omissao, compModelo[obterEstilo()]);
+    const v0 = { ...lerEndereco(omissao), estilo: obterEstilo() };
     preencher(v0);
-    editor.definirApoio({ A: v0.A ?? 45, w: v0.w ?? 4, costas: v0.costas ?? true });
+    editor.definirApoio(apoio(v0));
     editor.definir({ largura_total: v0.largura_total, altura_total: v0.altura_total, linhas: v0.linhas });
     const f = lerFormulario();
     if (!f) estado("Há valores fora dos limites.");
