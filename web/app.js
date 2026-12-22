@@ -428,6 +428,7 @@ function textoLeia(r) {
   const linhas = [
     "Estante modular: conectores para imprimir",
     "Um projeto de Pedro Candeias, https://github.com/pedrocandeias/estante-modular",
+    "Licença CC BY 4.0: https://creativecommons.org/licenses/by/4.0/",
     "",
     ...r.echos.relatorio,
     "",

@@ -325,3 +325,14 @@ Nas pontas da estante os cilindros ficam recuados meia flange, à face da tábua
    impedir a estante de se deformar para os lados.
 
 Os lados ficam abertos: na ponta de uma prateleira, os livros precisam de um cerra-livros.
+
+## Licença
+
+© 2026 Pedro Candeias. Todo o projeto (modelo, STL, configurador, imagens e textos) está
+sob a licença [Creative Commons Atribuição 4.0 Internacional (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/deed.pt): podes
+usar, adaptar e partilhar, também para fins comerciais, desde que indiques o autor,
+ponhas a ligação para a licença e digas se fizeste alterações. Texto completo em
+[LICENSE](LICENSE).
+
+Atribuição sugerida: «Estante modular, de Pedro Candeias, CC BY 4.0,
+https://github.com/pedrocandeias/estante-modular».

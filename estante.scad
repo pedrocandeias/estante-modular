@@ -1,6 +1,6 @@
 // ============================================================
 // Estante modular em pinho de 18 mm com conectores impressos em 3D
-// Autor: Pedro Candeias
+// Autor: Pedro Candeias. Licença: CC BY 4.0 (creativecommons.org/licenses/by/4.0)
 // ------------------------------------------------------------
 // Construção em caixa: a madeira assenta sobre madeira.
 //   - a base assenta nos pés dos conectores (placa de 3 mm);
