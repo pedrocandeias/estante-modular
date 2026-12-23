@@ -52,6 +52,7 @@ strength of PETG, so creep is not a concern. The plastic only positions and lock
 | `stl/cilindros/*.stl`, `stl/barrotes/*.stl` | parts for the dowel and batten versions |
 | `build.sh` | regenerates the STL files and the cut list; `./build.sh render` also makes the renders |
 | `render/render.py` | Blender/Cycles scene |
+| `render/imagens.sh` | images for the page (`web/img/`): the stepped shelf in the three versions, in a studio set |
 | `web/` | online configurator (GitHub Pages) |
 | `teste/` | tests |
 

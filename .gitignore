@@ -3,6 +3,8 @@
 # Gerados pelo build.sh (ver render/render.py)
 render/conectores*.stl
 render/tabuas*.echo
+# Provas do render/imagens.sh
+render/prova*.png
 # Pré-visualizações antigas do OpenSCAD
 previews/
 # Configurador: o estante.scad é copiado para o site pelo workflow

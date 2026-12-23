@@ -189,3 +189,8 @@ export const EXEMPLO = {
   largura_total: 2200, altura_total: 2000,
   linhas: [[450, [0, 0, 0, 0, 0]], [0, [0, 0, 0, 0, 0]], [0, [0, 0, 0, 0, 0]], [440, [0, "cubo", 0]]],
 };
+// A estante das imagens da página (ver render/imagens.sh)
+export const IMAGENS = {
+  largura_total: 2400, altura_total: 1200,
+  linhas: [[440, [800, 400, 400, 800]], [400, [800, 800]], [360, [800]]],
+};

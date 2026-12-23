@@ -50,6 +50,7 @@ O plástico só posiciona e trava as tábuas.
 | `stl/cilindros/*.stl`, `stl/barrotes/*.stl` | peças das versões com cilindros e com barrotes |
 | `build.sh` | regenera os STL e a lista de corte; `./build.sh render` faz também os renders |
 | `render/render.py` | cena Blender/Cycles (pinho, tijoleira, rodapé de nogueira) |
+| `render/imagens.sh` | imagens da página (`web/img/`): a estante em degraus nas três versões, em estúdio |
 | `web/` | configurador online (GitHub Pages) |
 | `teste/` | teste do `estante.scad` com o OpenSCAD em WebAssembly do configurador |
 

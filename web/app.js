@@ -1,7 +1,7 @@
 import { zipSync } from "fflate";
 import { Visualizador } from "./visualizador.js";
 import { argumentos, lerParametros, lerEchos, lerErros, mensagemErro, listaPecas, modulosNaMensagem, legivel, CHAVES_COMPOSICAO } from "./modelo.js";
-import { EditorComposicao, grelha, EXEMPLO } from "./composicao.js";
+import { EditorComposicao, grelha, EXEMPLO, IMAGENS } from "./composicao.js";
 import { Peso } from "./peso.js";
 import { Simulador, resumoPeso } from "./simulador.js";
 import { EN, LOCAL, T, doModelo } from "./idioma.js";
@@ -74,14 +74,17 @@ const obterEstilo = () => $("#estilo input:checked")?.value || "tabuas";
 function definirEstilo(e) {
   const alvo = $(`#estilo input[value="${VERSOES.includes(e) ? e : "tabuas"}"]`);
   alvo.checked = true;
-  document.body.dataset.versao = alvo.value;   // o CSS esconde o que é só da outra versão
+  document.body.dataset.versao = alvo.value;   // o CSS esconde o que é só da outra versão e troca a imagem de abertura
+  for (const b of document.querySelectorAll(".escolha button")) b.setAttribute("aria-pressed", b.dataset.ver === alvo.value);
 }
+let escolhido = null;   // versão escolhida antes de o modelo estar pronto
 let compModelo = {};   // composição por omissão do modelo, por versão
 const igualComp = (a, b) => JSON.stringify([a.largura_total, a.altura_total, a.linhas]) === JSON.stringify([b.largura_total, b.altura_total, b.linhas]);
 for (const r of document.querySelectorAll("#estilo input")) {
   r.onchange = () => {
     const antes = document.body.dataset.versao;
     definirEstilo(r.value);
+    if (!compModelo[r.value]) { escolhido = r.value; return; }   // o modelo ainda está a carregar
     // Quem ainda está na composição do modelo passa para a da outra versão; uma
     // composição já editada mantém-se.
     if (compModelo[antes] && igualComp(editor.obter(), compModelo[antes])) definirComposicao(compModelo[r.value]);
@@ -121,6 +124,7 @@ for (const id of ["largura_total", "altura_total"]) {
 $("#pre-grelha").onclick = () => definirComposicao(grelha(3, 3, 400, 400));
 $("#ver-conectores").onchange = () => { if (valores.linhas) atualizar(); };
 $("#pre-exemplo").onclick = () => definirComposicao(EXEMPLO);
+$("#pre-imagens").onclick = () => definirComposicao(IMAGENS);
 function definirComposicao(c) {
   $("#largura_total").value = c.largura_total;
   $("#altura_total").value = c.altura_total;
@@ -240,6 +244,7 @@ function lerEndereco(base) {
 const FORA = T("Há valores fora dos limites.", "Some values are out of range.");
 let temporizador;
 function aoMudar() {
+  if (!defs.length) return;   // ainda a arrancar
   clearTimeout(temporizador);
   temporizador = setTimeout(() => {
     const v = lerFormulario();
@@ -319,7 +324,8 @@ const eApoio = (p) => /^(cilindro|barrote)/.test(p.nome);   // a secção já ve
 function mostrarListas(echos, pecas) {
   const { corte, parafusos, relatorio, dimensoes } = echos;
   $("#medidas").textContent = dimensoes ? dimensoes.replace(/^Estante:\s*/i, "").replace(/ x /g, " × ") : "";
-  $("#corte-titulo").textContent = doModelo(corte.titulo || "");
+  const titulo = doModelo(corte.titulo || "").replace(/^[^(]*\((.*)\)$/, "$1");   // "LISTA DE CORTE (...)": o título já está na página
+  $("#corte-titulo").textContent = titulo.charAt(0).toUpperCase() + titulo.slice(1);
   const tb = $("#corte tbody");
   tb.replaceChildren();
   for (const p of corte.pecas) {
@@ -523,7 +529,7 @@ async function arrancar() {
     $("#pre-grelha").onclick = () => definirComposicao(compModelo[obterEstilo()]);
     // Repõe as medidas, mas não muda de versão
     $("#repor").onclick = () => { preencher(omissao); definirComposicao(compModelo[obterEstilo()]); };
-    const pedido = new URLSearchParams(location.hash.slice(1)).get("estilo") ?? ini.estilo;
+    const pedido = escolhido ?? new URLSearchParams(location.hash.slice(1)).get("estilo") ?? ini.estilo;
     definirEstilo(pedido);
     rotuloModelo();
     Object.assign(omissao, compModelo[obterEstilo()]);
@@ -541,12 +547,19 @@ async function arrancar() {
 }
 arrancar();
 
-// O endereço (#...) guarda a estante: o botão desce a página sem o alterar
-$("#comecar").onclick = (e) => {
-  e.preventDefault();
+// O endereço (#...) guarda a estante: os botões descem a página sem o alterar
+function irParaConfigurador() {
   $("#configurador").scrollIntoView();
   $("#configurador").focus({ preventScroll: true });
+}
+$("#comecar").onclick = (e) => { e.preventDefault(); irParaConfigurador(); };
+for (const b of document.querySelectorAll("button[data-ver]")) b.onclick = () => {
+  $(`#estilo input[value="${b.dataset.ver}"]`).click();
+  if ("ir" in b.dataset) irParaConfigurador();
 };
+// As imagens de abertura das outras versões só se pedem depois de a página estar pronta
+const outrasCenas = () => { for (const i of document.querySelectorAll("img[data-srcset]")) { i.srcset = i.dataset.srcset; i.src = i.dataset.src; } };
+if (document.readyState === "complete") outrasCenas(); else addEventListener("load", outrasCenas);
 
 // Para testes automáticos (browser headless)
 window.configurador = { correr, gerarStl, get ultimo() { return ultimo; } };

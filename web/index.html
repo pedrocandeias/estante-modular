@@ -23,7 +23,7 @@
   </script>
   <title data-en='Estante modular: pine shelf configurator'>Estante modular: configurador de estantes em pinho</title>
   <meta name="author" content="Pedro Candeias">
-  <meta name="theme-color" content="#bfe8de">
+  <meta name="theme-color" content="#cbdcd6">
   <meta name="description" data-en-content="Design a modular pine shelf, as boxes or with shelves on wooden dowels or battens, see it in 3D, get the cut list and download the connectors to print." content="Compõe uma estante modular em pinho, em caixas ou com prateleiras sobre cilindros ou barrotes de madeira, vê-a em 3D, tira a lista de corte e descarrega os conectores para imprimir.">
   <link rel="alternate" hreflang="pt" href="https://pedrocandeias.github.io/estante-modular/?lang=pt">
   <link rel="alternate" hreflang="en" href="https://pedrocandeias.github.io/estante-modular/?lang=en">
@@ -31,7 +31,7 @@
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=Gabarito:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="estilo.css">
   <script type="importmap">
     {
@@ -45,38 +45,91 @@
   <script type="module" src="idioma.js"></script>
   <script type="module" src="app.js"></script>
 </head>
-<body>
-  <header class="capa">
-    <div class="capa-barra">
-      <h1 class="marca"><img src="logo-horizontal.svg" alt="Estante modular" width="222" height="40"></h1>
-      <div class="capa-lado">
-        <p class="autor" data-en='A project by <strong>Pedro Candeias</strong>'>Um projeto de <strong>Pedro Candeias</strong></p>
-        <nav class="linguas" aria-label="Língua" data-en-aria-label="Language">
-          <a href="?lang=pt" lang="pt" hreflang="pt">Português</a>
-          <a href="?lang=en" lang="en" hreflang="en">English</a>
-        </nav>
-        <a class="todos-projetos" href="https://pedrocandeias.github.io/"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3 2 8l5 5M2 8h12"/></svg><span data-en="All projects">Todos os projetos</span></a>
-      </div>
+<body data-versao="tabuas">
+  <section class="abertura">
+    <div class="cenas">
+      <img class="cena" data-cena="tabuas" src="img/tabuas-1280.jpg" srcset="img/tabuas-1280.jpg 1280w, img/tabuas-2560.jpg 2560w" sizes="100vw" width="2560" height="1440" fetchpriority="high" alt="Estante em degraus feita de caixas de pinho, com conectores salmão nos cantos" data-en-alt="Stepped shelf made of pine boxes, with salmon connectors at the corners">
+      <img class="cena" data-cena="cilindros" data-src="img/cilindros-1280.jpg" data-srcset="img/cilindros-1280.jpg 1280w, img/cilindros-2560.jpg 2560w" sizes="100vw" width="2560" height="1440" alt="A mesma estante com prateleiras sobre cilindros de madeira" data-en-alt="The same shelf with boards on wooden dowels">
+      <img class="cena" data-cena="barrotes" data-src="img/barrotes-1280.jpg" data-srcset="img/barrotes-1280.jpg 1280w, img/barrotes-2560.jpg 2560w" sizes="100vw" width="2560" height="1440" alt="A mesma estante com prateleiras sobre barrotes" data-en-alt="The same shelf with boards on battens">
     </div>
-    <div class="capa-corpo">
-      <div class="capa-texto">
-        <p class="chamada" data-en='A shelf made to fit your wall'>Uma estante à medida da tua parede</p>
-        <p data-en='Pine boards with straight cuts and 3D-printed connectors, no woodworking joints. You set the width and height, divide the shelf into modules and choose a version: boxes made of boards, or shelves on wooden dowels or battens.'>Tábuas de pinho cortadas a direito e conectores impressos em 3D, sem encaixes de marcenaria. Dás a largura e a altura, divides a estante em módulos e escolhes a versão: caixas de tábua, ou prateleiras sobre cilindros ou barrotes de madeira.</p>
-        <p data-en='While you design, the page works out the cut list, the screws and the parts to print. The weight goes from wood to wood; the plastic only holds the boards in place.'>Enquanto desenhas, a página calcula a lista de corte, os parafusos e as peças a imprimir. O peso passa de madeira para madeira; o plástico só segura as tábuas no sítio.</p>
-        <p class="capa-acoes">
-          <a class="botao-capa" href="#configurador" id="comecar" data-en='Design your shelf'>Desenhar a estante</a>
-          <a href="https://github.com/pedrocandeias/estante-modular#readme" data-en="Read the assembly instructions" data-en-href="https://github.com/pedrocandeias/estante-modular/blob/main/README.en.md">Ler as instruções de montagem</a>
-        </p>
-      </div>
-      <img class="capa-imagem" src="ilustracao.svg" data-en-alt="Two shelves with books: pine boxes on the left, shelves on dowels on the right, with the connectors in salmon" alt="Duas estantes com livros: à esquerda em caixas de pinho, à direita com prateleiras sobre cilindros, com os conectores a salmão" width="620" height="412">
+    <header class="barra">
+      <p class="marca"><img src="logo-horizontal.svg" alt="Estante modular" width="222" height="40"></p>
+      <nav class="linguas" aria-label="Língua" data-en-aria-label="Language">
+        <a href="?lang=pt" lang="pt" hreflang="pt">Português</a>
+        <a href="?lang=en" lang="en" hreflang="en">English</a>
+      </nav>
+      <a class="todos-projetos" href="https://pedrocandeias.github.io/"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3 2 8l5 5M2 8h12"/></svg><span data-en="All projects">Todos os projetos</span></a>
+    </header>
+    <h1 data-en="A shelf made to fit your wall">Uma estante à medida da tua parede</h1>
+    <div class="entrada-texto">
+      <p data-en="Pine boards with straight cuts and 3D-printed connectors. Design it here and leave with the cut list and the parts to print.">Tábuas de pinho cortadas a direito e conectores impressos em 3D. Desenha-a aqui e leva a lista de corte e as peças a imprimir.</p>
+      <p class="acoes-abertura">
+        <a class="botao" href="#configurador" id="comecar" data-en="Design your shelf">Desenhar a estante</a>
+        <a href="https://github.com/pedrocandeias/estante-modular#readme" data-en="Assembly instructions" data-en-href="https://github.com/pedrocandeias/estante-modular/blob/main/README.en.md">Instruções de montagem</a>
+      </p>
     </div>
-  </header>
+    <div class="escolha" role="group" aria-label="Versão da estante" data-en-aria-label="Shelf version">
+      <button type="button" data-ver="tabuas" aria-pressed="true" data-en="Boxes">Caixas</button>
+      <button type="button" data-ver="cilindros" aria-pressed="false" data-en="Dowels">Cilindros</button>
+      <button type="button" data-ver="barrotes" aria-pressed="false" data-en="Battens">Barrotes</button>
+    </div>
+    <p class="autor" data-en='A project by <strong>Pedro Candeias</strong>'>Um projeto de <strong>Pedro Candeias</strong></p>
+  </section>
 
-  <ol class="passos">
-    <li data-en='<strong>Design</strong> Choose the version, the size and the modules. You see the shelf from the front and in 3D straight away.'><strong>Desenha</strong> Escolhe a versão, as medidas e os módulos. Vês logo a estante de frente e em 3D.</li>
-    <li data-en='<strong>Cut</strong> Take the cut list to the shop or to your saw. Every cut is straight.'><strong>Corta</strong> Leva a lista de corte à loja ou à serra. São tudo cortes a direito.</li>
-    <li data-en='<strong>Print and assemble</strong> Download the connectors as STL, screw everything together and fix the shelf to the wall.'><strong>Imprime e monta</strong> Descarrega os conectores em STL, aparafusa e fixa a estante à parede.</li>
-  </ol>
+  <section class="produto">
+    <h2 data-en="Three ways to join the wood">Três maneiras de juntar a madeira</h2>
+    <p class="produto-nota" data-en="Figures for the 2.80 × 2.20 m shelf the configurator opens with, in 18 mm pine.">Valores para a estante de 2,80 × 2,20 m com que o configurador abre, em pinho de 18 mm.</p>
+    <div class="trio">
+      <article>
+        <img src="img/tabuas-detalhe.jpg" width="1040" height="1300" loading="lazy" alt="Canto de quatro caixas de pinho unido por conectores salmão" data-en-alt="Corner where pine boxes meet, joined by salmon connectors">
+        <h3 data-en="Boxes">Caixas</h3>
+        <p data-en="Each module is a complete box with board sides. It takes the most wood and is the only version that can have back panels.">Cada módulo é uma caixa completa, com laterais em tábua. É a versão que mais madeira leva e a única que pode ter fundo.</p>
+        <dl>
+          <div><dt data-en="Wood">Madeira</dt><dd data-en="13.3 m² of board">13,3 m² de tábua</dd></div>
+          <div><dt data-en="PETG to print">PETG a imprimir</dt><dd data-en="4.2 kg">4,2 kg</dd></div>
+          <div><dt data-en="Screws">Parafusos</dt><dd data-en="352 at most">352 no máximo</dd></div>
+          <div><dt data-en="Holds">Aguenta</dt><dd data-en="43 kg per metre">43 kg por metro</dd></div>
+        </dl>
+        <button type="button" class="botao-leve" data-ver="tabuas" data-ir data-en="Design with boxes">Desenhar com caixas</button>
+      </article>
+      <article>
+        <img src="img/cilindros-detalhe.jpg" width="1040" height="1300" loading="lazy" alt="Cilindro de madeira encaixado num copo salmão aparafusado à prateleira" data-en-alt="Wooden dowel in a salmon cup screwed to the shelf">
+        <h3 data-en="Dowels">Cilindros</h3>
+        <p data-en="A single board per level, on 28 mm dowels at the front and back. It is the lightest and uses the least plastic.">Uma só tábua por nível, sobre cilindros de 28 mm à frente e atrás. É a mais leve e a que menos plástico gasta.</p>
+        <dl>
+          <div><dt data-en="Wood">Madeira</dt><dd data-en="5 m² of board and 22.2 m of dowel">5 m² de tábua e 22,2 m de cilindro</dd></div>
+          <div><dt data-en="PETG to print">PETG a imprimir</dt><dd data-en="3 kg">3 kg</dd></div>
+          <div><dt data-en="Screws">Parafusos</dt><dd data-en="588">588</dd></div>
+          <div><dt data-en="Holds">Aguenta</dt><dd data-en="39 kg per metre">39 kg por metro</dd></div>
+        </dl>
+        <button type="button" class="botao-leve" data-ver="cilindros" data-ir data-en="Design with dowels">Desenhar com cilindros</button>
+      </article>
+      <article>
+        <img src="img/barrotes-detalhe.jpg" width="1040" height="1300" loading="lazy" alt="Barrote de madeira num encaixe salmão aparafusado à prateleira" data-en-alt="Wooden batten in a salmon socket screwed to the shelf">
+        <h3 data-en="Battens">Barrotes</h3>
+        <p data-en="The same idea with 30 × 50 mm battens. The end of a batten has more than twice the area of a dowel, so the load spreads better.">A mesma ideia com barrotes de 30 × 50 mm. O topo do barrote tem mais do dobro da área do cilindro, e a carga espalha-se melhor.</p>
+        <dl>
+          <div><dt data-en="Wood">Madeira</dt><dd data-en="5 m² of board and 22.2 m of batten">5 m² de tábua e 22,2 m de barrote</dd></div>
+          <div><dt data-en="PETG to print">PETG a imprimir</dt><dd data-en="4.9 kg">4,9 kg</dd></div>
+          <div><dt data-en="Screws">Parafusos</dt><dd data-en="588">588</dd></div>
+          <div><dt data-en="Holds">Aguenta</dt><dd data-en="39 kg per metre">39 kg por metro</dd></div>
+        </dl>
+        <button type="button" class="botao-leve" data-ver="barrotes" data-ir data-en="Design with battens">Desenhar com barrotes</button>
+      </article>
+    </div>
+  </section>
+
+  <section class="principio">
+    <div>
+      <h2 data-en="The wood carries the weight. The plastic holds the place.">O peso é da madeira. O plástico só marca o lugar.</h2>
+      <p data-en="The weight goes from wood to wood, down to the floor. The connectors only position and lock the boards, with 3 mm of plastic between them.">O peso passa de madeira para madeira, até ao chão. Os conectores só posicionam e travam as tábuas, com 3 mm de plástico entre elas.</p>
+    </div>
+    <ol class="passos">
+      <li data-en="<strong>Design</strong> Choose the version, the size and the modules. You see the shelf from the front and in 3D straight away."><strong>Desenha</strong> Escolhe a versão, as medidas e os módulos. Vês logo a estante de frente e em 3D.</li>
+      <li data-en="<strong>Cut</strong> Take the cut list to the shop or to your saw. Every cut is straight."><strong>Corta</strong> Leva a lista de corte à loja ou à serra. São tudo cortes a direito.</li>
+      <li data-en="<strong>Print and assemble</strong> Download the connectors as STL, screw everything together and fix the shelf to the wall."><strong>Imprime e monta</strong> Descarrega os conectores em STL, aparafusa e fixa a estante à parede.</li>
+    </ol>
+  </section>
 
   <div class="topo" id="configurador" tabindex="-1">
     <h2 data-en='Your shelf'>A tua estante</h2>
@@ -92,17 +145,17 @@
         <legend data-en='Version'>Versão</legend>
         <label class="versao">
           <input type="radio" name="estilo" value="tabuas" checked>
-          <svg viewBox="0 0 64 44" aria-hidden="true"><path class="v-madeira" d="M4 4h56v5H4zM4 35h56v5H4zM4 9h5v26H4zM55 9h5v26h-5zM29.5 9h5v26h-5z"/><path class="v-petg" d="M2 2h9v3H5v7H2zM62 2h-9v3h6v7h3zM2 42h9v-3H5v-7H2zM62 42h-9v-3h6v-7h3z"/></svg>
+          <img src="img/tabuas-detalhe.jpg" width="1040" height="1300" loading="lazy" alt="">
           <span><strong data-en='Boxes'>Caixas</strong><small data-en='Board sides'>Laterais em tábua</small></span>
         </label>
         <label class="versao">
           <input type="radio" name="estilo" value="cilindros">
-          <svg viewBox="0 0 64 44" aria-hidden="true"><path class="v-madeira" d="M2 4h60v5H2zM2 35h60v5H2zM8 9h4v26H8zM52 9h4v26h-4zM30 9h4v26h-4z"/><path class="v-petg" d="M5 9h10v2h-2v5H7v-5H5zM27 9h10v2h-2v5h-6v-5h-2zM49 9h10v2h-2v5h-6v-5h-2zM5 35h10v-2h-2v-5H7v5H5zM27 35h10v-2h-2v-5h-6v5h-2zM49 35h10v-2h-2v-5h-6v5h-2z"/></svg>
+          <img src="img/cilindros-detalhe.jpg" width="1040" height="1300" loading="lazy" alt="">
           <span><strong data-en='Dowels'>Cilindros</strong><small data-en='Shelves on round posts'>Prateleiras em apoios redondos</small></span>
         </label>
         <label class="versao">
           <input type="radio" name="estilo" value="barrotes">
-          <svg viewBox="0 0 64 44" aria-hidden="true"><path class="v-madeira" d="M2 4h60v5H2zM2 35h60v5H2zM7 9h8v26H7zM49 9h8v26h-8zM28 9h8v26h-8z"/><path class="v-petg" d="M2 9h18v2h-3v6H5v-6H2zM23 9h18v2h-3v6H26v-6h-3zM44 9h18v2h-3v6H47v-6h-3zM2 35h18v-2h-3v-6H5v6H2zM23 35h18v-2h-3v-6H26v6h-3zM44 35h18v-2h-3v-6H47v6h-3z"/></svg>
+          <img src="img/barrotes-detalhe.jpg" width="1040" height="1300" loading="lazy" alt="">
           <span><strong data-en='Battens'>Barrotes</strong><small data-en='Shelves on rectangular posts'>Prateleiras em apoios retangulares</small></span>
         </label>
       </fieldset>
@@ -122,6 +175,7 @@
       <div class="predefinidas">
         <span data-en='Start from:'>Começar de:</span>
         <button type="button" class="botao-leve" id="pre-grelha" data-en='3 × 3 grid'>Grelha 3 × 3</button>
+        <button type="button" class="botao-leve" id="pre-imagens" data-en="The one pictured">A das imagens</button>
         <button type="button" class="botao-leve" id="pre-exemplo" data-en='2.20 × 2.00 m'>2,20 × 2,00 m</button>
       </div>
       <div id="editor" class="editor"></div>
@@ -139,6 +193,14 @@
 
     <section class="vista" aria-label="Pré-visualização" data-en-aria-label="Preview">
       <div class="vistas">
+        <figure class="painel painel-3d">
+          <div id="tela" class="tela"></div>
+          <figcaption class="legenda legenda-3d">
+            <label class="interruptor-mini"><input type="checkbox" id="ver-conectores" checked> <span data-en="Show connectors">Mostrar conectores</span></label>
+            <span data-en='Drag to rotate.'>Arrasta para rodar.</span>
+            <button type="button" id="enquadrar" class="botao-leve" data-en='Fit to view'>Enquadrar</button>
+          </figcaption>
+        </figure>
         <figure class="painel">
           <div id="frente" class="frente"></div>
           <figcaption class="legenda">
@@ -148,14 +210,6 @@
             <span data-so="cilindros barrotes" data-en='<i class="cor pe-alinhado"></i>post on top of another post'><i class="cor pe-alinhado"></i>apoio sobre outro apoio</span>
             <span data-so="cilindros barrotes" data-en='<i class="cor pe-calco"></i>post in the middle of a shelf: it sags'><i class="cor pe-calco"></i>apoio a meio de uma prateleira: verga</span>
             <span data-so="cilindros barrotes" data-en='<i class="cor pe-conflito"></i>post next to a joint: line up the edge or move it away'><i class="cor pe-conflito"></i>apoio ao lado de uma junta: alinha ou afasta a aresta</span>
-          </figcaption>
-        </figure>
-        <figure class="painel">
-          <div id="tela" class="tela"></div>
-          <figcaption class="legenda legenda-3d">
-            <label class="interruptor-mini"><input type="checkbox" id="ver-conectores" checked> <span data-en="Show connectors">Mostrar conectores</span></label>
-            <span data-en='Drag to rotate.'>Arrasta para rodar.</span>
-            <button type="button" id="enquadrar" class="botao-leve" data-en='Fit to view'>Enquadrar</button>
           </figcaption>
         </figure>
       </div>

@@ -20,7 +20,7 @@ export class Visualizador {
     this.controlos.enableDamping = true;
 
     this.cena.add(new THREE.HemisphereLight(0xffffff, 0x8a8478, 1.6));
-    const sol = new THREE.DirectionalLight(0xffffff, 1.6);
+    const sol = new THREE.DirectionalLight(0xffffff, 0.9);
     sol.position.set(-0.6, 1.4, 1.2);
     this.cena.add(sol);
     const contraluz = new THREE.DirectionalLight(0xffffff, 0.5);
@@ -29,7 +29,21 @@ export class Visualizador {
 
     this.grupoTabuas = new THREE.Group();
     this.grupoConectores = new THREE.Group();
-    this.cena.add(this.grupoTabuas, this.grupoConectores);
+    // De frente (y para a câmara) o x do modelo cresceria para a esquerda: espelha-se, para o
+    // 3D ficar no mesmo sentido da vista de frente. A estante é igual nos dois sentidos.
+    this.estante = new THREE.Group();
+    this.estante.scale.x = -1;
+    this.estante.add(this.grupoTabuas, this.grupoConectores);
+    this.cena.add(this.estante);
+    // sombra no chão
+    this.renderer.shadowMap.enabled = true;
+    this.sol = new THREE.DirectionalLight(0xffffff, 0.9);
+    this.sol.castShadow = true;
+    this.sol.shadow.mapSize.set(2048, 2048);
+    this.sol.shadow.radius = 6;
+    this.chao = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShadowMaterial({ opacity: 0.16 }));
+    this.chao.receiveShadow = true;
+    this.cena.add(this.sol, this.sol.target, this.chao);
     this.enquadrado = false;
 
     new ResizeObserver(() => this.redimensionar()).observe(contentor);
@@ -62,6 +76,7 @@ export class Visualizador {
       m.position.set(o[0] + s[0] / 2, o[1] + s[1] / 2, o[2] + s[2] / 2);
       const linhas = new THREE.LineSegments(new THREE.EdgesGeometry(g), aresta);
       m.add(linhas);
+      m.castShadow = true;
       this.grupoTabuas.add(m);
     });
     cilindros.forEach(([o, d, h], i) => {
@@ -69,6 +84,7 @@ export class Visualizador {
       const tom = base.clone().offsetHSL(0, 0, ((i * 37) % 11 - 5) / 220);
       const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: tom, roughness: 0.85 }));
       m.position.set(o[0], o[1], o[2] + h / 2);
+      m.castShadow = true;
       this.grupoTabuas.add(m);
     });
     this.enquadrar();
@@ -84,16 +100,24 @@ export class Visualizador {
   }
 
   enquadrar(forcar = false) {
+    this.estante.updateMatrixWorld(true);
     const caixa = new THREE.Box3().setFromObject(this.grupoTabuas);
     if (caixa.isEmpty()) return;
     const centro = caixa.getCenter(new THREE.Vector3());
     const tamanho = caixa.getSize(new THREE.Vector3()).length();
     this.controlos.target.copy(centro);
+    this.sol.target.position.copy(centro);
+    this.sol.position.set(centro.x + 0.5 * tamanho, centro.y + 0.7 * tamanho, centro.z + 1.3 * tamanho);
+    Object.assign(this.sol.shadow.camera, { left: -tamanho, right: tamanho, top: tamanho, bottom: -tamanho, near: 1, far: 4 * tamanho });
+    this.sol.shadow.camera.updateProjectionMatrix();
+    this.chao.scale.set(8 * tamanho, 8 * tamanho, 1);
+    this.chao.position.set(centro.x, centro.y, caixa.min.z - 4);
     // mantém o ângulo escolhido pelo utilizador, salvo se a estante mudou muito de tamanho
     const mudouMuito = this.tamanho && Math.abs(tamanho / this.tamanho - 1) > 0.15;
     this.tamanho = tamanho;
     if (this.enquadrado && !forcar && !mudouMuito) return;
-    this.camara.position.set(centro.x - 0.75 * tamanho, centro.y + 1.55 * tamanho, centro.z + 0.55 * tamanho);
+    const d = tamanho * Math.max(1, 1.3 / this.camara.aspect);   // num ecrã estreito, mais longe
+    this.camara.position.set(centro.x + 0.5 * d, centro.y + 1.22 * d, centro.z + 0.27 * d);
     this.camara.lookAt(centro);
     this.enquadrado = true;
   }

@@ -5,6 +5,8 @@ Uso:
 
 Lê render/tabuas.echo e render/conectores.stl, gerados pelo estante.scad (ver
 build.sh); --dados X (cilindros, barrotes) lê tabuas_X.echo e conectores_X.stl.
+--cena estudio troca a sala por um fundo contínuo verde-água, com poucos objetos: são as
+imagens do configurador (web/img/, ver render/imagens.sh).
 """
 import bpy, bmesh, math, random, re, sys, ast
 from pathlib import Path
@@ -12,12 +14,13 @@ from mathutils import Vector
 
 HERE = Path(__file__).resolve().parent
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-opt = {"--samples": "128", "--res": "1600x1000", "--out": str(HERE / "estante.png"), "--cam": "46", "--view": "geral", "--dados": ""}
+opt = {"--samples": "128", "--res": "1600x1000", "--out": str(HERE / "estante.png"), "--cam": "46", "--view": "geral", "--dados": "", "--cena": "sala", "--ocupa": "0.78", "--sobe": "-0.012"}
 for k, v in zip(args[::2], args[1::2]):
     opt[k] = v
 SUF = f"_{opt['--dados']}" if opt["--dados"] else ""
 S = 0.001  # mm -> m
 random.seed(7)
+ESTUDIO = opt["--cena"] == "estudio"
 
 # ---------------------------------------------------------------- cena limpa
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -139,8 +142,9 @@ def mat_floor(tile=0.30):
     b.inputs["Coat Weight"].default_value = 0.05
     return m
 
-M_WOOD = {a: mat_wood(f"madeira_{a}", a) for a in "xyz"}
-M_PLA = mat_pla("PLA_terracota", (0.62, 0.27, 0.14))
+TONS = dict(c0=(0.76, 0.56, 0.33), c1=(0.90, 0.77, 0.56)) if ESTUDIO else {}
+M_WOOD = {a: mat_wood(f"madeira_{a}", a, **TONS) for a in "xyz"}
+M_PLA = mat_pla("PLA_terracota", (0.93, 0.50, 0.39) if ESTUDIO else (0.62, 0.27, 0.14))
 M_WALL = mat_simple("parede", (0.82, 0.81, 0.78), rough=0.9, spec=0.2)
 
 # ---------------------------------------------------------------- utilitários
@@ -213,15 +217,37 @@ TOPO = sorted([m for m in MODS if descoberto(m)], key=lambda m: m[0])
 
 # ---------------------------------------------------------------- sala
 WALL_Y = -25                    # face da parede (mm); a estante fica 10 mm à frente do rodapé
-box("chao", (-3000, -800, -20), (8000, 5000, 20), mat_floor(), bevel=0)
-box("parede", (-3000, WALL_Y - 30, 0), (8000, 30, 3000), M_WALL, bevel=0)
-M_NOGUEIRA = mat_wood("nogueira", "x", c0=(0.13, 0.07, 0.04), c1=(0.30, 0.18, 0.10), rough=0.4, lines=4.0)
-box("rodape", (-3000, WALL_Y, 0), (8000, 15, 100), M_NOGUEIRA, bevel=0.002)
+def fundo_continuo():
+    """Chão e parede numa só folha curva, como num estúdio de fotografia."""
+    R, L = 500, 9000
+    y0 = WALL_Y - 20 - R         # a curva só começa atrás da estante
+    prof = [(6000, 0), (y0 + R, 0)] + [
+        (y0 + R - R * math.sin(a), R - R * math.cos(a)) for a in [math.pi / 2 * k / 24 for k in range(1, 25)]] + [(y0, 6000)]
+    bm = bmesh.new()
+    esq = [bm.verts.new((-L * S, y * S, z * S)) for y, z in prof]
+    dir_ = [bm.verts.new((L * S, y * S, z * S)) for y, z in prof]
+    for k in range(len(prof) - 1):
+        bm.faces.new((esq[k], dir_[k], dir_[k + 1], esq[k + 1]))
+    me = bpy.data.meshes.new("fundo"); bm.to_mesh(me); bm.free()
+    for q in me.polygons: q.use_smooth = True
+    me.materials.append(mat_simple("verde_agua", (0.70, 0.88, 0.83), rough=0.95, spec=0.1))
+    bpy.context.collection.objects.link(bpy.data.objects.new("fundo", me))
+
+if ESTUDIO:
+    fundo_continuo()
+else:
+    box("chao", (-3000, -800, -20), (8000, 5000, 20), mat_floor(), bevel=0)
+    box("parede", (-3000, WALL_Y - 30, 0), (8000, 30, 3000), M_WALL, bevel=0)
+    M_NOGUEIRA = mat_wood("nogueira", "x", c0=(0.13, 0.07, 0.04), c1=(0.30, 0.18, 0.10), rough=0.4, lines=4.0)
+    box("rodape", (-3000, WALL_Y, 0), (8000, 15, 100), M_NOGUEIRA, bevel=0.002)
 
 # ---------------------------------------------------------------- livros e objetos
 PALETTE = [(0.55, 0.08, 0.06), (0.08, 0.18, 0.35), (0.85, 0.65, 0.15), (0.12, 0.3, 0.2),
            (0.9, 0.88, 0.82), (0.05, 0.05, 0.06), (0.7, 0.3, 0.1), (0.35, 0.5, 0.65),
            (0.8, 0.2, 0.35), (0.45, 0.42, 0.3), (0.15, 0.45, 0.45)]
+if ESTUDIO:
+    PALETTE = [(0.93, 0.91, 0.86), (0.93, 0.91, 0.86), (0.10, 0.30, 0.27), (0.30, 0.52, 0.47),
+               (0.88, 0.68, 0.32), (0.80, 0.76, 0.68), (0.10, 0.18, 0.17)]
 book_mats = [mat_simple(f"livro_{i}", c, rough=random.uniform(0.35, 0.7), coat=0.2)
              for i, c in enumerate(PALETTE)]
 
@@ -266,41 +292,65 @@ VASE = [(0, 0), (38, 0), (52, 30), (62, 80), (58, 130), (40, 175), (26, 200), (2
 BOWL = [(0, 0), (35, 0), (60, 25), (72, 55), (68, 57), (55, 30), (0, 8)]
 
 yf = D - 15                     # lombadas 15 mm recuadas da frente
-for n, (mx, mz, mw, mh) in enumerate(sorted(MODS, key=lambda m: (m[1], m[0]))):
-        clear_h = mh - 2 * (2 * PL + T)  # altura livre dentro do módulo
-        x0 = mx + INNER + 2
-        x1 = mx + mw - INNER - 2
-        span = x1 - x0
-        zf = mz + ZBASE         # face de cima da base deste módulo
-        if CIL:                 # entre cilindros: a prateleira do nível, livros fora das flanges
-            k = CIL[3].index(mz)
-            zf = CIL[2][k] + T
-            clear_h = CIL[2][k + 1] - zf
-            x0, x1 = mx + CIL[1] + 4, mx + mw - CIL[1] - 4
-            span = x1 - x0
-        hmax = min(245, clear_h - 25)
-        style = (n + n // 3) % 4
-        if style == 0:      # fila à esquerda
-            row(x0, zf, span * random.uniform(0.55, 0.8), yf, hmax)
-        elif style == 1:    # fila à direita + pilha deitada à esquerda
-            pile(x0 + 4, zf, random.randint(3, 5), yf, wmax=min(230, span * 0.5))
-            row(x1 - span * 0.45, zf, span * 0.45, yf, hmax)
-        elif style == 2:    # fila curta + taça
-            end = row(x0, zf, span * 0.45, yf, hmax)
-            lathe("taca", BOWL, ((end + x1) / 2 + 10, D * 0.55, zf), M_CERAM2)
-        else:               # fila longa
-            row(x0, zf, span * 0.92, yf, hmax)
+def interior(m):
+    """(x0, x1, z da prateleira, altura livre) do que se pode ocupar num módulo."""
+    mx, mz, mw, mh = m
+    if CIL:                 # entre apoios: a prateleira do nível, livros fora das flanges
+        k = CIL[3].index(mz)
+        zf = CIL[2][k] + T
+        return mx + CIL[1] + 4, mx + mw - CIL[1] - 4, zf, CIL[2][k + 1] - zf
+    return mx + INNER + 2, mx + mw - INNER - 2, mz + ZBASE, mh - 2 * (2 * PL + T)
 
-# no tampo: jarra e pilha de livros, assentes na face de cima do tampo.
-# Os conectores sobressaem do tampo, por isso os objetos ficam no meio
-# de um cubo, longe das juntas (zona livre: [i*W + A, (i+1)*W - A]).
 ZTOPO = lambda m: m[1] + m[3] - (0 if CIL else PL)   # com cilindros o topo é a própria tábua
-m = TOPO[0]
-lathe("jarra", VASE, (m[0] + 0.5 * m[2], D * 0.5, ZTOPO(m)), M_CERAM)
-if len(TOPO) > 1:
-    m = TOPO[1]
-    wp = min(225, m[2] - 2 * A_CON - 20)
-    pile(m[0] + m[2] / 2 - wp / 2, ZTOPO(m), 3, D - 20, wmax=wp)
+
+if ESTUDIO:                 # poucos objetos, para se ver a estante
+    M_BRANCO = mat_simple("ceramica_branca", (0.92, 0.90, 0.85), rough=0.55, coat=0.2)
+    M_VERDE = mat_simple("ceramica_verde", (0.12, 0.33, 0.30), rough=0.4, coat=0.4)
+    ARRANJO = ["livros", "", "taca", "livros_dir", "pilha", "livros", "taca"]
+    for n, m in enumerate(sorted(MODS, key=lambda m: (m[1], m[0]))):
+        x0, x1, zf, livre = interior(m)
+        hmax, que = min(250, livre - 40), ARRANJO[n % len(ARRANJO)]
+        if que == "livros": row(x0, zf, (x1 - x0) * 0.42, yf, hmax)
+        elif que == "livros_dir":
+            fim = row(x1 - (x1 - x0) * 0.40, zf, (x1 - x0) * 0.40, yf, hmax)
+        elif que == "pilha": pile(x1 - 260, zf, 3, yf, wmax=230)
+        elif que == "taca": lathe("taca", BOWL, ((x0 + x1) / 2, D * 0.55, zf), M_VERDE if n < 4 else M_BRANCO)
+    lathe("jarra", VASE, (TOPO[0][0] + 0.68 * TOPO[0][2], D * 0.5, ZTOPO(TOPO[0])), M_BRANCO)
+else:
+    for n, (mx, mz, mw, mh) in enumerate(sorted(MODS, key=lambda m: (m[1], m[0]))):
+            clear_h = mh - 2 * (2 * PL + T)  # altura livre dentro do módulo
+            x0 = mx + INNER + 2
+            x1 = mx + mw - INNER - 2
+            span = x1 - x0
+            zf = mz + ZBASE         # face de cima da base deste módulo
+            if CIL:                 # entre cilindros: a prateleira do nível, livros fora das flanges
+                k = CIL[3].index(mz)
+                zf = CIL[2][k] + T
+                clear_h = CIL[2][k + 1] - zf
+                x0, x1 = mx + CIL[1] + 4, mx + mw - CIL[1] - 4
+                span = x1 - x0
+            hmax = min(245, clear_h - 25)
+            style = (n + n // 3) % 4
+            if style == 0:      # fila à esquerda
+                row(x0, zf, span * random.uniform(0.55, 0.8), yf, hmax)
+            elif style == 1:    # fila à direita + pilha deitada à esquerda
+                pile(x0 + 4, zf, random.randint(3, 5), yf, wmax=min(230, span * 0.5))
+                row(x1 - span * 0.45, zf, span * 0.45, yf, hmax)
+            elif style == 2:    # fila curta + taça
+                end = row(x0, zf, span * 0.45, yf, hmax)
+                lathe("taca", BOWL, ((end + x1) / 2 + 10, D * 0.55, zf), M_CERAM2)
+            else:               # fila longa
+                row(x0, zf, span * 0.92, yf, hmax)
+
+    # no tampo: jarra e pilha de livros, assentes na face de cima do tampo.
+    # Os conectores sobressaem do tampo, por isso os objetos ficam no meio
+    # de um cubo, longe das juntas (zona livre: [i*W + A, (i+1)*W - A]).
+    m = TOPO[0]
+    lathe("jarra", VASE, (m[0] + 0.5 * m[2], D * 0.5, ZTOPO(m)), M_CERAM)
+    if len(TOPO) > 1:
+        m = TOPO[1]
+        wp = min(225, m[2] - 2 * A_CON - 20)
+        pile(m[0] + m[2] / 2 - wp / 2, ZTOPO(m), 3, D - 20, wmax=wp)
 
 # ---------------------------------------------------------------- luz
 world = bpy.data.worlds.new("mundo"); scene.world = world
@@ -325,6 +375,15 @@ bpy.ops.object.light_add(type="AREA", location=(cx + 0.6, 3.2, cz + 1.2))
 fill_l = bpy.context.active_object; fill_l.data.size = 3; fill_l.data.energy = 110
 fill_l.rotation_euler = (Vector((cx, 0.15, cz)) - fill_l.location).to_track_quat("-Z", "Y").to_euler()
 
+if ESTUDIO:                 # uma caixa de luz grande à esquerda e enchimento suave
+    alto = HEIGHT * S
+    bg.inputs["Color"].default_value = (0.93, 0.97, 1.0, 1); bg.inputs["Strength"].default_value = 0.55
+    sun.data.energy = 0.0
+    win.location = (cx - 2.6, 3.0, alto + 1.9); win.data.size = 2.2; win.data.size_y = 2.2
+    win.data.energy = 230; win.data.color = (1.0, 0.97, 0.93)
+    win.rotation_euler = (Vector((cx, 0.15, alto * 0.45)) - win.location).to_track_quat("-Z", "Y").to_euler()
+    fill_l.data.energy = 35
+
 # ---------------------------------------------------------------- câmara
 bpy.ops.object.camera_add()
 cam = bpy.context.active_object; scene.camera = cam
@@ -347,6 +406,14 @@ else:
     cam.data.lens = float(opt["--cam"])
     look = Vector((cx, 0.15, h * 0.5))
     tgt, fstop = Vector((cx, D * S, h * 0.5)), 8
+if ESTUDIO and opt["--view"] == "geral":
+    # de frente e ao nível da estante, com objetiva longa; o deslocamento põe-na em baixo na imagem
+    dist, rx_, ry_ = 7.0, *map(int, opt["--res"].split("x"))
+    look = Vector((cx, D * S, HEIGHT * S * 0.62)); cam.location = look + Vector((0, dist, 0.35))
+    larg = WIDTH * S / float(opt["--ocupa"])          # largura do que a imagem mostra, em metros
+    cam.data.sensor_width = 36; cam.data.sensor_fit = "HORIZONTAL"; cam.data.lens = 36 * dist / larg
+    cam.data.shift_y = float(opt["--sobe"])
+    tgt, fstop = look, 11
 cam.rotation_euler = (look - cam.location).to_track_quat("-Z", "Y").to_euler()
 cam.data.dof.use_dof = True
 cam.data.dof.focus_distance = (tgt - cam.location).length
