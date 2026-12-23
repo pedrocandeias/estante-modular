@@ -264,7 +264,10 @@ body[data-versao="barrotes"] [data-so]:not([data-so~="barrotes"]) { display: non
 .capa-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 1.5rem; }
 .marca { line-height: 0; margin-left: -4px; }
 .marca img { height: 46px; width: auto; }
-.autor { margin: 0; }
+.autor { margin: 0 0 0 auto; }
+.todos-projetos{display:inline-flex;align-items:center;gap:.5em;font-size:1rem;line-height:1;font-weight:600;text-decoration:none;padding:.7em 1.1em;color:var(--acao-forte);background:var(--papel);border:1px solid var(--linha);border-radius:var(--raio)}
+.todos-projetos:hover{border-color:var(--acao)}
+@media (max-width: 640px) { .autor { margin: 0; } }
 .capa-corpo {
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 1.5rem clamp(1.5rem, 5vw, 5rem);
   align-items: end; max-width: 1320px; margin: 0 auto;
