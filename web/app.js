@@ -4,9 +4,10 @@ import { argumentos, lerParametros, lerEchos, lerErros, mensagemErro, listaPecas
 import { EditorComposicao, grelha, EXEMPLO } from "./composicao.js";
 import { Peso } from "./peso.js";
 import { Simulador, resumoPeso } from "./simulador.js";
+import { EN, LOCAL, T, doModelo } from "./idioma.js";
 
 const $ = (s) => document.querySelector(s);
-const fmt = (n) => Number(n).toLocaleString("pt-PT", { maximumFractionDigits: 2 });
+const fmt = (n) => Number(n).toLocaleString(LOCAL, { useGrouping: "min2", maximumFractionDigits: 2 });
 
 // ------------------------------------------------------------
 // Worker do OpenSCAD: um pedido de cada vez, pela ordem
@@ -19,7 +20,7 @@ worker.onmessage = ({ data }) => {
   pendentes.delete(data.id);
   data.ok ? p.resolve(data) : p.reject(new Error(data.erro));
 };
-worker.onerror = (e) => mostrarErro(`O worker do OpenSCAD falhou: ${e.message || e}`);
+worker.onerror = (e) => mostrarErro(`${T("O worker do OpenSCAD falhou", "The OpenSCAD worker failed")}: ${e.message || e}`);
 function pedir(msg) {
   return new Promise((resolve, reject) => {
     const id = ++proximoId;
@@ -57,7 +58,8 @@ try {
   console.warn("Pré-visualização 3D indisponível:", e);
   const aviso = document.createElement("p");
   aviso.className = "sem-3d";
-  aviso.textContent = "A pré-visualização 3D não está disponível neste browser (sem WebGL). As listas e os ficheiros funcionam na mesma.";
+  aviso.textContent = T("A pré-visualização 3D não está disponível neste browser (sem WebGL). As listas e os ficheiros funcionam na mesma.",
+    "The 3D preview is not available in this browser (no WebGL). The lists and the files still work.");
   $("#tela").appendChild(aviso);
   vis = { enquadrar() {}, mostrarTabuas() {}, mostrarConectores() {} };
 }
@@ -89,8 +91,8 @@ for (const r of document.querySelectorAll("#estilo input")) {
 }
 function rotuloModelo() {
   const c = compModelo[obterEstilo()];
-  const m = (x) => (x / 1000).toLocaleString("pt-PT", { minimumFractionDigits: 2 });
-  $("#pre-grelha").textContent = `Do modelo (${m(c.largura_total)} × ${m(c.altura_total)} m)`;
+  const m = (x) => (x / 1000).toLocaleString(LOCAL, { minimumFractionDigits: 2 });
+  $("#pre-grelha").textContent = `${T("Do modelo", "Default")} (${m(c.largura_total)} × ${m(c.altura_total)} m)`;
 }
 // O que a vista de frente precisa de saber para desenhar e verificar os apoios
 const apoio = (v) => ({
@@ -126,6 +128,7 @@ function definirComposicao(c) {
   aoMudar();
 }
 
+const erroLegivel = (l) => doModelo(mensagemErro(l));
 function estado(t) { $("#estado").textContent = t; }
 function mostrarErro(t) {
   const el = $("#erro");
@@ -138,7 +141,7 @@ async function buscarTexto(urls) {
     const r = await fetch(u, { cache: "no-cache" }).catch(() => null);
     if (r && r.ok) return { url: r.url, texto: await r.text() };
   }
-  throw new Error(`não encontrei ${urls[0]}`);
+  throw new Error(`${T("não encontrei", "could not find")} ${urls[0]}`);
 }
 
 // ------------------------------------------------------------
@@ -161,7 +164,7 @@ function construirFormulario(cfg) {
     linha.className = `campo campo-${d.type}`;
     if (c.estilo) linha.dataset.so = c.estilo;
     const id = `p-${d.name.replace(/\W/g, "_")}`;
-    const rotulo = c.rotulo || d.caption || d.name;
+    const rotulo = T(c.rotulo, c.rotulo_en) || c.rotulo || d.caption || d.name, ajuda = T(c.ajuda, c.ajuda_en) || c.ajuda;
     if (d.type === "boolean") {
       linha.innerHTML = `<label class="interruptor"><input type="checkbox" id="${id}"><span>${rotulo}</span></label>`;
     } else if (d.type === "number") {
@@ -172,8 +175,8 @@ function construirFormulario(cfg) {
             ${c.min !== undefined ? `min="${c.min}"` : ""} ${c.max !== undefined ? `max="${c.max}"` : ""} required>
           ${c.unidade ? `<span class="unidade">${c.unidade}</span>` : ""}
         </div>
-        ${c.ajuda ? `<p class="ajuda">${c.ajuda}</p>` : ""}
-        ${c.min !== undefined && c.max !== undefined ? `<p class="limites">${fmt(c.min)} a ${fmt(c.max)}</p>` : ""}`;
+        ${ajuda ? `<p class="ajuda">${ajuda}</p>` : ""}
+        ${c.min !== undefined && c.max !== undefined ? `<p class="limites">${fmt(c.min)} ${T("a", "to")} ${fmt(c.max)}</p>` : ""}`;
     } else {
       linha.innerHTML = `<label for="${id}">${rotulo} <var>${d.name}</var></label>
         <div class="entrada"><input type="text" id="${id}"></div>`;
@@ -234,12 +237,13 @@ function lerEndereco(base) {
   return v;
 }
 
+const FORA = T("Há valores fora dos limites.", "Some values are out of range.");
 let temporizador;
 function aoMudar() {
   clearTimeout(temporizador);
   temporizador = setTimeout(() => {
     const v = lerFormulario();
-    if (!v) { estado("Há valores fora dos limites."); $(".listas").classList.add("obsoleto"); $("#zip").disabled = true; return; }
+    if (!v) { estado(FORA); $(".listas").classList.add("obsoleto"); $("#zip").disabled = true; return; }
     valores = valoresCompletos(v);
     editor.comp.largura_total = v.largura_total;
     editor.comp.altura_total = v.altura_total;
@@ -261,13 +265,13 @@ async function atualizar() {
     do {
       deNovo = false;
       const v = { ...valores };
-      estado("A calcular as listas…");
+      estado(T("A calcular as listas…", "Working out the lists…"));
       const e = await correr(v, "tabuas", "/estante.echo");
       if (e.falhou) {
         const brutos = e.erros.filter((l) => l.startsWith("ERROR"));
-        mostrarErro(`O modelo recusou esta estante: ${brutos.map(mensagemErro).join("; ") || "erro desconhecido"}`);
+        mostrarErro(`${T("O modelo recusou esta estante", "The model rejected this shelf")}: ${brutos.map(erroLegivel).join("; ") || T("erro desconhecido", "unknown error")}`);
         editor.definirDestaques({ erro: brutos.flatMap(modulosNaMensagem) });
-        estado("Corrige as medidas para continuar.");
+        estado(T("Corrige as medidas para continuar.", "Fix the measurements to continue."));
         $("#zip").disabled = true;
         $(".listas").classList.add("obsoleto");
         if (!deNovo) simulador.definir(null);
@@ -282,17 +286,18 @@ async function atualizar() {
       editor.definirDestaques({ aviso: echos.avisos.flatMap(modulosNaMensagem) });
       vis.mostrarTabuas([...echos.tabuas, ...echos.barrotes], echos.cilindros);
       if (deNovo) continue;
-      if (!$("#ver-conectores").checked) { vis.mostrarConectores(null); estado("Pronto."); continue; }
-      estado("A gerar os conectores para o 3D…");
+      if (!$("#ver-conectores").checked) { vis.mostrarConectores(null); estado(T("Pronto.", "Ready.")); continue; }
+      estado(T("A gerar os conectores para o 3D…", "Generating the connectors for the 3D view…"));
       const c = await correr(v, "conectores", "/conectores.stl");
       if (deNovo) continue;
-      if (c.falhou) { mostrarErro(`Os conectores falharam: ${c.erros.map(mensagemErro).join("; ")}`); continue; }
+      if (c.falhou) { mostrarErro(`${T("Os conectores falharam", "The connectors failed")}: ${c.erros.map(erroLegivel).join("; ")}`); continue; }
       vis.mostrarConectores(c.ficheiro);
-      estado(`Pronto. Conectores gerados em ${fmt((c.ms.iniciar + c.ms.correr) / 1000)} s.`);
+      const s = fmt((c.ms.iniciar + c.ms.correr) / 1000);
+      estado(T(`Pronto. Conectores gerados em ${s} s.`, `Ready. Connectors generated in ${s} s.`));
     } while (deNovo);
   } catch (err) {
-    mostrarErro(String(err.message || err));
-    estado("Falhou.");
+    mostrarErro(doModelo(String(err.message || err)));
+    estado(T("Falhou.", "Failed."));
   } finally {
     ocupado = false;
   }
@@ -314,25 +319,25 @@ const eApoio = (p) => /^(cilindro|barrote)/.test(p.nome);   // a secção já ve
 function mostrarListas(echos, pecas) {
   const { corte, parafusos, relatorio, dimensoes } = echos;
   $("#medidas").textContent = dimensoes ? dimensoes.replace(/^Estante:\s*/i, "").replace(/ x /g, " × ") : "";
-  $("#corte-titulo").textContent = corte.titulo || "";
+  $("#corte-titulo").textContent = doModelo(corte.titulo || "");
   const tb = $("#corte tbody");
   tb.replaceChildren();
   for (const p of corte.pecas) {
     const tr = document.createElement("tr");
-    const nome = celula(tr, p.nome);
+    const nome = celula(tr, doModelo(p.nome));
     if (p.nota) { const s = document.createElement("small"); s.textContent = p.nota; nome.append(" ", s); }
     celula(tr, eApoio(p) ? fmt(p.a) : `${fmt(p.a)} × ${fmt(p.b)}`, "num");
     // formato antigo do modelo: quantidades por módulo
     celula(tr, corte.porModulo && corte.modulos ? p.qtd * corte.modulos : p.qtd, "num");
     tb.appendChild(tr);
   }
-  $("#corte-notas").textContent = corte.notas.join(" ");
+  $("#corte-notas").textContent = corte.notas.map(doModelo).join(" ");
   const av = $("#avisos");
   const todosAvisos = [...corte.avisos, ...echos.avisos];
   av.hidden = !todosAvisos.length;
   av.replaceChildren(...todosAvisos.map((t) => {
     const p = document.createElement("p");
-    const h = legivel(t);
+    const h = doModelo(legivel(t));
     p.textContent = h.charAt(0).toUpperCase() + h.slice(1);
     return p;
   }));
@@ -346,16 +351,17 @@ function mostrarListas(echos, pecas) {
     const code = document.createElement("code");
     code.textContent = `${p.part}.stl`;
     nome.append(code);
-    if (p.descricao) { const s = document.createElement("small"); s.textContent = p.descricao; nome.append(s); }
+    const descricao = (EN && cfgPecas.find((x) => x.part === p.part)?.descricao_en) || p.descricao;
+    if (descricao) { const s = document.createElement("small"); s.textContent = descricao; nome.append(s); }
     celula(tr, p.qtd ?? "—", "num");
     const acao = celula(tr, "", "num");
-    if (p.qtd === 0) acao.textContent = "não é precisa";
+    if (p.qtd === 0) acao.textContent = T("não é precisa", "not needed");
     else {
       const b = document.createElement("button");
       b.type = "button";
       b.className = "botao-leve";
       b.textContent = "STL";
-      b.setAttribute("aria-label", `Descarregar ${p.part}.stl`);
+      b.setAttribute("aria-label", `${T("Descarregar", "Download")} ${p.part}.stl`);
       b.onclick = () => descarregarPeca(p.part, b);
       acao.appendChild(b);
     }
@@ -370,10 +376,10 @@ function mostrarListas(echos, pecas) {
   const ul = $("#parafusos");
   ul.replaceChildren(...parafusos.map((l) => {
     const li = document.createElement("li");
-    li.textContent = l.replace(/^PARAFUSOS\b/i, "Parafusos").replace(/^CAPAS\b/i, "Capas");
+    li.textContent = doModelo(l).replace(/^PARAFUSOS\b/i, "Parafusos").replace(/^CAPAS\b/i, "Capas");
     return li;
   }));
-  $("#relatorio").textContent = relatorio.join("\n");
+  $("#relatorio").textContent = relatorio.map(doModelo).join("\n");
 }
 
 // ------------------------------------------------------------
@@ -384,7 +390,7 @@ async function gerarStl(todos, part) {
   const k = chave(v) + "|" + part;
   if (cacheStl.has(k)) return cacheStl.get(k);
   const r = await correr(v, part, `/${part}.stl`);
-  if (r.falhou) throw new Error(`${part}: ${r.erros.map(mensagemErro).join("; ") || "sem geometria"}`);
+  if (r.falhou) throw new Error(`${part}: ${r.erros.map(erroLegivel).join("; ") || T("sem geometria", "no geometry")}`);
   const res = { bytes: r.ficheiro, ms: r.ms.iniciar + r.ms.correr };
   cacheStl.set(k, res);
   return res;
@@ -403,14 +409,14 @@ async function descarregarPeca(part, botao) {
   if (!ultimo) return;
   const texto = botao.textContent;
   botao.disabled = true;
-  botao.textContent = "A gerar…";
+  botao.textContent = T("A gerar…", "Generating…");
   try {
     const { bytes, ms } = await gerarStl(ultimo.valores, part);
     guardar(`${part}.stl`, bytes, "model/stl");
     botao.textContent = `${fmt(ms / 1000)} s`;
     setTimeout(() => { botao.textContent = texto; }, 2500);
   } catch (e) {
-    mostrarErro(String(e.message || e));
+    mostrarErro(doModelo(String(e.message || e)));
     botao.textContent = texto;
   } finally {
     botao.disabled = false;
@@ -418,33 +424,34 @@ async function descarregarPeca(part, botao) {
 }
 
 function nomeConjunto(v) {
-  return `estante_${v.estilo === "tabuas" ? "" : `${v.estilo}_`}${v.largura_total}x${v.D}x${v.altura_total}_${v.t}mm`;
+  const versao = { tabuas: "", cilindros: T("cilindros_", "dowels_"), barrotes: T("barrotes_", "battens_") }[v.estilo];
+  return `${T("estante", "shelf")}_${versao}${v.largura_total}x${v.D}x${v.altura_total}_${v.t}mm`;
 }
 
-// Lista de corte em CSV (separador ";" e vírgula decimal, como o Excel em português)
+// Lista de corte em CSV: em português, separador ";" e vírgula decimal, como o Excel; em inglês, "," e ponto
 function csvCorte(r) {
-  const n = (x) => String(x).replace(".", ",");
-  const linhas = [`peça;comprimento (veio) mm;largura mm;quantidade;espessura mm`,
-    ...r.echos.corte.pecas.map((p) => [p.nome, n(p.a), n(p.b),
-      r.echos.corte.porModulo && r.echos.corte.modulos ? p.qtd * r.echos.corte.modulos : p.qtd, n(/^cilindro/.test(p.nome) ? p.b : /^barrote/.test(p.nome) ? r.valores.bar_x : r.valores.t)].join(";"))];
+  const n = (x) => T(String(x).replace(".", ","), String(x)), sep = T(";", ",");
+  const linhas = [T("peça;comprimento (veio) mm;largura mm;quantidade;espessura mm", "part,length (along grain) mm,width mm,quantity,thickness mm"),
+    ...r.echos.corte.pecas.map((p) => [doModelo(p.nome), n(p.a), n(p.b),
+      r.echos.corte.porModulo && r.echos.corte.modulos ? p.qtd * r.echos.corte.modulos : p.qtd, n(/^cilindro/.test(p.nome) ? p.b : /^barrote/.test(p.nome) ? r.valores.bar_x : r.valores.t)].join(sep))];
   return "\ufeff" + linhas.join("\r\n") + "\r\n";
 }
-$("#csv").onclick = () => { if (ultimo) guardar(`${nomeConjunto(ultimo.valores)}_corte.csv`, new TextEncoder().encode(csvCorte(ultimo)), "text/csv"); };
+$("#csv").onclick = () => { if (ultimo) guardar(`${nomeConjunto(ultimo.valores)}_${T("corte", "cut-list")}.csv`, new TextEncoder().encode(csvCorte(ultimo)), "text/csv"); };
 
 function textoLeia(r) {
   const linhas = [
-    "Estante modular: conectores para imprimir",
-    "Um projeto de Pedro Candeias, https://github.com/pedrocandeias/estante-modular",
-    "Licença CC BY 4.0: https://creativecommons.org/licenses/by/4.0/",
+    T("Estante modular: conectores para imprimir", "Estante modular (modular shelf): connectors to print"),
+    `${T("Um projeto de", "A project by")} Pedro Candeias, https://github.com/pedrocandeias/estante-modular`,
+    `${T("Licença CC BY 4.0", "CC BY 4.0 licence")}: https://creativecommons.org/licenses/by/4.0/`,
     "",
-    ...r.echos.relatorio,
+    ...r.echos.relatorio.map(doModelo),
     "",
-    `PESO (estimativa): ${resumoPeso(new Peso(r.valores, r.valores))}`,
+    `${T("PESO (estimativa)", "WEIGHT (estimate)")}: ${resumoPeso(new Peso(r.valores, r.valores))}`,
     "",
-    "Parâmetros usados (openscad -D ...):",
+    T("Parâmetros usados (openscad -D ...):", "Parameters used (openscad -D ...):"),
     ...Object.entries(r.valores).map(([k, x]) => `  ${k} = ${JSON.stringify(x)}`),
     "",
-    `Gerado em ${new Date().toLocaleString("pt-PT")} por ${location.href}`,
+    `${T("Gerado em", "Generated on")} ${new Date().toLocaleString(LOCAL)} ${T("por", "by")} ${location.href}`,
   ];
   return linhas.join("\n") + "\n";
 }
@@ -459,16 +466,16 @@ $("#zip").onclick = async () => {
   try {
     const ficheiros = {};
     for (const [i, p] of pecas.entries()) {
-      $("#zip-estado").textContent = `A gerar ${p.part}.stl (${i + 1} de ${pecas.length})…`;
+      $("#zip-estado").textContent = `${T("A gerar", "Generating")} ${p.part}.stl (${i + 1} ${T("de", "of")} ${pecas.length})…`;
       ficheiros[`${p.part}.stl`] = (await gerarStl(r.valores, p.part)).bytes;
     }
-    ficheiros["LEIA-ME.txt"] = new TextEncoder().encode(textoLeia(r));
-    ficheiros["lista-de-corte.csv"] = new TextEncoder().encode(csvCorte(r));
+    ficheiros[T("LEIA-ME.txt", "README.txt")] = new TextEncoder().encode(textoLeia(r));
+    ficheiros[T("lista-de-corte.csv", "cut-list.csv")] = new TextEncoder().encode(csvCorte(r));
     const zip = zipSync(ficheiros, { level: 6 });
     guardar(`${nomeConjunto(r.valores)}.zip`, zip, "application/zip");
-    $("#zip-estado").textContent = `${pecas.length} STL gerados em ${fmt((performance.now() - t0) / 1000)} s.`;
+    $("#zip-estado").textContent = `${pecas.length} ${T("STL gerados em", "STL files generated in")} ${fmt((performance.now() - t0) / 1000)} s.`;
   } catch (e) {
-    mostrarErro(String(e.message || e));
+    mostrarErro(doModelo(String(e.message || e)));
     $("#zip-estado").textContent = "";
   } finally {
     botao.disabled = false;
@@ -491,14 +498,14 @@ async function arrancar() {
     cfgPecas = pecasJson.pecas || [];
     cfgCampos = paramJson.campos || {};
     fetch("versao.json").then((r) => (r.ok ? r.json() : null)).then((v) => {
-      if (v?.commit) $("#versao").textContent = `Versão ${v.commit.slice(0, 7)} de ${v.data}.`;
+      if (v?.commit) $("#versao").textContent = `${T("Versão", "Version")} ${v.commit.slice(0, 7)}${T(" de ", ", ")}${v.data}.`;
     }).catch(() => {});
 
     await pedir({ tipo: "scad", texto: scadTexto });
-    estado("A carregar o OpenSCAD (cerca de 4 MB, só da primeira vez)…");
+    estado(T("A carregar o OpenSCAD (cerca de 4 MB, só da primeira vez)…", "Loading OpenSCAD (about 4 MB, first time only)…"));
     await pedir({ tipo: "iniciar" });
     const p = await correr({}, "tabuas", "/estante.param");
-    if (p.falhou) throw new Error(`não consegui ler os parâmetros do modelo: ${p.erros.join("; ")}`);
+    if (p.falhou) throw new Error(`${T("não consegui ler os parâmetros do modelo", "could not read the model parameters")}: ${p.erros.join("; ")}`);
     defs = lerParametros(p.texto);
     construirFormulario(paramJson);
     const ocultos = paramJson.ocultos || [];
@@ -525,11 +532,11 @@ async function arrancar() {
     editor.definirApoio(apoio(v0));
     editor.definir({ largura_total: v0.largura_total, altura_total: v0.altura_total, linhas: v0.linhas });
     const f = lerFormulario();
-    if (!f) estado("Há valores fora dos limites.");
+    if (!f) estado(FORA);
     else { valores = valoresCompletos(f); atualizar(); }
   } catch (e) {
-    mostrarErro(`Não foi possível arrancar: ${e.message || e}`);
-    estado("Falhou.");
+    mostrarErro(`${T("Não foi possível arrancar", "Could not start")}: ${doModelo(String(e.message || e))}`);
+    estado(T("Falhou.", "Failed."));
   }
 }
 arrancar();

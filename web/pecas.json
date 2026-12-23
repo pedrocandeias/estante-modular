@@ -1,53 +1,65 @@
 {
-  "_leia": "Peças a imprimir. A lista e as quantidades vêm do echo IMPRESSÃO do estante.scad (nome=qtd); uma peça nova nesse echo aparece sozinha no configurador. Aqui só se dão as descrições e, com \"extra\": true, peças que não têm quantidade nesse echo (só aparecem se o nome existir no estante.scad, para não gerar a montagem por engano). \"qtd_de\": \"CAPAS\" tira a quantidade da linha \"CAPAS: n\" do relatório; \"depende_de\": \"CAPAS\" deixa de gerar a peça quando essa linha dá 0; \"so_se\": \"capas\" só gera a peça quando o parâmetro booleano capas está ligado. \"estilo\": \"tabuas\" só mostra a peça extra nessa versão da estante.",
+  "_leia": "Peças a imprimir. A lista e as quantidades vêm do echo IMPRESSÃO do estante.scad (nome=qtd); uma peça nova nesse echo aparece sozinha no configurador. Aqui só se dão as descrições e, com \"extra\": true, peças que não têm quantidade nesse echo (só aparecem se o nome existir no estante.scad, para não gerar a montagem por engano). \"qtd_de\": \"CAPAS\" tira a quantidade da linha \"CAPAS: n\" do relatório; \"depende_de\": \"CAPAS\" deixa de gerar a peça quando essa linha dá 0; \"so_se\": \"capas\" só gera a peça quando o parâmetro booleano capas está ligado. \"estilo\": \"tabuas\" só mostra a peça extra nessa versão da estante. \"descricao_en\" é a descrição em inglês.",
   "pecas": [
     {
       "part": "canto",
-      "descricao": "Canto traseiro"
+      "descricao": "Canto traseiro",
+      "descricao_en": "Rear corner"
     },
     {
       "part": "canto_espelho",
-      "descricao": "Canto traseiro, espelhado"
+      "descricao": "Canto traseiro, espelhado",
+      "descricao_en": "Rear corner, mirrored"
     },
     {
       "part": "canto_frente",
-      "descricao": "Canto frontal, aberto à frente"
+      "descricao": "Canto frontal, aberto à frente",
+      "descricao_en": "Front corner, open at the front"
     },
     {
       "part": "canto_frente_espelho",
-      "descricao": "Canto frontal, espelhado"
+      "descricao": "Canto frontal, espelhado",
+      "descricao_en": "Front corner, mirrored"
     },
     {
       "part": "duplo",
-      "descricao": "Canto traseiro entre dois módulos lado a lado"
+      "descricao": "Canto traseiro entre dois módulos lado a lado",
+      "descricao_en": "Rear corner between two side-by-side modules"
     },
     {
       "part": "duplo_frente",
-      "descricao": "Canto frontal entre dois módulos lado a lado"
+      "descricao": "Canto frontal entre dois módulos lado a lado",
+      "descricao_en": "Front corner between two side-by-side modules"
     },
     {
       "part": "clip",
-      "descricao": "Grampo a meio da aresta das costas (só com fundo)"
+      "descricao": "Grampo a meio da aresta das costas (só com fundo)",
+      "descricao_en": "Clip halfway along the edge of the back panel (only with back panels)"
     },
     {
       "part": "calco",
-      "descricao": "Calço sob um pé que assenta na madeira do tampo de baixo (aparafusa-se ao tampo)"
+      "descricao": "Calço sob um pé que assenta na madeira do tampo de baixo (aparafusa-se ao tampo)",
+      "descricao_en": "Shim under a foot that rests on the wood of the top below (screwed to that top)"
     },
     {
       "part": "flange",
-      "descricao": "Copo do cilindro, aparafusado por cima ou por baixo da prateleira"
+      "descricao": "Copo do cilindro, aparafusado por cima ou por baixo da prateleira",
+      "descricao_en": "Dowel cup, screwed to the top or underside of a shelf"
     },
     {
       "part": "encaixe",
-      "descricao": "Encaixe do barrote, aparafusado por cima ou por baixo da prateleira"
+      "descricao": "Encaixe do barrote, aparafusado por cima ou por baixo da prateleira",
+      "descricao_en": "Batten socket, screwed to the top or underside of a shelf"
     },
     {
       "part": "pe",
-      "descricao": "Pé no chão, por baixo da prateleira de baixo"
+      "descricao": "Pé no chão, por baixo da prateleira de baixo",
+      "descricao_en": "Foot on the floor, under the bottom shelf"
     },
     {
       "part": "capa",
       "descricao": "Tampa de um parafuso, entra à pressão no caixilho",
+      "descricao_en": "Cover for one screw, press-fits into the recess",
       "extra": true,
       "qtd_de": "CAPAS",
       "so_se": "capas",
@@ -56,6 +68,7 @@
     {
       "part": "capas",
       "descricao": "Placa com várias capas numa só impressão (alternativa à capa avulsa)",
+      "descricao_en": "Plate with several caps in one print (instead of single caps)",
       "extra": true,
       "depende_de": "CAPAS",
       "so_se": "capas",

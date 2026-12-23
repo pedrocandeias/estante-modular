@@ -1,5 +1,5 @@
 {
-  "_leia": "Rótulos e limites dos campos. Os valores por omissão NÃO estão aqui: vêm do estante.scad (exportação .param do OpenSCAD). Um parâmetro novo no .scad aparece sozinho em 'Mais opções', sem limites. Os asserts do modelo continuam a valer: se uma combinação os violar, a página mostra a mensagem do assert. A composição (linhas, largura_total, altura_total) edita-se no editor de linhas; W, H, N e R (a grelha) só servem para a composição inicial. \"estilo\": \"tabuas\", \"cilindros\" ou \"barrotes\" (uma ou várias, separadas por espaços) mostra o campo só nessa versão da estante.",
+  "_leia": "Rótulos e limites dos campos. Os valores por omissão NÃO estão aqui: vêm do estante.scad (exportação .param do OpenSCAD). Um parâmetro novo no .scad aparece sozinho em 'Mais opções', sem limites. Os asserts do modelo continuam a valer: se uma combinação os violar, a página mostra a mensagem do assert. A composição (linhas, largura_total, altura_total) edita-se no editor de linhas; W, H, N e R (a grelha) só servem para a composição inicial. \"estilo\": \"tabuas\", \"cilindros\" ou \"barrotes\" (uma ou várias, separadas por espaços) mostra o campo só nessa versão da estante. \"rotulo_en\" e \"ajuda_en\" são os textos em inglês.",
   "ocultos": [
     "part",
     "$fn",
@@ -27,6 +27,7 @@
   "campos": {
     "W": {
       "rotulo": "Largura",
+      "rotulo_en": "Width",
       "unidade": "mm",
       "min": 200,
       "max": 1000,
@@ -34,6 +35,7 @@
     },
     "H": {
       "rotulo": "Altura",
+      "rotulo_en": "Height",
       "unidade": "mm",
       "min": 200,
       "max": 1000,
@@ -41,6 +43,7 @@
     },
     "D": {
       "rotulo": "Profundidade",
+      "rotulo_en": "Depth",
       "unidade": "mm",
       "min": 150,
       "max": 600,
@@ -48,46 +51,57 @@
     },
     "N": {
       "rotulo": "Colunas",
+      "rotulo_en": "Columns",
       "min": 1,
       "max": 8,
       "passo": 1
     },
     "R": {
       "rotulo": "Níveis",
+      "rotulo_en": "Levels",
       "min": 1,
       "max": 8,
       "passo": 1
     },
     "t": {
       "rotulo": "Espessura",
+      "rotulo_en": "Thickness",
       "unidade": "mm",
       "min": 12,
       "max": 30,
       "passo": 0.5,
-      "ajuda": "12 mm ou mais. Nas caixas, o máximo depende do braço A (cerca de 27 mm com A=45)."
+      "ajuda": "12 mm ou mais. Nas caixas, o máximo depende do braço A (cerca de 27 mm com A=45).",
+      "ajuda_en": "12 mm or more. For boxes, the maximum depends on the arm length A (about 27 mm with A=45)."
     },
     "costas": {
       "rotulo": "Fundo (costas) em cada módulo",
+      "rotulo_en": "Back panel in every module",
       "ajuda": "Sem fundo, a estante não tem travamento diagonal e tem de ser fixa à parede.",
+      "ajuda_en": "Without back panels the shelf has no diagonal bracing and must be fixed to the wall.",
       "estilo": "tabuas"
     },
     "c": {
       "rotulo": "Folga por face",
+      "rotulo_en": "Clearance per face",
       "unidade": "mm",
       "min": 0,
       "max": 0.8,
       "passo": 0.05,
-      "ajuda": "PETG 0,3; PLA 0,25. Sobe se a peça de teste ficar apertada."
+      "ajuda": "PETG 0,3; PLA 0,25. Sobe se a peça de teste ficar apertada.",
+      "ajuda_en": "PETG 0.3; PLA 0.25. Increase it if the test part is too tight."
     },
     "furos": {
-      "rotulo": "Furos para parafusos"
+      "rotulo": "Furos para parafusos",
+      "rotulo_en": "Screw holes"
     },
     "capas": {
       "rotulo": "Capas para esconder os parafusos",
+      "rotulo_en": "Caps to hide the screws",
       "estilo": "tabuas"
     },
     "w": {
       "rotulo": "Parede exterior",
+      "rotulo_en": "Outer wall",
       "unidade": "mm",
       "min": 2,
       "max": 8,
@@ -95,6 +109,7 @@
     },
     "p": {
       "rotulo": "Placa entre tábuas",
+      "rotulo_en": "Plate between boards",
       "unidade": "mm",
       "min": 2,
       "max": 6,
@@ -102,6 +117,7 @@
     },
     "G": {
       "rotulo": "Altura de agarre",
+      "rotulo_en": "Grip height",
       "unidade": "mm",
       "min": 10,
       "max": 60,
@@ -110,6 +126,7 @@
     },
     "A": {
       "rotulo": "Comprimento dos braços",
+      "rotulo_en": "Arm length",
       "unidade": "mm",
       "min": 40,
       "max": 120,
@@ -118,6 +135,7 @@
     },
     "ch": {
       "rotulo": "Chanfro das arestas",
+      "rotulo_en": "Edge chamfer",
       "unidade": "mm",
       "min": 0,
       "max": 2,
@@ -126,6 +144,7 @@
     },
     "clip_len": {
       "rotulo": "Comprimento do clip",
+      "rotulo_en": "Clip length",
       "unidade": "mm",
       "min": 20,
       "max": 100,
@@ -134,6 +153,7 @@
     },
     "base_cut": {
       "rotulo": "Chanfro de apoio (45°)",
+      "rotulo_en": "Support chamfer (45°)",
       "unidade": "mm",
       "min": 1,
       "max": 10,
@@ -142,6 +162,7 @@
     },
     "screw_d": {
       "rotulo": "Furo do parafuso",
+      "rotulo_en": "Screw hole",
       "unidade": "mm",
       "min": 2,
       "max": 6,
@@ -149,6 +170,7 @@
     },
     "head_d": {
       "rotulo": "Cabeça escareada",
+      "rotulo_en": "Countersunk head",
       "unidade": "mm",
       "min": 4,
       "max": 12,
@@ -156,6 +178,7 @@
     },
     "cap_d": {
       "rotulo": "Diâmetro do caixilho da capa",
+      "rotulo_en": "Cap recess diameter",
       "unidade": "mm",
       "min": 6,
       "max": 12,
@@ -164,6 +187,7 @@
     },
     "cap_h": {
       "rotulo": "Profundidade do caixilho",
+      "rotulo_en": "Cap recess depth",
       "unidade": "mm",
       "min": 0.4,
       "max": 2,
@@ -172,6 +196,7 @@
     },
     "cap_c": {
       "rotulo": "Folga radial da capa",
+      "rotulo_en": "Cap radial clearance",
       "unidade": "mm",
       "min": 0,
       "max": 0.3,
@@ -180,6 +205,7 @@
     },
     "cap_n": {
       "rotulo": "Capas por placa",
+      "rotulo_en": "Caps per plate",
       "min": 1,
       "max": 100,
       "passo": 1,
@@ -187,15 +213,18 @@
     },
     "cil_d": {
       "rotulo": "Diâmetro dos cilindros",
+      "rotulo_en": "Dowel diameter",
       "unidade": "mm",
       "min": 18,
       "max": 50,
       "passo": 0.5,
       "ajuda": "Mede o cilindro antes de imprimir: os de 28 mm costumam variar uns décimos.",
+      "ajuda_en": "Measure the dowel before printing: 28 mm ones often vary by a few tenths.",
       "estilo": "cilindros"
     },
     "cil_g": {
       "rotulo": "Profundidade do copo",
+      "rotulo_en": "Cup depth",
       "unidade": "mm",
       "min": 20,
       "max": 60,
@@ -204,15 +233,18 @@
     },
     "bar_x": {
       "rotulo": "Largura do barrote",
+      "rotulo_en": "Batten width",
       "unidade": "mm",
       "min": 20,
       "max": 100,
       "passo": 0.5,
       "ajuda": "Vista de frente. Mede o barrote: a medida real costuma ser menor que a da etiqueta.",
+      "ajuda_en": "Seen from the front. Measure the batten: the real size is often smaller than the label says.",
       "estilo": "barrotes"
     },
     "bar_y": {
       "rotulo": "Fundo do barrote",
+      "rotulo_en": "Batten depth",
       "unidade": "mm",
       "min": 25,
       "max": 120,
@@ -221,6 +253,7 @@
     },
     "bar_g": {
       "rotulo": "Profundidade do encaixe",
+      "rotulo_en": "Socket depth",
       "unidade": "mm",
       "min": 20,
       "max": 60,

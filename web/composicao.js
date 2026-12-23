@@ -1,9 +1,10 @@
 // Editor da composição (linhas de módulos) e vista de frente em SVG.
 // A vista desenha-se logo, em JS; o OpenSCAD corre depois para as listas e o 3D.
 import { resolverLinhas, verificarApoio, desenhoPrumos } from "./modelo.js";
+import { LOCAL, T } from "./idioma.js";
 
 const NS = "http://www.w3.org/2000/svg";
-const fmt = (n) => Number(n).toLocaleString("pt-PT", { maximumFractionDigits: 1 });
+const fmt = (n) => Number(n).toLocaleString(LOCAL, { useGrouping: "min2", maximumFractionDigits: 1 });
 const el = (tag, attrs = {}, ...filhos) => {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
@@ -23,13 +24,13 @@ const svg = (tag, attrs = {}) => {
 // Valor de uma medida: 0 = auto, "cubo", ou mm
 function controloMedida({ valor, permiteCubo, resolvido, rotulo, aoMudar }) {
   const modo = valor === "cubo" ? "cubo" : valor === 0 ? "auto" : "mm";
-  const sel = el("select", { "aria-label": `${rotulo}: modo` },
+  const sel = el("select", { "aria-label": `${rotulo}: ${T("modo", "mode")}` },
     el("option", { value: "auto" }, "auto"),
-    ...(permiteCubo ? [el("option", { value: "cubo" }, "cubo")] : []),
+    ...(permiteCubo ? [el("option", { value: "cubo" }, T("cubo", "cube"))] : []),
     el("option", { value: "mm" }, "mm"));
   sel.value = modo;
   const num = el("input", {
-    type: "number", inputmode: "decimal", min: 1, step: 1, "aria-label": `${rotulo} em mm`,
+    type: "number", inputmode: "decimal", min: 1, step: 1, "aria-label": `${rotulo} ${T("em", "in")} mm`,
   });
   const mostrar = () => {
     const m = sel.value;
@@ -84,47 +85,48 @@ export class EditorComposicao {
       const somaL = modsLinha.reduce((a, m) => a + m.l, 0);
       const modulosEl = el("div", { class: "modulos" }, ...linha[1].map((v, i) => el("div", { class: "modulo-ed" },
         controloMedida({
-          valor: v, permiteCubo: true, resolvido: modsLinha[i]?.l, rotulo: `Linha ${j + 1}, módulo ${i + 1}, largura`,
+          valor: v, permiteCubo: true, resolvido: modsLinha[i]?.l, rotulo: T(`Linha ${j + 1}, módulo ${i + 1}, largura`, `Row ${j + 1}, module ${i + 1}, width`),
           aoMudar: (nv) => { linha[1][i] = nv; this.mudou(); },
         }),
         el("button", {
-          type: "button", class: "mini", title: "Remover este módulo", "aria-label": `Remover o módulo ${i + 1} da linha ${j + 1}`,
+          type: "button", class: "mini", title: T("Remover este módulo", "Remove this module"), "aria-label": T(`Remover o módulo ${i + 1} da linha ${j + 1}`, `Remove module ${i + 1} from row ${j + 1}`),
           disabled: linha[1].length <= 1,
           onclick: () => { linha[1].splice(i, 1); this.mudou(); },
         }, "×"))),
         el("button", {
-          type: "button", class: "mini mais", "aria-label": `Acrescentar um módulo à linha ${j + 1}`,
+          type: "button", class: "mini mais", "aria-label": T(`Acrescentar um módulo à linha ${j + 1}`, `Add a module to row ${j + 1}`),
           onclick: () => { linha[1].push(0); this.mudou(); },
-        }, "+ módulo"));
+        }, T("+ módulo", "+ module")));
       const resto = this.comp.largura_total - somaL;
       lista.append(el("li", { class: "linha-ed" },
         el("div", { class: "linha-topo" },
-          el("strong", {}, j === linhas.length - 1 && j > 0 ? `Linha ${j + 1} (topo)` : j === 0 ? "Linha 1 (chão)" : `Linha ${j + 1}`),
-          el("label", { class: "altura" }, "Altura ",
+          el("strong", {}, j === linhas.length - 1 && j > 0 ? T(`Linha ${j + 1} (topo)`, `Row ${j + 1} (top)`) : j === 0 ? T("Linha 1 (chão)", "Row 1 (floor)") : T(`Linha ${j + 1}`, `Row ${j + 1}`)),
+          el("label", { class: "altura" }, T("Altura ", "Height "),
             controloMedida({
-              valor: linha[0], permiteCubo: false, resolvido: alturas[j], rotulo: `Linha ${j + 1}, altura`,
+              valor: linha[0], permiteCubo: false, resolvido: alturas[j], rotulo: T(`Linha ${j + 1}, altura`, `Row ${j + 1}, height`),
               aoMudar: (nv) => { linha[0] = nv; this.mudou(); },
             })),
           el("button", {
-            type: "button", class: "mini", title: "Remover esta linha", "aria-label": `Remover a linha ${j + 1}`,
+            type: "button", class: "mini", title: T("Remover esta linha", "Remove this row"), "aria-label": T(`Remover a linha ${j + 1}`, `Remove row ${j + 1}`),
             disabled: linhas.length <= 1,
             onclick: () => { linhas.splice(j, 1); this.mudou(); },
-          }, "Remover")),
+          }, T("Remover", "Remove"))),
         modulosEl,
         Math.abs(resto) > 0.5
           ? el("p", { class: resto < 0 ? "nota-linha erro-txt" : "nota-linha" },
-            resto < 0 ? `Passa ${fmt(-resto)} mm da largura total.` : `Fica ${fmt(resto)} mm mais curta que a largura total.`)
+            resto < 0 ? T(`Passa ${fmt(-resto)} mm da largura total.`, `${fmt(-resto)} mm over the total width.`)
+              : T(`Fica ${fmt(resto)} mm mais curta que a largura total.`, `${fmt(resto)} mm short of the total width.`))
           : ""));
     }
     const somaA = alturas.reduce((a, b) => a + b, 0);
     const notaAltura = Math.abs(somaA - this.comp.altura_total) > 0.5
       ? el("p", { class: somaA > this.comp.altura_total ? "nota-linha erro-txt" : "nota-linha" },
-        `As linhas somam ${fmt(somaA)} mm de altura.`)
+        T(`As linhas somam ${fmt(somaA)} mm de altura.`, `The rows add up to ${fmt(somaA)} mm in height.`))
       : "";
     this.elEditor.replaceChildren(
       el("button", {
         type: "button", class: "botao-leve", onclick: () => { linhas.push([0, linhas.at(-1)?.[1].map(() => 0) ?? [0]]); this.mudou(); },
-      }, "+ Linha em cima"),
+      }, T("+ Linha em cima", "+ Row on top")),
       lista, notaAltura);
     this.desenhar();
   }
@@ -140,7 +142,7 @@ export class EditorComposicao {
     const margem = Math.max(larg, alt) * 0.04;
     const s = svg("svg", {
       viewBox: `${-margem} ${-margem} ${larg + 2 * margem} ${alt + 2 * margem}`,
-      role: "img", "aria-label": `Vista de frente: ${mods.length} módulos, ${fmt(larg)} × ${fmt(alt)} mm`,
+      role: "img", "aria-label": `${T("Vista de frente", "Front view")}: ${mods.length} ${T("módulos", "modules")}, ${fmt(larg)} × ${fmt(alt)} mm`,
     });
     const g = svg("g", { transform: `translate(0 ${alt}) scale(1 -1)` });   // z para cima
     const igual = (m, q) => [m.x, m.z, m.l, m.a].every((x, i) => Math.abs(x - q[i]) < 0.6);

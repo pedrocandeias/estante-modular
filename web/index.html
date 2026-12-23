@@ -3,10 +3,31 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Estante modular: configurador de estantes em pinho</title>
+  <script>
+    // Língua: a do endereço (?lang=en), senão a última escolhida, senão a do browser.
+    // Corre antes de tudo para a página não aparecer primeiro em português; ver idioma.js.
+    (function () {
+      var raiz = document.documentElement, l = new URLSearchParams(location.search).get("lang");
+      var vale = function (x) { return x === "pt" || x === "en"; };
+      try {
+        if (vale(l)) localStorage.setItem("lang", l);
+        else l = localStorage.getItem("lang");
+      } catch (e) { /* sem armazenamento */ }
+      if (!vale(l)) l = /^pt/i.test(navigator.language) ? "pt" : "en";
+      if (l === "en") {
+        raiz.lang = "en";
+        raiz.classList.add("a-traduzir");
+        setTimeout(function () { raiz.classList.remove("a-traduzir"); }, 3000);
+      }
+    })();
+  </script>
+  <title data-en='Estante modular: pine shelf configurator'>Estante modular: configurador de estantes em pinho</title>
   <meta name="author" content="Pedro Candeias">
   <meta name="theme-color" content="#bfe8de">
-  <meta name="description" content="Compõe uma estante modular em pinho, em caixas ou com prateleiras sobre cilindros ou barrotes de madeira, vê-a em 3D, tira a lista de corte e descarrega os conectores para imprimir.">
+  <meta name="description" data-en-content="Design a modular pine shelf, as boxes or with shelves on wooden dowels or battens, see it in 3D, get the cut list and download the connectors to print." content="Compõe uma estante modular em pinho, em caixas ou com prateleiras sobre cilindros ou barrotes de madeira, vê-a em 3D, tira a lista de corte e descarrega os conectores para imprimir.">
+  <link rel="alternate" hreflang="pt" href="https://pedrocandeias.github.io/estante-modular/?lang=pt">
+  <link rel="alternate" hreflang="en" href="https://pedrocandeias.github.io/estante-modular/?lang=en">
+  <link rel="alternate" hreflang="x-default" href="https://pedrocandeias.github.io/estante-modular/">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -21,187 +42,194 @@
       }
     }
   </script>
+  <script type="module" src="idioma.js"></script>
   <script type="module" src="app.js"></script>
 </head>
 <body>
   <header class="capa">
     <div class="capa-barra">
       <h1 class="marca"><img src="logo-horizontal.svg" alt="Estante modular" width="222" height="40"></h1>
-      <p class="autor">Um projeto de <strong>Pedro Candeias</strong></p>
-      <a class="todos-projetos" href="https://pedrocandeias.github.io/"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3 2 8l5 5M2 8h12"/></svg>Todos os projetos</a>
+      <div class="capa-lado">
+        <p class="autor" data-en='A project by <strong>Pedro Candeias</strong>'>Um projeto de <strong>Pedro Candeias</strong></p>
+        <nav class="linguas" aria-label="Língua" data-en-aria-label="Language">
+          <a href="?lang=pt" lang="pt" hreflang="pt">Português</a>
+          <a href="?lang=en" lang="en" hreflang="en">English</a>
+        </nav>
+        <a class="todos-projetos" href="https://pedrocandeias.github.io/"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3 2 8l5 5M2 8h12"/></svg><span data-en="All projects">Todos os projetos</span></a>
+      </div>
     </div>
     <div class="capa-corpo">
       <div class="capa-texto">
-        <p class="chamada">Uma estante à medida da tua parede</p>
-        <p>Tábuas de pinho cortadas a direito e conectores impressos em 3D, sem encaixes de marcenaria. Dás a largura e a altura, divides a estante em módulos e escolhes a versão: caixas de tábua, ou prateleiras sobre cilindros ou barrotes de madeira.</p>
-        <p>Enquanto desenhas, a página calcula a lista de corte, os parafusos e as peças a imprimir. O peso passa de madeira para madeira; o plástico só segura as tábuas no sítio.</p>
+        <p class="chamada" data-en='A shelf made to fit your wall'>Uma estante à medida da tua parede</p>
+        <p data-en='Pine boards with straight cuts and 3D-printed connectors, no woodworking joints. You set the width and height, divide the shelf into modules and choose a version: boxes made of boards, or shelves on wooden dowels or battens.'>Tábuas de pinho cortadas a direito e conectores impressos em 3D, sem encaixes de marcenaria. Dás a largura e a altura, divides a estante em módulos e escolhes a versão: caixas de tábua, ou prateleiras sobre cilindros ou barrotes de madeira.</p>
+        <p data-en='While you design, the page works out the cut list, the screws and the parts to print. The weight goes from wood to wood; the plastic only holds the boards in place.'>Enquanto desenhas, a página calcula a lista de corte, os parafusos e as peças a imprimir. O peso passa de madeira para madeira; o plástico só segura as tábuas no sítio.</p>
         <p class="capa-acoes">
-          <a class="botao-capa" href="#configurador" id="comecar">Desenhar a estante</a>
-          <a href="https://github.com/pedrocandeias/estante-modular#readme">Ler as instruções de montagem</a>
+          <a class="botao-capa" href="#configurador" id="comecar" data-en='Design your shelf'>Desenhar a estante</a>
+          <a href="https://github.com/pedrocandeias/estante-modular#readme" data-en="Read the assembly instructions" data-en-href="https://github.com/pedrocandeias/estante-modular/blob/main/README.en.md">Ler as instruções de montagem</a>
         </p>
       </div>
-      <img class="capa-imagem" src="ilustracao.svg" alt="Duas estantes com livros: à esquerda em caixas de pinho, à direita com prateleiras sobre cilindros, com os conectores a salmão" width="620" height="412">
+      <img class="capa-imagem" src="ilustracao.svg" data-en-alt="Two shelves with books: pine boxes on the left, shelves on dowels on the right, with the connectors in salmon" alt="Duas estantes com livros: à esquerda em caixas de pinho, à direita com prateleiras sobre cilindros, com os conectores a salmão" width="620" height="412">
     </div>
   </header>
 
   <ol class="passos">
-    <li><strong>Desenha</strong> Escolhe a versão, as medidas e os módulos. Vês logo a estante de frente e em 3D.</li>
-    <li><strong>Corta</strong> Leva a lista de corte à loja ou à serra. São tudo cortes a direito.</li>
-    <li><strong>Imprime e monta</strong> Descarrega os conectores em STL, aparafusa e fixa a estante à parede.</li>
+    <li data-en='<strong>Design</strong> Choose the version, the size and the modules. You see the shelf from the front and in 3D straight away.'><strong>Desenha</strong> Escolhe a versão, as medidas e os módulos. Vês logo a estante de frente e em 3D.</li>
+    <li data-en='<strong>Cut</strong> Take the cut list to the shop or to your saw. Every cut is straight.'><strong>Corta</strong> Leva a lista de corte à loja ou à serra. São tudo cortes a direito.</li>
+    <li data-en='<strong>Print and assemble</strong> Download the connectors as STL, screw everything together and fix the shelf to the wall.'><strong>Imprime e monta</strong> Descarrega os conectores em STL, aparafusa e fixa a estante à parede.</li>
   </ol>
 
   <div class="topo" id="configurador" tabindex="-1">
-    <h2>A tua estante</h2>
+    <h2 data-en='Your shelf'>A tua estante</h2>
     <div class="medidas-bloco">
       <p class="medidas" id="medidas" aria-live="polite">&nbsp;</p>
-      <p class="medidas-eixos">largura × profundidade × altura</p>
+      <p class="medidas-eixos" data-en='width × depth × height'>largura × profundidade × altura</p>
     </div>
   </div>
 
   <main class="grelha">
-    <form id="opcoes" class="opcoes" autocomplete="off" aria-label="Composição e opções" onsubmit="return false">
+    <form id="opcoes" class="opcoes" autocomplete="off" aria-label="Composição e opções" data-en-aria-label="Layout and options" onsubmit="return false">
       <fieldset id="estilo" class="versoes">
-        <legend>Versão</legend>
+        <legend data-en='Version'>Versão</legend>
         <label class="versao">
           <input type="radio" name="estilo" value="tabuas" checked>
           <svg viewBox="0 0 64 44" aria-hidden="true"><path class="v-madeira" d="M4 4h56v5H4zM4 35h56v5H4zM4 9h5v26H4zM55 9h5v26h-5zM29.5 9h5v26h-5z"/><path class="v-petg" d="M2 2h9v3H5v7H2zM62 2h-9v3h6v7h3zM2 42h9v-3H5v-7H2zM62 42h-9v-3h6v-7h3z"/></svg>
-          <span><strong>Caixas</strong><small>Laterais em tábua</small></span>
+          <span><strong data-en='Boxes'>Caixas</strong><small data-en='Board sides'>Laterais em tábua</small></span>
         </label>
         <label class="versao">
           <input type="radio" name="estilo" value="cilindros">
           <svg viewBox="0 0 64 44" aria-hidden="true"><path class="v-madeira" d="M2 4h60v5H2zM2 35h60v5H2zM8 9h4v26H8zM52 9h4v26h-4zM30 9h4v26h-4z"/><path class="v-petg" d="M5 9h10v2h-2v5H7v-5H5zM27 9h10v2h-2v5h-6v-5h-2zM49 9h10v2h-2v5h-6v-5h-2zM5 35h10v-2h-2v-5H7v5H5zM27 35h10v-2h-2v-5h-6v5h-2zM49 35h10v-2h-2v-5h-6v5h-2z"/></svg>
-          <span><strong>Cilindros</strong><small>Prateleiras em apoios redondos</small></span>
+          <span><strong data-en='Dowels'>Cilindros</strong><small data-en='Shelves on round posts'>Prateleiras em apoios redondos</small></span>
         </label>
         <label class="versao">
           <input type="radio" name="estilo" value="barrotes">
           <svg viewBox="0 0 64 44" aria-hidden="true"><path class="v-madeira" d="M2 4h60v5H2zM2 35h60v5H2zM7 9h8v26H7zM49 9h8v26h-8zM28 9h8v26h-8z"/><path class="v-petg" d="M2 9h18v2h-3v6H5v-6H2zM23 9h18v2h-3v6H26v-6h-3zM44 9h18v2h-3v6H47v-6h-3zM2 35h18v-2h-3v-6H5v6H2zM23 35h18v-2h-3v-6H26v6h-3zM44 35h18v-2h-3v-6H47v6h-3z"/></svg>
-          <span><strong>Barrotes</strong><small>Prateleiras em apoios retangulares</small></span>
+          <span><strong data-en='Battens'>Barrotes</strong><small data-en='Shelves on rectangular posts'>Prateleiras em apoios retangulares</small></span>
         </label>
       </fieldset>
 
-      <h2>Composição</h2>
-      <p class="sub">Linhas de módulos, de cima para baixo como se veem. Em cada medida, <em>auto</em> reparte o que sobra da largura ou da altura total, <em>cubo</em> faz a largura igual à altura da linha.</p>
+      <h2 data-en='Layout'>Composição</h2>
+      <p class="sub" data-en='Rows of modules, from top to bottom as you see them. For each measurement, <em>auto</em> shares out what is left of the total width or height, and <em>cube</em> makes the width equal to the row height.'>Linhas de módulos, de cima para baixo como se veem. Em cada medida, <em>auto</em> reparte o que sobra da largura ou da altura total, <em>cubo</em> faz a largura igual à altura da linha.</p>
       <div class="campos">
         <div class="campo">
-          <label for="largura_total">Largura total</label>
+          <label for="largura_total" data-en='Total width'>Largura total</label>
           <div class="entrada"><input type="number" id="largura_total" data-nome="largura_total" data-tipo="number" inputmode="decimal" min="140" max="6000" step="1" required><span class="unidade">mm</span></div>
         </div>
         <div class="campo">
-          <label for="altura_total">Altura total</label>
+          <label for="altura_total" data-en='Total height'>Altura total</label>
           <div class="entrada"><input type="number" id="altura_total" data-nome="altura_total" data-tipo="number" inputmode="decimal" min="150" max="3000" step="1" required><span class="unidade">mm</span></div>
         </div>
       </div>
       <div class="predefinidas">
-        <span>Começar de:</span>
-        <button type="button" class="botao-leve" id="pre-grelha">Grelha 3 × 3</button>
-        <button type="button" class="botao-leve" id="pre-exemplo">2,20 × 2,00 m</button>
+        <span data-en='Start from:'>Começar de:</span>
+        <button type="button" class="botao-leve" id="pre-grelha" data-en='3 × 3 grid'>Grelha 3 × 3</button>
+        <button type="button" class="botao-leve" id="pre-exemplo" data-en='2.20 × 2.00 m'>2,20 × 2,00 m</button>
       </div>
       <div id="editor" class="editor"></div>
 
-      <h2 class="h2-sep">Madeira e conectores</h2>
+      <h2 class="h2-sep" data-en='Wood and connectors'>Madeira e conectores</h2>
       <div id="campos-principais" class="campos"></div>
       <details id="mais">
-        <summary>Mais opções do conector</summary>
+        <summary data-en='More connector options'>Mais opções do conector</summary>
         <div id="campos-mais" class="campos"></div>
       </details>
       <div class="acoes">
-        <button type="button" id="repor" class="botao-leve">Repor valores do modelo</button>
+        <button type="button" id="repor" class="botao-leve" data-en='Reset to the model&#39;s values'>Repor valores do modelo</button>
       </div>
     </form>
 
-    <section class="vista" aria-label="Pré-visualização">
+    <section class="vista" aria-label="Pré-visualização" data-en-aria-label="Preview">
       <div class="vistas">
         <figure class="painel">
           <div id="frente" class="frente"></div>
           <figcaption class="legenda">
-            <span data-so="tabuas"><i class="cor pe-alinhado"></i>pé sobre um conector</span>
-            <span data-so="tabuas"><i class="cor pe-calco"></i>pé sobre calço</span>
-            <span data-so="tabuas"><i class="cor pe-conflito"></i>pé em cima de um conector: alinha ou afasta a aresta</span>
-            <span data-so="cilindros barrotes"><i class="cor pe-alinhado"></i>apoio sobre outro apoio</span>
-            <span data-so="cilindros barrotes"><i class="cor pe-calco"></i>apoio a meio de uma prateleira: verga</span>
-            <span data-so="cilindros barrotes"><i class="cor pe-conflito"></i>apoio ao lado de uma junta: alinha ou afasta a aresta</span>
+            <span data-so="tabuas" data-en='<i class="cor pe-alinhado"></i>foot on a connector'><i class="cor pe-alinhado"></i>pé sobre um conector</span>
+            <span data-so="tabuas" data-en='<i class="cor pe-calco"></i>foot on a shim'><i class="cor pe-calco"></i>pé sobre calço</span>
+            <span data-so="tabuas" data-en='<i class="cor pe-conflito"></i>foot clashing with a connector: line up the edge or move it away'><i class="cor pe-conflito"></i>pé em cima de um conector: alinha ou afasta a aresta</span>
+            <span data-so="cilindros barrotes" data-en='<i class="cor pe-alinhado"></i>post on top of another post'><i class="cor pe-alinhado"></i>apoio sobre outro apoio</span>
+            <span data-so="cilindros barrotes" data-en='<i class="cor pe-calco"></i>post in the middle of a shelf: it sags'><i class="cor pe-calco"></i>apoio a meio de uma prateleira: verga</span>
+            <span data-so="cilindros barrotes" data-en='<i class="cor pe-conflito"></i>post next to a joint: line up the edge or move it away'><i class="cor pe-conflito"></i>apoio ao lado de uma junta: alinha ou afasta a aresta</span>
           </figcaption>
         </figure>
         <figure class="painel">
           <div id="tela" class="tela"></div>
           <figcaption class="legenda legenda-3d">
-            <label class="interruptor-mini"><input type="checkbox" id="ver-conectores" checked> Mostrar conectores</label>
-            <span>Arrasta para rodar.</span>
-            <button type="button" id="enquadrar" class="botao-leve">Enquadrar</button>
+            <label class="interruptor-mini"><input type="checkbox" id="ver-conectores" checked> <span data-en="Show connectors">Mostrar conectores</span></label>
+            <span data-en='Drag to rotate.'>Arrasta para rodar.</span>
+            <button type="button" id="enquadrar" class="botao-leve" data-en='Fit to view'>Enquadrar</button>
           </figcaption>
         </figure>
       </div>
-      <p id="estado" class="estado" role="status">A carregar o OpenSCAD…</p>
+      <p id="estado" class="estado" role="status" data-en='Loading OpenSCAD…'>A carregar o OpenSCAD…</p>
       <div id="erro" class="erro" role="alert" hidden></div>
       <div id="avisos" class="aviso" role="status" hidden></div>
 
       <div class="bloco peso" id="peso">
-        <h2>Quanto peso aguenta</h2>
+        <h2 data-en='How much weight it holds'>Quanto peso aguenta</h2>
         <p class="peso-max" id="peso-max" aria-live="polite">&nbsp;</p>
         <div id="peso-corpo">
           <div class="peso-carga">
-            <label for="carga">Experimentar com <output id="carga-valor" for="carga">25</output> kg em cada metro de prateleira</label>
+            <label for="carga" data-en='Try <output id="carga-valor" for="carga">25</output> kg on every metre of shelf'>Experimentar com <output id="carga-valor" for="carga">25</output> kg em cada metro de prateleira</label>
             <input type="range" id="carga" min="0" max="100" step="1" value="25">
             <div class="predefinidas" id="cargas">
-              <button type="button" class="botao-leve" data-carga="10">Decoração: 10 kg</button>
-              <button type="button" class="botao-leve" data-carga="25">Livros: 25 kg</button>
-              <button type="button" class="botao-leve" data-carga="40">Livros pesados: 40 kg</button>
+              <button type="button" class="botao-leve" data-carga="10" data-en='Ornaments: 10 kg'>Decoração: 10 kg</button>
+              <button type="button" class="botao-leve" data-carga="25" data-en='Books: 25 kg'>Livros: 25 kg</button>
+              <button type="button" class="botao-leve" data-carga="40" data-en='Heavy books: 40 kg'>Livros pesados: 40 kg</button>
             </div>
           </div>
           <div class="peso-veredito" id="peso-veredito" role="status"></div>
           <div id="peso-desenho" class="peso-desenho"></div>
           <p class="legenda">
-            <span><i class="cor uso-bem"></i>aguenta</span>
-            <span><i class="cor uso-perto"></i>acima de 80 % do limite</span>
-            <span><i class="cor uso-passa"></i>passa o limite</span>
+            <span data-en='<i class="cor uso-bem"></i>holds'><i class="cor uso-bem"></i>aguenta</span>
+            <span data-en='<i class="cor uso-perto"></i>above 80% of the limit'><i class="cor uso-perto"></i>acima de 80 % do limite</span>
+            <span data-en='<i class="cor uso-passa"></i>over the limit'><i class="cor uso-passa"></i>passa o limite</span>
             <span id="peso-escala"></span>
           </p>
           <details>
-            <summary>Prateleira a prateleira</summary>
-            <p class="sub">Com a estante toda cheia, o limite é o da peça mais fraca. Uma prateleira cheia sozinha pode aguentar mais, porque só ela pesa nas de baixo.</p>
+            <summary data-en='Shelf by shelf'>Prateleira a prateleira</summary>
+            <p class="sub" data-en='With every shelf full, the weakest part sets the limit. A shelf that is full on its own can hold more, because nothing else weighs on the ones below.'>Com a estante toda cheia, o limite é o da peça mais fraca. Uma prateleira cheia sozinha pode aguentar mais, porque só ela pesa nas de baixo.</p>
             <table class="tabela" id="peso-tabela">
-              <thead><tr><th>Prateleira</th><th class="num">Qtd</th><th class="num">Com todas cheias</th><th class="num">Só esta cheia</th></tr></thead>
+              <thead><tr><th data-en='Shelf'>Prateleira</th><th class="num" data-en="Qty">Qtd</th><th class="num" data-en='All shelves full'>Com todas cheias</th><th class="num" data-en='Only this one full'>Só esta cheia</th></tr></thead>
               <tbody></tbody>
             </table>
           </details>
           <details>
-            <summary>Como se faz a conta</summary>
-            <p>Cada tábua conta como uma viga pousada nas pontas, em pinho comum (classe C18), carregada durante anos. O limite é o que chegar primeiro: vergar mais de 1/300 do vão, já com o que a madeira cede com o tempo, ou ficar sem margem de segurança para partir, esmagar um topo ou encurvar um apoio. O peso é seguido prateleira a prateleira até ao chão.</p>
-            <p>É uma estimativa, não um ensaio nem um projeto de estruturas. Conta com peso espalhado por igual, madeira sem nós grandes nem fendas e a estante fixa à parede. Não verifica os conectores, a fixação à parede nem o chão, e não serve para subir às prateleiras.</p>
+            <summary data-en="How it is worked out">Como se faz a conta</summary>
+            <p data-en='Each board is treated as a beam resting on its ends, in ordinary pine (class C18), loaded for years. The limit is whichever comes first: sagging more than 1/300 of the span, including what the wood gives over time, or running out of safety margin against breaking, crushing at an end or a post buckling. The weight is followed shelf by shelf down to the floor.'>Cada tábua conta como uma viga pousada nas pontas, em pinho comum (classe C18), carregada durante anos. O limite é o que chegar primeiro: vergar mais de 1/300 do vão, já com o que a madeira cede com o tempo, ou ficar sem margem de segurança para partir, esmagar um topo ou encurvar um apoio. O peso é seguido prateleira a prateleira até ao chão.</p>
+            <p data-en='This is an estimate, not a load test or a structural design. It assumes evenly spread weight, wood without large knots or cracks, and a shelf fixed to the wall. It does not check the connectors, the wall fixing or the floor, and it does not cover climbing on the shelves.'>É uma estimativa, não um ensaio nem um projeto de estruturas. Conta com peso espalhado por igual, madeira sem nós grandes nem fendas e a estante fixa à parede. Não verifica os conectores, a fixação à parede nem o chão, e não serve para subir às prateleiras.</p>
           </details>
         </div>
       </div>
     </section>
 
-    <section class="listas" aria-label="Listas">
+    <section class="listas" aria-label="Listas" data-en-aria-label="Lists">
       <div class="bloco">
-        <h2>Lista de corte</h2>
+        <h2 data-en='Cut list'>Lista de corte</h2>
         <p class="sub" id="corte-titulo"></p>
         <table class="tabela" id="corte">
-          <thead><tr><th>Peça</th><th class="num">Comprimento × largura (mm)</th><th class="num">Qtd</th></tr></thead>
+          <thead><tr><th data-en="Part">Peça</th><th class="num" data-en='Length × width (mm)'>Comprimento × largura (mm)</th><th class="num" data-en="Qty">Qtd</th></tr></thead>
           <tbody></tbody>
         </table>
         <p class="sub" id="corte-notas"></p>
-        <button type="button" id="csv" class="botao-leve" disabled>Descarregar lista de corte (CSV)</button>
+        <button type="button" id="csv" class="botao-leve" disabled data-en='Download cut list (CSV)'>Descarregar lista de corte (CSV)</button>
       </div>
 
       <div class="bloco">
-        <h2>Impressão</h2>
-        <p class="sub">Conectores em PETG, já orientados para imprimir sem suportes.</p>
+        <h2 data-en='3D printing'>Impressão</h2>
+        <p class="sub" data-en='Connectors in PETG, already oriented to print without supports.'>Conectores em PETG, já orientados para imprimir sem suportes.</p>
         <table class="tabela" id="impressao">
-          <thead><tr><th>Peça</th><th class="num">Qtd</th><th class="num"><span class="sr">Descarregar</span></th></tr></thead>
+          <thead><tr><th data-en="Part">Peça</th><th class="num" data-en="Qty">Qtd</th><th class="num"><span class="sr" data-en='Download'>Descarregar</span></th></tr></thead>
           <tbody></tbody>
           <tfoot><tr><th>Total</th><th class="num" id="total-pecas"></th><th></th></tr></tfoot>
         </table>
-        <button type="button" id="zip" class="botao" disabled>Descarregar todos os STL (ZIP)</button>
+        <button type="button" id="zip" class="botao" disabled data-en='Download all STL files (ZIP)'>Descarregar todos os STL (ZIP)</button>
         <p class="sub" id="zip-estado" role="status"></p>
       </div>
 
       <div class="bloco">
-        <h2>Parafusos<span data-so="tabuas"> e capas</span></h2>
+        <h2 data-en='Screws<span data-so="tabuas"> and caps</span>'>Parafusos<span data-so="tabuas"> e capas</span></h2>
         <ul id="parafusos" class="parafusos"></ul>
         <details>
-          <summary>Relatório completo do modelo</summary>
+          <summary data-en='Full report from the model'>Relatório completo do modelo</summary>
           <pre id="relatorio" class="relatorio"></pre>
         </details>
       </div>
@@ -211,9 +239,9 @@
   <footer class="rodape">
     <img src="logo.svg" alt="" width="44" height="44">
     <div>
-    <p class="rodape-autor">Estante modular, concebida por <strong>Pedro Candeias</strong>. <a href="https://github.com/pedrocandeias/estante-modular">Código e modelo no GitHub</a></p>
-    <p>Podes usar, adaptar e partilhar, também para fins comerciais, desde que indiques o autor: licença <a rel="license" href="https://creativecommons.org/licenses/by/4.0/deed.pt">CC BY 4.0</a>.</p>
-    <p>Tudo é calculado pelo próprio <a href="estante.scad" id="link-scad">estante.scad</a>, a correr no teu browser com o OpenSCAD em WebAssembly. Nada é enviado para um servidor.
+    <p class="rodape-autor" data-en='Estante modular (Portuguese for “modular shelf”), designed by <strong>Pedro Candeias</strong>. <a href="https://github.com/pedrocandeias/estante-modular/blob/main/README.en.md">Code and model on GitHub</a>'>Estante modular, concebida por <strong>Pedro Candeias</strong>. <a href="https://github.com/pedrocandeias/estante-modular">Código e modelo no GitHub</a></p>
+    <p data-en='You may use, adapt and share it, commercially too, as long as you credit the author: <a rel="license" href="https://creativecommons.org/licenses/by/4.0/deed.en">CC BY 4.0</a> licence.'>Podes usar, adaptar e partilhar, também para fins comerciais, desde que indiques o autor: licença <a rel="license" href="https://creativecommons.org/licenses/by/4.0/deed.pt">CC BY 4.0</a>.</p>
+    <p><span data-en='Everything is worked out by <a href="estante.scad" id="link-scad">estante.scad</a> itself, running in your browser with OpenSCAD in WebAssembly. Nothing is sent to a server.'>Tudo é calculado pelo próprio <a href="estante.scad" id="link-scad">estante.scad</a>, a correr no teu browser com o OpenSCAD em WebAssembly. Nada é enviado para um servidor.</span>
     <span id="versao"></span></p>
     </div>
   </footer>

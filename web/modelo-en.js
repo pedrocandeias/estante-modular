@@ -1,0 +1,78 @@
+// Traduz para inglês o que o estante.scad escreve (relatório, avisos e asserts).
+// O modelo continua só em português e modelo.js lê-o assim; isto é só para mostrar.
+// Uma frase sem regra fica em português; o teste/idioma.mjs falha se houver alguma.
+
+const APOIO = { cilindro: "dowel", barrote: "batten" };
+const NOMES = { "base/tampo": "base/top", lateral: "side", costas: "back", prateleira: "shelf" };
+const nome = (x) => NOMES[x] || x.replace(/^(cilindro|barrote)\b/, (a) => APOIO[a]);
+const ponto = (x) => x.replace(",", ".");
+const plural = { cilindros: "dowels", barrotes: "battens" };
+const FUROS = {
+  "máx.": "max.",
+  "4 por placa, 1 por encaixe": "4 per plate, 1 per socket",
+  "4 por flange e por pé, 1 por copo": "4 per flange and per foot, 1 per cup",
+  "4 por placa": "4 per plate",
+  "4 por flange e por pé": "4 per flange and per foot",
+  "1 por encaixe": "1 per socket",
+  "1 por copo": "1 per cup",
+};
+
+const REGRAS = [
+  // --- relatório
+  [/^LISTA DE CORTE \(([\d.]+) mm, comprimento no sentido do veio\)(:?)$/, (_, t, f) => `CUT LIST (${t} mm, length along the grain)${f}`],
+  [/^LISTA DE CORTE \(tábuas de ([\d.]+) mm e (cilindros|barrotes) de (.+) mm, comprimento no sentido do veio\)(:?)$/,
+    (_, t, a, s, f) => `CUT LIST (${t} mm boards and ${s} mm ${plural[a]}, length along the grain)${f}`],
+  [/^(\d+) x (.+?) {2}([\d.]+ x [\d.]+)$/, (_, q, n, m) => `${q} x ${nome(n)}  ${m}`],
+  [/^área: ([\d.]+) m2 \(sem desperdício\)$/, "area: $1 m2 (without waste)"],
+  [/^área: ([\d.]+) m2 de tábua e ([\d.]+) m de (cilindro|barrote) \(sem desperdício\)$/, (_, a, m, x) => `area: ${a} m2 of board and ${m} m of ${APOIO[x]} (without waste)`],
+  [/^sem costas: fixar a estante à parede \(não tem travamento diagonal\)$/, "no back panels: fix the shelf to the wall (it has no diagonal bracing)"],
+  [/^com (cilindros|barrotes): fixar a estante à parede \(não tem travamento diagonal\)$/, (_, a) => `with ${plural[a]}: fix the shelf to the wall (it has no diagonal bracing)`],
+  [/^módulos: (\d+)$/, "modules: $1"],
+  [/^IMPRESSÃO: (.*)$/, "TO PRINT: $1"],
+  [/^PARAFUSOS ([\d.,]+) x ([\d.,]+) \((.+)\): (\d+)$/i, (_, d, l, f, q) => `Screws ${ponto(d)} x ${ponto(l)} (${FUROS[f] || f}): ${q}`],
+  [/^CAPAS \(máx\.\): (\d+)$/i, "Caps (max.): $1"],
+  [/^Estante: (.+)$/, "Shelf: $1"],
+  // --- avisos
+  [/^AVISO: (.+)$/, (_, r) => `WARNING: ${traduzir(r)}`],
+  [/^módulo (.+): prateleira de ([\d.]+) mm verga com livros \(máx\. ~([\d.]+) mm em ([\d.]+) mm\)$/i,
+    "module $1: a $2 mm shelf sags under books (max. ~$3 mm at $4 mm thick)"],
+  [/^módulo (.+): o (cilindro|barrote) em x=([\d.-]+) assenta a meio de uma prateleira, que verga com o peso de cima; alinha-o com um da linha de baixo$/i,
+    (_, m, a, x) => `module ${m}: the ${APOIO[a]} at x=${x} stands mid-span on a shelf, which sags under the weight above; line it up with one in the row below`],
+  // --- asserts
+  [/^estilo desconhecido: usa tabuas, cilindros ou barrotes$/, "unknown estilo: use tabuas, cilindros or barrotes"],
+  [/^paredes demasiado finas$/, "walls too thin"],
+  [/^braços curtos demais$/, "arms too short"],
+  [/^caixilho da capa demasiado fundo para a parede$/, "cap recess too deep for the wall"],
+  [/^tábuas com menos de 12 mm: os parafusos não têm onde pegar$/, "boards under 12 mm: the screws have nothing to bite into"],
+  [/^módulos sobrepostos: (.*)$/, "overlapping modules: $1"],
+  [/^módulo (.+): largura mínima ([\d.]+) mm$/i, "module $1: minimum width $2 mm"],
+  [/^módulo (.+): altura mínima ([\d.]+) mm$/i, "module $1: minimum height $2 mm"],
+  [/^profundidade mínima ([\d.]+) mm$/, "minimum depth $1 mm"],
+  [/^um pé de um módulo de cima cai em cima de um conector de baixo ou fora do tampo; alinha as arestas ou afasta-as pelo menos ([\d.]+) mm\. (.*)$/,
+    (_, d, r) => `a foot of an upper module lands on top of a connector below or off the top board; line up the edges or move them at least ${d} mm apart. ${traduzir(r)}`],
+  [/^um (cilindro|barrote) de cima cai ao lado de uma junta entre prateleiras ou fora da prateleira de baixo; alinha as arestas ou afasta-as pelo menos ([\d.]+) mm\. (.*)$/,
+    (_, a, d, r) => `an upper ${APOIO[a]} lands next to a joint between shelves or off the shelf below; line up the edges or move them at least ${d} mm apart. ${traduzir(r)}`],
+  [/^Módulos: (.*)$/, "Modules: $1"],
+  [/^\[módulo, pé x0\.\.x1\]: (.*)$/, "[module, foot x0..x1]: $1"],
+  [/^\[módulo, x\]: (.*)$/, "[module, x]: $1"],
+  [/^com cilindros ou barrotes a composição faz-se por linhas \(modulos não é suportado\)$/, "with dowels or battens the layout is made of rows (modulos is not supported)"],
+  [/^cilindros demasiado finos: mínimo 18 mm$/, "dowels too thin: minimum 18 mm"],
+  [/^barrotes demasiado finos: mínimo 20 mm de largura e 25 mm de fundo$/, "battens too thin: minimum 20 mm wide and 25 mm deep"],
+  [/^encaixe demasiado raso: mínimo 20 mm$/, "socket too shallow: minimum 20 mm"],
+  [/^a peça (.+) não existe na versão com (cilindros|barrotes)$/, (_, p, a) => `there is no part ${p} in the version with ${plural[a]}`],
+  [/^condição falhada: (.*)$/, "failed condition: $1"],
+  // --- só com part="clip", "flange"...
+  [/^sem costas: não há clip$/, "no back panels: there is no clip"],
+  [/^só nas versões com cilindros ou barrotes$/, "only in the versions with dowels or battens"],
+  // --- worker.js
+  [/^Não foi possível carregar o OpenSCAD \((.*)\)$/, "Could not load OpenSCAD ($1)"],
+  [/^o OpenSCAD terminou com uma exceção \((.*)\)$/, "OpenSCAD ended with an exception ($1)"],
+];
+
+export const temRegra = (texto) => REGRAS.some(([r]) => r.test(String(texto).trim())) || nome(texto.trim()) !== texto.trim();
+
+export function traduzir(texto) {
+  const [, margem, t] = String(texto).match(/^(\s*)([\s\S]*)$/);
+  for (const [r, en] of REGRAS) if (r.test(t)) return margem + t.replace(r, en);
+  return margem + nome(t);
+}

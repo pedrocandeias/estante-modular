@@ -3,6 +3,6 @@
   "private": true,
   "type": "module",
   "description": "Testa o estante.scad com o mesmo OpenSCAD em WebAssembly que o configurador usa",
-  "scripts": { "test": "node teste.mjs" },
+  "scripts": { "test": "node teste.mjs && node idioma.mjs" },
   "devDependencies": { "openscad-wasm": "0.0.4" }
 }

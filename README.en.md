@@ -1,0 +1,375 @@
+![Estante modular](web/logo-horizontal.svg)
+
+[Português](README.md) | **English**
+
+# Modular pine shelf with printed connectors
+
+A project by **Pedro Candeias**. Online configurator: https://pedrocandeias.github.io/estante-modular/?lang=en
+
+A shelf made of pine modules (cubes or wider boxes, in any thickness from 12 mm up) with
+3D-printed corners. The layout is free: each row can have its own height and modules of
+different widths.
+
+The default shelf measures 2800 × 300 × 2200 mm, in 18 mm pine and **without back panels**:
+five rows (480, 400, 520, 400 and 400 mm high) with 22 modules 400 and 800 mm wide. No shelf
+is longer than 792 mm, below the ~810 mm at which 18 mm pine starts to sag under books, and
+module edges always sit above other edges, so the weight goes straight down to the floor: see
+[Weight](#weight).
+
+![render](render/estante.png)
+![detail](render/estante_detalhe.png)
+
+There are three versions, chosen in the configurator or with `estilo` in `estante.scad`:
+
+| `estilo` | What it is |
+|---|---|
+| `"tabuas"` (default) | boxes: sides made of boards, with or without back panels. The sections below describe this version |
+| `"cilindros"` | shelves on wooden dowels, front and back: see [Dowel version](#dowel-version) |
+| `"barrotes"` | the same, with rectangular battens: see [Batten version](#batten-version) |
+
+The model, its parameters and the part files have Portuguese names. The table under
+[Print list](#print-list-default-shelf) says what each part is.
+
+## Principle: wood on wood
+
+The connectors **do not carry weight in bending**. The shelf is a classic box:
+
+- the base rests on the feet of the connectors (3 mm);
+- the sides and the back rest **on top of** the base;
+- the top rests **on top of** the sides and the back;
+- the box above rests **on top of** the top of the box below.
+
+Between two boards there is only a 3 mm plate of plastic, in compression. With 15 kg of
+books per box, one corner of the base carries less than 0.3 MPa, about 1% of the compressive
+strength of PETG, so creep is not a concern. The plastic only positions and locks the boards.
+
+## Files
+
+| File | What it is |
+|---|---|
+| `estante.scad` | parametric model (OpenSCAD): connectors, assembly and cut list |
+| `stl/*.stl` | parts for the boxes, ready to print and already oriented (no supports) |
+| `stl/cilindros/*.stl`, `stl/barrotes/*.stl` | parts for the dowel and batten versions |
+| `build.sh` | regenerates the STL files and the cut list; `./build.sh render` also makes the renders |
+| `render/render.py` | Blender/Cycles scene |
+| `web/` | online configurator (GitHub Pages) |
+| `teste/` | tests |
+
+Change the measurements at the top of `estante.scad`:
+
+| Parameter | What it is |
+|---|---|
+| `estilo` | `"tabuas"` (boxes), `"cilindros"` (dowels) or `"barrotes"` (battens) |
+| `cil_d`, `cil_g` | with dowels: dowel diameter and cup depth |
+| `bar_x`, `bar_y`, `bar_g` | with battens: width (seen from the front), depth, and socket depth |
+| `t` | board thickness (12 mm or more); connectors, cut list and screw length follow |
+| `D` | outer depth, the same in every module |
+| `costas` | `true`/`false`: modules with or without back panels (without, by default) |
+| `linhas`, `largura_total`, `altura_total` | layout by rows, total width and total height (see below) |
+| `modulos` | free layout: a list of `[x, z, width, height]` |
+| `W`, `H`, `N`, `R` | grid of N × R equal modules, with `-D 'linhas=[]'` |
+
+The tables below are for the default shelf (2.80 × 2.20 m, no back panels). For another
+layout, `build.sh` (or `openscad estante.scad`) prints the cut list grouped by size, the
+quantities to print, the screws and the caps, in Portuguese. The configurator shows the same
+lists in English.
+
+### Layout by rows
+
+Give the total width and height and then, from bottom to top, the height of each row and the
+widths of its modules. `0` shares out what is left; `"cubo"` (cube) makes the width equal to
+the row height. For example, 2.20 × 2.00 m with a taller bottom row and, at the top, a wide
+box, a cube and another wide box:
+
+```
+openscad -o estante.png -D 'part="montagem"' \
+  -D 'linhas=[[450,[0,0,0,0,0]], [0,[0,0,0,0,0]], [0,[0,0,0,0,0]], [440,[0,"cubo",0]]]' \
+  -D largura_total=2200 -D altura_total=2000 estante.scad
+```
+
+The model decides where single and double corners go (double: two modules side by side with
+their base, or top, at the same level) and checks every upper module:
+
+- a foot lined up with the connector below rests on that connector's plate;
+- a foot that is not lined up rests on a **shim** (`calco.stl`, 3 mm) screwed to the top below;
+- a foot that lands on a connector below is an error: the edges of a row must match those of
+  the row below or be at least 47 mm away from them. In the example above, with the top row
+  shared out automatically (516.7 mm), the cube would be 38 mm from the joints below; at
+  440 mm it lines up with them.
+
+It also warns when a shelf spans more than about 45 × t (810 mm for 18 mm boards), because it
+sags under books. Modules 700 mm wide or more take two `clip` parts per edge.
+
+### Without back panels
+
+With `costas = false` there are no `clip` parts, the rear corners become sleeves closed at
+the back (they print upright, like the front ones) and the rear `duplo` screws the sides from
+inside the box, like `duplo_frente`. **Without back panels the shelf has no diagonal bracing:
+it must be fixed to the wall**, preferably at every level.
+
+## Weight
+
+The configurator simulates weight: choose how many kilos go on each metre of shelf, see the
+shelf sag and read the maximum. With the default measurements and every shelf equally full:
+
+| Shelf (18 mm pine) | Maximum per metre | Whole shelf |
+|---|---|---|
+| boxes | 43 kg | 722 kg |
+| 28 mm dowels or 30 × 50 mm battens | 39 kg | 666 kg |
+
+A row of books weighs around 25 kg per metre. **Lined-up edges matter most**: with staggered
+modules, whole columns press on the middle of a board. A shelf of the same size, with upper
+joints in the middle of 800 mm boards, holds only 4 kg per metre.
+
+The calculation (`web/peso.js`) treats each board as a beam resting on its ends, with no help
+from the connectors, and follows the weight down to the floor. It uses C18 pine (EN 338) and
+Eurocode 5 factors for long-term load (`kmod` 0.7, `kdef` 0.6, loads × 1.5). The limit is the
+first of four: final deflection of span/300, bending, crushing of the wood under an end, and
+buckling of the posts. It is an estimate, not a load test: it does not check the connectors,
+the wall fixing or the floor.
+
+## Online configurator
+
+**https://pedrocandeias.github.io/estante-modular/?lang=en**
+
+Lay out the shelf in rows of modules, choose the wood (thickness, depth, with or without back
+panels), see the front in 2D and the assembly in 3D, read the cut list (also as CSV), the
+print list and the number of screws and caps, and download the STL files one by one or all in
+a ZIP. The page is in Portuguese and English; the shelf you designed stays when you switch.
+
+The configurator runs `estante.scad` itself in the browser, with OpenSCAD compiled to
+WebAssembly ([openscad-wasm](https://www.npmjs.com/package/openscad-wasm) 0.0.4), so the
+lists and the parts always come from the model. The [Portuguese README](README.md#configurador-online)
+explains in more detail how the page and the model talk to each other.
+
+To run it locally, from the root of the repository:
+
+```sh
+python3 -m http.server 8000
+# open http://localhost:8000/web/?lang=en
+```
+
+It needs an internet connection for OpenSCAD, three.js and fflate, which come from jsDelivr.
+
+Tests, the same that run before publishing:
+
+```sh
+cd teste && npm install && npm test
+```
+
+## Cut list (default shelf, 18 mm pine)
+
+Length along the grain × width. The grain runs vertically on the sides.
+
+| Qty | Part | Size (mm) |
+|---|---|---|
+| 26 | base and top | 792 × 296 |
+| 18 | base and top | 392 × 296 |
+| 10 | side | 432 × 296 |
+| 8 | side | 472 × 296 |
+| 26 | side | 352 × 296 |
+
+That is 88 boards, 13.3 m² not counting waste.
+
+## Print list (default shelf)
+
+| Qty | STL | What it is |
+|---|---|---|
+| 10 | `canto.stl` | rear corner |
+| 10 | `canto_espelho.stl` | rear corner, mirrored |
+| 10 | `canto_frente.stl` | front corner |
+| 10 | `canto_frente_espelho.stl` | front corner, mirrored |
+| 34 | `duplo.stl` | rear corner between two side-by-side modules |
+| 34 | `duplo_frente.stl` | front corner between two side-by-side modules |
+| 216 | `capa.stl` (or `capas.stl`, a plate of 24) | caps for the wall screws |
+
+Every foot rests on another connector, so there is no `calco` (shim); other layouts may need
+some. Without back panels there is no `clip`. With `costas = true` you also get `clip.stl`
+(halfway along the rear edge of the base and top) and the rear corners also grip the back.
+
+**Material: PETG.** The walls are 3–4 mm thick, so with 4 perimeters (0.4 mm nozzle) the part
+is almost all perimeters: the 40% infill hardly comes into play and the default shelf takes
+**about 4.2 kg of PETG** (the same as at 100%). Suggested profile: 0.2 mm layers, 4
+perimeters, 40% gyroid infill, no supports. Without back panels, all corners print upright;
+with them, the rear corners print at 45° with a brim, and the clips upright.
+
+**Clearance:** `c = 0.3` mm per face, for PETG. Print one `canto_frente.stl` first and try it
+on an offcut. If it is too tight, increase `c`; if it is loose, reduce it. Pine sold as 18 mm
+often measures 17.5–18.5 mm.
+
+## Connector screws
+
+Each connector has countersunk holes, one per board (two on the side of single corners). Use
+countersunk wood screws, **3.5 × 16 mm**: they go through 3–4 mm of plastic and 12–13 mm into
+the 18 mm board, without coming out the other side. For other thicknesses, the configurator
+and `build.sh` give the length (for example 3.5 × 13 for 15 mm and 3.5 × 20 for 22 mm).
+
+| Part | Holes |
+|---|---|
+| `canto` | base (through the foot), side from outside **or** inside, back |
+| `canto_frente` | base (through the foot), side from outside **or** inside |
+| `duplo` | 2 × base, 2 × side (from inside), 2 × back |
+| `duplo_frente` | 2 × base, 2 × side (from inside) |
+| `clip` | base/top, back |
+| `calco` | 1 × into the top below |
+
+The default shelf takes at most 352 screws. The weight goes from wood to wood, so the screws
+only lock the boards: it is enough to screw the corners at the ends (and the `clip` parts,
+with back panels) and leave the other holes as an option.
+
+In the doubles the outer wall sits between two sides, so each side is screwed from inside the
+module, through the inner wall (thickened to 4 mm). Single corners have both holes: the outer
+one for when the side is exposed, the inner one for when another module stands against it (for
+example, next to a taller module). The inner hole is 18 mm above the base (or below the top):
+a short or right-angle screwdriver helps.
+
+The holes in the feet and in the upper plates are covered when the boxes are stacked: put
+those screws in **before** placing the next box.
+
+## Screw caps
+
+The wall holes (sides and back, 4 mm of plastic) have an Ø 8 × 1.2 mm recess above the
+countersink: the head sits below the surface and the cap (`capa`) press-fits flush over it.
+1.2 mm of plastic remains under the head.
+
+- Print the cap with the visible face on the bed (the STL already comes that way), so it is
+  smooth.
+- Adjust the fit with `cap_c` (0.05 mm by default). Try 2–3 caps first; if they are loose, a
+  drop of glue is enough. To reach the screw, lift the cap with the tip of a craft knife.
+- The default shelf takes at most 216 caps, including those that cover unused side holes.
+- The holes in the feet and upper plates (3 mm of plastic) have no recess: they are covered by
+  the boxes above or hidden under the shelf.
+
+## Assembly
+
+1. Set down the lower connectors, fit the base and screw it through the feet.
+2. Fit the sides and the back on top of the base and screw them through the walls. Leave the
+   caps for the end, once everything is tight.
+3. Fit the upper connectors, place the top and screw it through the upper plates.
+4. The upper boxes rest directly on the lower ones. Where a foot does not match a connector
+   below, first screw a `calco` (shim) to the top below.
+5. To lock the structure, screw wood to wood, without going through the plastic:
+   - two 4 × 40 screws from the base of each upper box into the top of the box below;
+   - two 4 × 40 screws between the sides of neighbouring boxes (18 + 8 + 18 mm: a 45 mm screw
+     would come out the other side).
+6. Fix the shelf to the wall. Without back panels this is mandatory and must be done at every
+   level: the wall is what stops the shelf from racking sideways.
+
+## Dowel version
+
+![render](render/cilindros.png)
+![detail](render/cilindros_detalhe.png)
+
+Instead of sides, each row has wooden dowels at the front and back, cut per level. Each level
+has **a single board** (the boxes have two, top and base), split above the dowels. The
+principle is the same: the weight goes from dowel to board and from board to dowel, with 3 mm
+of plastic in compression between them. With 30 kg of books per metre, the most loaded dowel
+of the default shelf carries about 60 kg: 1 MPa at the end of a 28 mm dowel. That is more than
+in the boxes, but little for PETG.
+
+The default shelf has the same measurements (2800 × 300 × 2200 mm):
+
+| Qty | Part | Size (mm) |
+|---|---|---|
+| 15 | shelf | 799 × 300 |
+| 12 | shelf | 399 × 300 |
+| 22 | dowel Ø28 | 376 |
+| 12 | dowel Ø28 | 444 |
+| 10 | dowel Ø28 | 496 |
+| 10 | dowel Ø28 | 367 |
+
+That is 5 m² of board (the boxes take 13.3), 22.2 m of dowel and about 3 kg of PETG. The
+dowels of the first and last rows differ in length from the middle ones so that the total
+height comes out right: do not mix them up.
+
+| Qty | STL | What it is |
+|---|---|---|
+| 108 | `flange.stl` | dowel cup; the same part works above and below the board |
+| 12 | `pe.stl` | 3 mm plate under the bottom shelf, resting on the floor |
+
+It takes 588 screws, 3.5 × 16 mm: four per flange and per foot, one per cup. Here the screws
+are necessary: the flange is what joins the two boards at each joint.
+
+**Before printing everything**, measure the dowel with callipers and set `cil_d`; print one
+flange and try it. The clearance is the same `c` as for the boxes (0.3 mm on the radius).
+
+### Dowel layout
+
+The row layout and the editor are the same (the free list `modulos` is not supported), but
+dowels need more care with alignment:
+
+- a dowel should stand **above another dowel**. Edges may disappear on the way up, but it is
+  best not to add new ones;
+- a dowel in the middle of a shelf is accepted with a warning: it puts the weight from above
+  at mid-span and the board sags;
+- a dowel next to a joint (closer than half a flange, 28 mm), or off the shelf below, is an
+  error.
+
+At the ends of the shelf the dowels are set in by half a flange, flush with the board.
+
+### Dowel assembly
+
+1. Screw the feet and flanges to the boards, with 2.5 mm pilot holes. At the ends, the flange
+   is flush with the board; at the joints, the notches halfway along each side line up with
+   the joint.
+2. **Turn the upper flanges 90° from the lower ones**, otherwise the screws from both sides
+   collide inside the board. Rule of thumb: below the board, turn the side hole that is
+   furthest from the plate towards the middle of the shelf; above it, the nearest one. On the
+   `pe`, the side whose holes are furthest apart runs along the board.
+3. Build from the bottom up: feet and flanges on the first shelf, dowels in the cups, next
+   shelf. The dowel must rest on the bottom of the cup.
+4. Tighten one screw per cup, in the hole facing inwards. The other hole is optional.
+5. **Fix the shelf to the wall at every level.** This is mandatory: the cups are not enough to
+   stop the shelf from racking sideways.
+
+The sides are open: at the end of a shelf, books need a bookend.
+
+## Batten version
+
+![render](render/barrotes.png)
+![detail](render/barrotes_detalhe.png)
+
+The same shelf as the dowel version, with 30 × 50 mm battens instead of dowels: 30 mm seen
+from the front, 50 mm deep. Both measurements are free (`bar_x`, `bar_y`) and a square batten
+works too. The layout, the alignment rules and the shelves are those of the
+[dowel version](#dowel-version).
+
+The end of the batten has more than twice the area of a 28 mm dowel: with the same 60 kg load,
+the pressure drops from 1 MPa to 0.4 MPa.
+
+| Qty | Part | Size (mm) |
+|---|---|---|
+| 15 | shelf | 799 × 300 |
+| 12 | shelf | 399 × 300 |
+| 22 | batten 30 × 50 | 376 |
+| 12 | batten 30 × 50 | 444 |
+| 10 | batten 30 × 50 | 496 |
+| 10 | batten 30 × 50 | 367 |
+
+That is 5 m² of board, 22.2 m of batten and about 4.9 kg of PETG.
+
+| Qty | STL | What it is |
+|---|---|---|
+| 108 | `encaixe.stl` | batten socket; the same part works above and below the board |
+| 12 | `pe.stl` | 3 mm plate under the bottom shelf (not the same as the dowel one) |
+
+It takes 588 screws, 3.5 × 16 mm: four per plate and one per socket.
+
+**Before printing everything**, measure the batten both ways and set `bar_x` and `bar_y`: the
+real size is often smaller than the label says. Print one socket and try it.
+
+Assembly is the same as for dowels, with one difference: **the parts are not turned 90°**.
+Always place the side hole facing the middle of the shelf, above and below the board. The
+plate holes are staggered, so the screws from both sides do not collide. The notches at the
+front and back line up with the joint between the boards. Fixing to the wall is still
+mandatory, at every level.
+
+## Licence
+
+© 2026 Pedro Candeias. The whole project (model, STL files, configurator, images and texts) is
+under the [Creative Commons Attribution 4.0 International licence (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/deed.en):
+you may use, adapt and share it, commercially too, as long as you credit the author, link to
+the licence and say whether you made changes. Full text in [LICENSE](LICENSE).
+
+Suggested attribution: “Estante modular, by Pedro Candeias, CC BY 4.0,
+https://github.com/pedrocandeias/estante-modular”.

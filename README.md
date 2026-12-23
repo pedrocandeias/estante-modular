@@ -1,5 +1,7 @@
 ![Estante modular](web/logo-horizontal.svg)
 
+**Português** | [English](README.en.md)
+
 # Estante modular em pinho com conectores impressos
 
 Um projeto de **Pedro Candeias**. Configurador online: https://pedrocandeias.github.io/estante-modular/
@@ -159,6 +161,13 @@ limites dos campos estão em `web/parametros.json`; um parâmetro novo no `.scad
 aparece sozinho em "Mais opções do conector". Se uma combinação de medidas falhar
 um `assert` do modelo (por exemplo tábuas demasiado grossas para o braço `A`),
 a página mostra a mensagem do assert.
+
+A página está em português e em inglês. Abre na língua do browser (inglês, se não for português) ou
+na última escolhida; `?lang=pt` e `?lang=en` no endereço forçam uma delas, e a estante desenhada mantém-se
+ao trocar. As duas línguas estão lado a lado: `data-en` no `index.html`, `T("português", "inglês")` no
+JavaScript e os campos `_en` nos dois JSON. O `estante.scad` continua só em português e o que ele escreve
+traduz-se em `web/modelo-en.js`: um `echo` ou `assert` novo precisa lá de uma regra, e `teste/idioma.mjs`
+falha se faltar. Ao mudar este README, muda também o `README.en.md`.
 
 A cada push para `main`, o workflow `.github/workflows/pages.yml` testa o
 `estante.scad` com o mesmo wasm, copia-o para o site e publica a pasta `web/`.
