@@ -42,6 +42,16 @@
       "descricao_en": "Shim under a foot that rests on the wood of the top below (screwed to that top)"
     },
     {
+      "part": "pe_simples",
+      "descricao": "Pé alto da ponta, aparafusado por dentro ao canto e à base",
+      "descricao_en": "Raised foot for the ends, screwed from inside to the corner and the base"
+    },
+    {
+      "part": "pe_duplo",
+      "descricao": "Pé alto entre dois módulos lado a lado",
+      "descricao_en": "Raised foot between two side-by-side modules"
+    },
+    {
       "part": "flange",
       "descricao": "Copo do cilindro, aparafusado por cima ou por baixo da prateleira",
       "descricao_en": "Dowel cup, screwed to the top or underside of a shelf"
@@ -55,6 +65,11 @@
       "part": "pe",
       "descricao": "Pé no chão, por baixo da prateleira de baixo",
       "descricao_en": "Foot on the floor, under the bottom shelf"
+    },
+    {
+      "part": "ponteira",
+      "descricao": "Ponteira do pé, entre a madeira e o chão",
+      "descricao_en": "Foot tip, between the wood and the floor"
     },
     {
       "part": "capa",

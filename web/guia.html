@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>
+    // Língua: a do endereço (?lang=en), senão a última escolhida, senão a do browser.
+    // Corre antes de tudo para a página não aparecer primeiro em português; ver idioma.js.
+    (function () {
+      var raiz = document.documentElement, l = new URLSearchParams(location.search).get("lang");
+      var vale = function (x) { return x === "pt" || x === "en"; };
+      try {
+        if (vale(l)) localStorage.setItem("lang", l);
+        else l = localStorage.getItem("lang");
+      } catch (e) { /* sem armazenamento */ }
+      if (!vale(l)) l = /^pt/i.test(navigator.language) ? "pt" : "en";
+      if (l === "en") {
+        raiz.lang = "en";
+        raiz.classList.add("a-traduzir");
+        setTimeout(function () { raiz.classList.remove("a-traduzir"); }, 3000);
+      }
+    })();
+  </script>
+  <title data-en="STANT: assembly guide">STANT: guia de montagem</title>
+  <meta name="author" content="Pedro Candeias">
+  <meta name="robots" content="noindex">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="guia.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+        "fflate": "https://cdn.jsdelivr.net/npm/fflate@0.8.2/esm/browser.js"
+      }
+    }
+  </script>
+  <script type="module" src="idioma.js"></script>
+  <script type="module" src="guia.js"></script>
+</head>
+<body>
+  <header class="barra">
+    <a id="voltar" href="./" data-en="Back to the shelf">Voltar à estante</a>
+    <p id="estado" role="status" data-en="Drawing your guide…">A desenhar o teu guia…</p>
+    <nav class="linguas" aria-label="Língua" data-en-aria-label="Language"><a href="?lang=pt" lang="pt" hreflang="pt">Português</a> <a href="?lang=en" lang="en" hreflang="en">English</a></nav>
+    <button type="button" id="imprimir" disabled data-en="Print or save as PDF">Imprimir ou guardar em PDF</button>
+  </header>
+  <main id="folhas"></main>
+  <template id="logo"><img src="logo-horizontal.svg" alt="STANT" width="180" height="56"></template>
+</body>
+</html>

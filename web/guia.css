@@ -1,0 +1,57 @@
+/* Guia de montagem: folhas A4, só com desenhos e números. */
+:root { --tinta: #121212; --suave: #56655f; --fundo: #e4e9e7; --letra: "Instrument Sans", system-ui, sans-serif; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html.a-traduzir body { visibility: hidden; }
+body { background: var(--fundo); color: var(--tinta); font: 1rem/1.4 var(--letra); }
+a { color: inherit; text-underline-offset: 0.2em; }
+:focus-visible { outline: 2px solid #0f5f57; outline-offset: 3px; }
+.barra { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.5rem; padding: 0.75rem clamp(1rem, 3vw, 2rem); background: #fff; border-bottom: 1px solid #cfd8d4; }
+.barra #estado { margin-right: auto; color: var(--suave); }
+.linguas { display: flex; gap: 0.9rem; }
+.linguas a { text-decoration: none; }
+.linguas a[aria-current] { font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; }
+.barra button { border: 0; border-radius: 4px; background: var(--tinta); color: #fff; font: 600 0.95rem var(--letra); padding: 0.7rem 1.1rem; cursor: pointer; }
+.barra button:disabled { opacity: 0.4; cursor: default; }
+#folhas { padding: 1.5rem 0.75rem 3rem; }
+.folha { position: relative; container-type: inline-size; width: min(100%, 210mm); aspect-ratio: 210 / 297; margin: 0 auto 1.5rem; padding: 5.5% 6% 7%; background: #fff; display: flex; flex-direction: column; overflow: hidden; }
+.folha .num { position: absolute; bottom: 2.6%; right: 6%; font-size: 1.7cqw; font-weight: 600; }
+.capa h1 { font-size: 7.4cqw; font-weight: 600; letter-spacing: -0.04em; line-height: 1; margin-top: 3%; }
+.capa .logo img { display: block; width: 26cqw; height: auto; }
+.capa .medidas { font-size: 2.6cqw; margin-top: 1.5%; }
+.capa .fig { margin: auto 0; }
+.fig { position: relative; width: 100%; }
+.fig img, .fig > svg { display: block; width: 100%; height: auto; }
+.fig img + svg { position: absolute; inset: 0; height: 100%; }
+.fig svg text { font: 600 21px var(--letra); fill: var(--tinta); }
+.passo { position: relative; flex: 1 1 0; min-height: 0; display: flex; align-items: center; gap: 2%; padding-left: 9%; }
+.passo + .passo { border-top: 0.25cqw solid var(--tinta); }
+.passo > b { position: absolute; left: 0; top: 4%; font-size: 9cqw; line-height: 1; font-weight: 700; letter-spacing: -0.04em; }
+.passo .vezes { position: absolute; right: 0; top: 5%; font-size: 4.4cqw; font-weight: 700; z-index: 1; }
+.passo .leva { position: absolute; left: 9%; bottom: 3%; display: flex; gap: 1.2cqw; z-index: 1; }
+.leva span { border: 0.25cqw solid var(--tinta); border-radius: 1cqw; padding: 0.6cqw 1.4cqw; background: #fff; font-size: 2.1cqw; font-weight: 600; font-variant-numeric: tabular-nums; }
+.lista { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2.5cqw 2cqw; align-items: end; }
+.lista + .lista { margin-top: 3%; padding-top: 3%; border-top: 0.25cqw solid var(--tinta); }
+.item { text-align: center; font-size: 1.75cqw; line-height: 1.35; font-variant-numeric: tabular-nums; }
+.item strong { display: block; font-size: 3cqw; }
+.item .fig { width: 78%; margin: 0 auto 0.6cqw; }
+.madeiras { grid-template-columns: repeat(3, 1fr); gap: 1.6cqw 3cqw; }
+.madeiras .item { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 1.2cqw; text-align: left; font-size: 1.9cqw; }
+.madeiras i { width: 4cqw; height: 4cqw; border: 0.25cqw solid; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 700; }
+.madeiras strong { font-size: 2.6cqw; }
+.linhas { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 2cqw 3cqw; align-content: space-evenly; }
+.linhas.uma { grid-template-columns: 1fr; }
+.linha { position: relative; padding-left: 9%; }
+.uma .linha { padding: 0 12%; }
+.linha > b, .parede > b { position: absolute; left: 0; top: 0; font-size: 5.5cqw; line-height: 1; font-weight: 700; letter-spacing: -0.04em; }
+.ferramentas { grid-template-columns: repeat(5, 1fr); }
+.parede { position: relative; flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 5cqw; align-items: center; }
+.erro { width: min(100%, 210mm); margin: 2rem auto; padding: 1.5rem; background: #fff; }
+@media (max-width: 640px) { .barra #estado { order: 5; flex-basis: 100%; } }
+@page { size: A4 portrait; margin: 0; }
+@media print {
+  body { background: none; }
+  .barra { display: none; }
+  #folhas { padding: 0; }
+  .folha { width: 210mm; height: 296.5mm; aspect-ratio: auto; margin: 0; break-after: page; }
+  .folha:last-child { break-after: auto; }
+}

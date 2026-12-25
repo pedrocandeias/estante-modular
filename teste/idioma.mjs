@@ -14,9 +14,9 @@ let falhas = 0;
 const ok = (cond, msg) => { console.log(`${cond ? "ok  " : "FALHA"} ${msg}`); if (!cond) falhas++; };
 
 // 1. HTML: cada texto está dentro de um elemento com data-en, e cada atributo de texto tem o par em inglês
-{
-  const html = ler("web/index.html").replace(/<!--[\s\S]*?-->|<(script|style)[\s\S]*?<\/\1>/g, "");
-  const IGUAIS = new Set(["Pedro Candeias", "Português", "English", "mm", "Total"]);
+for (const pagina of ["web/index.html", "web/guia.html"]) {
+  const html = ler(pagina).replace(/<!--[\s\S]*?-->|<(script|style)[\s\S]*?<\/\1>/g, "");
+  const IGUAIS = new Set(["Pedro Candeias", "Português", "English", "mm", "Total", "Shelving Toolkit: Adjust, Nest, Tighten"]);
   const VAZIOS = /^(meta|link|img|input|br|path)$/;
   const pilha = [], faltam = [];
   for (const [, fecha, tag, attrs, texto] of html.matchAll(/<(\/?)([\w!-]+)((?:"[^"]*"|'[^']*'|[^>"'])*)>([^<]*)/g)) {
@@ -24,15 +24,15 @@ const ok = (cond, msg) => { console.log(`${cond ? "ok  " : "FALHA"} ${msg}`); if
     else {
       const tem = (a) => new RegExp(`\\sdata-en-${a}=`).test(attrs);
       for (const a of ["aria-label", "alt", "title", "placeholder"])
-        if (new RegExp(`\\s${a}="[^"]*[a-zà-ÿ]`, "i").test(attrs) && !tem(a) && !/alt="Estante modular"/.test(attrs)) faltam.push(`${tag} ${a}`);
+        if (new RegExp(`\\s${a}="[^"]*[a-zà-ÿ]`, "i").test(attrs) && !tem(a) && !/alt="STANT"/.test(attrs)) faltam.push(`${tag} ${a}`);
       if (/name="description"/.test(attrs) && !tem("content")) faltam.push("meta description");
       if (tag !== "!doctype" && !VAZIOS.test(tag) && !/\/\s*$/.test(attrs)) pilha.push(/\sdata-en=/.test(attrs));
     }
     const t = texto.replace(/&\w+;/g, "").trim();
     if (/[a-zà-ÿ]/i.test(t) && !IGUAIS.has(t) && !pilha.includes(true)) faltam.push(`"${t}"`);
   }
-  ok(pilha.length === 0, "index.html: etiquetas bem fechadas");
-  ok(!faltam.length, `index.html: tudo tem inglês ${faltam.join(", ")}`);
+  ok(pilha.length === 0, `${pagina}: etiquetas bem fechadas`);
+  ok(!faltam.length, `${pagina}: tudo tem inglês ${faltam.join(", ")}`);
 }
 
 // 2. Rótulos, ajudas e descrições
@@ -65,8 +65,8 @@ function ver(texto) {
 
 const linhas = (...l) => ({ linhas: l, largura_total: 1800, altura_total: 900 });
 const meio = linhas([0, [0]], [0, [0, 0]]), torto = linhas([0, [0, 0]], [0, [930, 0]]);
-const listas = [{}, { costas: true }, meio, { t: 15 }, { furos: false }];
-for (const estilo of ["cilindros", "barrotes"]) listas.push({ estilo }, { estilo, ...meio }, { estilo, t: 30, cil_d: 20, bar_y: 25 });
+const listas = [{}, { costas: true }, meio, { t: 15 }, { furos: false }, { pes: true }];
+for (const estilo of ["cilindros", "barrotes"]) listas.push({ estilo }, { estilo, ...meio }, { estilo, t: 30, cil_d: 20, bar_y: 25 }, { estilo, pes: true }, { estilo, pes: true, t: 30, cil_d: 20, bar_y: 25 });
 for (const v of listas) {
   const texto = await correr(v), e = lerEchos(texto);
   const erros = lerErros(texto).filter((l) => l.startsWith("ERROR"));
@@ -84,7 +84,7 @@ const recusas = [
   [{ modulos: [[0, 0, 400, 400], [200, 0, 400, 400]] }], [linhas([0, [100, 0]])], [linhas([80, [0]], [0, [0]])], [{ D: 100 }], [torto],
   [{ estilo: "cilindros", modulos: [[0, 0, 400, 400]] }], [{ estilo: "cilindros", cil_d: 15 }], [{ estilo: "barrotes", bar_x: 15 }],
   [{ estilo: "cilindros", cil_g: 15 }], [{ estilo: "cilindros", ...linhas([0, [100, 0]]) }], [{ estilo: "barrotes", ...linhas([80, [0]], [0, [0]]) }],
-  [{ estilo: "cilindros", D: 100 }], [{ estilo: "barrotes", ...torto }], [{ estilo: "cilindros" }, "capa"],
+  [{ pes: true, pes_h: 20 }], [{ estilo: "cilindros", pes: true, pes_h: 40 }], [{ estilo: "cilindros", D: 100 }], [{ estilo: "barrotes", ...torto }], [{ estilo: "cilindros" }, "capa"],
 ];
 const disparados = new Set();
 for (const [v, part] of recusas) {

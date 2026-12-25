@@ -26,9 +26,9 @@ gerar() {
   tmp=$(mktemp --suffix=.echo); openscad -o "$tmp" "${e[@]}" estante.scad 2>/dev/null
   grep -E 'ECHO: "(  |LISTA|IMPRESS|PARAF|CAPAS|AVISO|Estante)' "$tmp" | sed 's/ECHO: //; s/"//g'; rm -f "$tmp"
 }
-gerar tabuas stl "" canto canto_espelho canto_frente canto_frente_espelho duplo duplo_frente clip calco capa capas
-gerar cilindros stl/cilindros _cilindros flange pe
-gerar barrotes stl/barrotes _barrotes encaixe pe
+gerar tabuas stl "" canto canto_espelho canto_frente canto_frente_espelho duplo duplo_frente clip calco pe_simples pe_duplo capa capas
+gerar cilindros stl/cilindros _cilindros flange pe ponteira
+gerar barrotes stl/barrotes _barrotes encaixe pe ponteira
 
 if [[ "${1:-}" == "render" ]]; then
   B="${BLENDER:-blender}"; S="${SAMPLES:-256}"

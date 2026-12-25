@@ -166,14 +166,16 @@ def box(name, origin_mm, size_mm, mat, bevel=0.0008):
     return ob
 
 # ---------------------------------------------------------------- estante
-panels, MODS, DUPLOS, POSTES, CIL = [], [], [], [], None
+panels, MODS, DUPLOS, POSTES, CIL, PES = [], [], [], [], None, 0
 for line in (HERE / f"tabuas{SUF}.echo").read_text().splitlines():
-    m = re.match(r'ECHO: "(TABUA|PARAMS|MODULO|DUPLOS|APOIOS|CILINDRO|BARROTE)", (.*)$', line)
+    m = re.match(r'ECHO: "(TABUA|PES|PARAMS|MODULO|DUPLOS|APOIOS|CILINDRO|BARROTE)", (.*)$', line)
     if not m:
         continue
     v = ast.literal_eval(m.group(2))
     if m.group(1) == "PARAMS":
         D, T, WALL, PL, A_CON = v
+    elif m.group(1) == "PES":
+        PES = v                             # altura dos pés: o chão fica em z = -PES
     elif m.group(1) == "MODULO":
         MODS.append(v)                      # [x, z, largura, altura]
     elif m.group(1) == "DUPLOS":
@@ -221,8 +223,8 @@ def fundo_continuo():
     """Chão e parede numa só folha curva, como num estúdio de fotografia."""
     R, L = 500, 9000
     y0 = WALL_Y - 20 - R         # a curva só começa atrás da estante
-    prof = [(6000, 0), (y0 + R, 0)] + [
-        (y0 + R - R * math.sin(a), R - R * math.cos(a)) for a in [math.pi / 2 * k / 24 for k in range(1, 25)]] + [(y0, 6000)]
+    prof = [(6000, -PES), (y0 + R, -PES)] + [
+        (y0 + R - R * math.sin(a), R - R * math.cos(a) - PES) for a in [math.pi / 2 * k / 24 for k in range(1, 25)]] + [(y0, 6000)]
     bm = bmesh.new()
     esq = [bm.verts.new((-L * S, y * S, z * S)) for y, z in prof]
     dir_ = [bm.verts.new((L * S, y * S, z * S)) for y, z in prof]
@@ -236,10 +238,10 @@ def fundo_continuo():
 if ESTUDIO:
     fundo_continuo()
 else:
-    box("chao", (-3000, -800, -20), (8000, 5000, 20), mat_floor(), bevel=0)
-    box("parede", (-3000, WALL_Y - 30, 0), (8000, 30, 3000), M_WALL, bevel=0)
+    box("chao", (-3000, -800, -20 - PES), (8000, 5000, 20), mat_floor(), bevel=0)
+    box("parede", (-3000, WALL_Y - 30, -PES), (8000, 30, 3000 + PES), M_WALL, bevel=0)
     M_NOGUEIRA = mat_wood("nogueira", "x", c0=(0.13, 0.07, 0.04), c1=(0.30, 0.18, 0.10), rough=0.4, lines=4.0)
-    box("rodape", (-3000, WALL_Y, 0), (8000, 15, 100), M_NOGUEIRA, bevel=0.002)
+    box("rodape", (-3000, WALL_Y, -PES), (8000, 15, 100), M_NOGUEIRA, bevel=0.002)
 
 # ---------------------------------------------------------------- livros e objetos
 PALETTE = [(0.55, 0.08, 0.06), (0.08, 0.18, 0.35), (0.85, 0.65, 0.15), (0.12, 0.3, 0.2),

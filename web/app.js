@@ -61,7 +61,7 @@ try {
   aviso.textContent = T("A pré-visualização 3D não está disponível neste browser (sem WebGL). As listas e os ficheiros funcionam na mesma.",
     "The 3D preview is not available in this browser (no WebGL). The lists and the files still work.");
   $("#tela").appendChild(aviso);
-  vis = { enquadrar() {}, mostrarTabuas() {}, mostrarConectores() {} };
+  vis = { enquadrar() {}, mostrarTabuas() {}, mostrarConectores() {}, corConectores() {} };
 }
 $("#enquadrar").onclick = () => vis.enquadrar(true);
 const editor = new EditorComposicao({ editor: $("#editor"), vista: $("#frente"), aoMudar: () => aoMudar() });
@@ -76,6 +76,33 @@ function definirEstilo(e) {
   alvo.checked = true;
   document.body.dataset.versao = alvo.value;   // o CSS esconde o que é só da outra versão e troca a imagem de abertura
   for (const b of document.querySelectorAll(".escolha button")) b.setAttribute("aria-pressed", b.dataset.ver === alvo.value);
+}
+// Cor dos conectores: só para ver, não entra no modelo. Vai no endereço (cor=0f5f57)
+const COR = "#ea8570";
+let corAtual = COR;
+function definirCor(c) {
+  corAtual = c;
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+  const pronta = $(`#cor input[value="${c}"][type="radio"]`), livre = $("#cor-livre"), outra = livre.parentElement;
+  for (const i of document.querySelectorAll('#cor input[type="radio"]')) i.checked = i === pronta;
+  outra.classList.toggle("ativa", !pronta);
+  if (!pronta) {
+    livre.value = c;
+    outra.style.setProperty("--c", c);
+    outra.style.setProperty("--c-texto", 0.299 * r + 0.587 * g + 0.114 * b > 140 ? "#12211e" : "#ffffff");
+  }
+  $("#cor-nome").textContent = nomeCor();
+  document.documentElement.style.setProperty("--conector", c);
+  vis.corConectores(c);
+}
+const nomeCor = () => $('#cor input[type="radio"]:checked')?.parentElement.textContent.trim() || corAtual;
+{
+  const c = `#${new URLSearchParams(location.hash.slice(1)).get("cor") || ""}`.toLowerCase();
+  definirCor(/^#[0-9a-f]{6}$/.test(c) ? c : COR);
+}
+for (const i of document.querySelectorAll("#cor input")) {
+  const muda = () => { definirCor(i.value); if (valores.linhas) guardarNoEndereco(valores); };
+  if (i.type === "color") i.oninput = i.onclick = muda; else i.onchange = muda;
 }
 let escolhido = null;   // versão escolhida antes de o modelo estar pronto
 let compModelo = {};   // composição por omissão do modelo, por versão
@@ -101,6 +128,7 @@ function rotuloModelo() {
 const apoio = (v) => ({
   A: v.A ?? 45, w: v.w ?? 4, costas: v.costas ?? true, estilo: v.estilo, t: v.t ?? 18, p: v.p ?? 3,
   c: v.c ?? 0.3, head_d: v.head_d ?? 7.2, cil_d: v.cil_d ?? 28, bar_x: v.bar_x ?? 30,
+  pes: !!v.pes, pes_h: v.pes_h ?? 80,
 });
 
 // Valores para o OpenSCAD: formulário + composição do editor
@@ -124,7 +152,13 @@ for (const id of ["largura_total", "altura_total"]) {
 $("#pre-grelha").onclick = () => definirComposicao(grelha(3, 3, 400, 400));
 $("#ver-conectores").onchange = () => { if (valores.linhas) atualizar(); };
 $("#pre-exemplo").onclick = () => definirComposicao(EXEMPLO);
-$("#pre-imagens").onclick = () => definirComposicao(IMAGENS);
+$("#pre-imagens").onclick = () => {
+  for (const nome of ["pes", "pes_h"]) {
+    const i = $(`#opcoes input[data-nome="${nome}"]`);
+    if (i) { if (i.type === "checkbox") i.checked = IMAGENS[nome]; else i.value = IMAGENS[nome]; }
+  }
+  definirComposicao(IMAGENS);
+};
 function definirComposicao(c) {
   $("#largura_total").value = c.largura_total;
   $("#altura_total").value = c.altura_total;
@@ -167,6 +201,7 @@ function construirFormulario(cfg) {
     const linha = document.createElement("div");
     linha.className = `campo campo-${d.type}`;
     if (c.estilo) linha.dataset.so = c.estilo;
+    if (c.se) linha.dataset.se = c.se;   // só aparece com essa opção ligada
     const id = `p-${d.name.replace(/\W/g, "_")}`;
     const rotulo = T(c.rotulo, c.rotulo_en) || c.rotulo || d.caption || d.name, ajuda = T(c.ajuda, c.ajuda_en) || c.ajuda;
     if (d.type === "boolean") {
@@ -208,6 +243,12 @@ function lerFormulario() {
   let valido = true;
   for (const input of document.querySelectorAll("#opcoes input[data-nome]")) {
     const nome = input.dataset.nome;
+    const dono = input.closest(".campo").dataset.se;
+    if (dono) {
+      const ligado = !!$(`#opcoes input[data-nome="${dono}"]`)?.checked;
+      input.closest(".campo").hidden = !ligado;
+      if (!ligado && !input.checkValidity()) { v[nome] = defs.find((d) => d.name === nome).initial; continue; }
+    }
     // um campo escondido (só da outra versão) não pode bloquear a página
     const so = input.closest(".campo").dataset.so;
     if (so && !so.split(" ").includes(v.estilo) && !input.checkValidity()) { v[nome] = defs.find((d) => d.name === nome).initial; continue; }
@@ -228,6 +269,7 @@ function guardarNoEndereco(v) {
   const q = new URLSearchParams();
   for (const d of defs) if (d.name in v && v[d.name] !== d.initial) q.set(d.name, v[d.name]);
   q.set("linhas", JSON.stringify(v.linhas));
+  if (corAtual !== COR) q.set("cor", corAtual.slice(1));
   history.replaceState(null, "", q.toString() ? `#${q}` : location.pathname + location.search);
 }
 function lerEndereco(base) {
@@ -289,7 +331,7 @@ async function atualizar() {
       ultimo = { valores: v, echos, pecas };
       mostrarListas(echos, pecas);
       editor.definirDestaques({ aviso: echos.avisos.flatMap(modulosNaMensagem) });
-      vis.mostrarTabuas([...echos.tabuas, ...echos.barrotes], echos.cilindros);
+      vis.mostrarTabuas([...echos.tabuas, ...echos.barrotes], echos.cilindros, echos.etiquetas.PES?.[0] || 0);
       if (deNovo) continue;
       if (!$("#ver-conectores").checked) { vis.mostrarConectores(null); estado(T("Pronto.", "Ready.")); continue; }
       estado(T("A gerar os conectores para o 3D…", "Generating the connectors for the 3D view…"));
@@ -431,7 +473,7 @@ async function descarregarPeca(part, botao) {
 
 function nomeConjunto(v) {
   const versao = { tabuas: "", cilindros: T("cilindros_", "dowels_"), barrotes: T("barrotes_", "battens_") }[v.estilo];
-  return `${T("estante", "shelf")}_${versao}${v.largura_total}x${v.D}x${v.altura_total}_${v.t}mm`;
+  return `stant_${versao}${v.largura_total}x${v.D}x${v.altura_total + (v.pes ? v.pes_h : 0)}_${v.t}mm`;
 }
 
 // Lista de corte em CSV: em português, separador ";" e vírgula decimal, como o Excel; em inglês, "," e ponto
@@ -446,13 +488,16 @@ $("#csv").onclick = () => { if (ultimo) guardar(`${nomeConjunto(ultimo.valores)}
 
 function textoLeia(r) {
   const linhas = [
-    T("Estante modular: conectores para imprimir", "Estante modular (modular shelf): connectors to print"),
+    T("STANT, estante modular em pinho: conectores para imprimir", "STANT, modular pine shelf: connectors to print"),
     `${T("Um projeto de", "A project by")} Pedro Candeias, https://github.com/pedrocandeias/estante-modular`,
     `${T("Licença CC BY 4.0", "CC BY 4.0 licence")}: https://creativecommons.org/licenses/by/4.0/`,
     "",
     ...r.echos.relatorio.map(doModelo),
+    `${T("Cor dos conectores", "Connector colour")}: ${nomeCor()}${nomeCor() === corAtual ? "" : ` (${corAtual})`}`,
     "",
     `${T("PESO (estimativa)", "WEIGHT (estimate)")}: ${resumoPeso(new Peso(r.valores, r.valores))}`,
+    "",
+    `${T("Guia de montagem", "Assembly guide")}: ${enderecoGuia()}`,
     "",
     T("Parâmetros usados (openscad -D ...):", "Parameters used (openscad -D ...):"),
     ...Object.entries(r.valores).map(([k, x]) => `  ${k} = ${JSON.stringify(x)}`),
@@ -500,7 +545,6 @@ async function arrancar() {
       fetch("parametros.json").then((r) => r.json()),
     ]);
     scadTexto = scad.texto;
-    $("#link-scad").href = scad.url;
     cfgPecas = pecasJson.pecas || [];
     cfgCampos = paramJson.campos || {};
     fetch("versao.json").then((r) => (r.ok ? r.json() : null)).then((v) => {
@@ -560,6 +604,10 @@ for (const b of document.querySelectorAll("button[data-ver]")) b.onclick = () =>
 // As imagens de abertura das outras versões só se pedem depois de a página estar pronta
 const outrasCenas = () => { for (const i of document.querySelectorAll("img[data-srcset]")) { i.srcset = i.dataset.srcset; i.src = i.dataset.src; } };
 if (document.readyState === "complete") outrasCenas(); else addEventListener("load", outrasCenas);
+
+// O guia de montagem desenha a estante que está no endereço
+for (const a of document.querySelectorAll(".ir-guia")) a.addEventListener("click", () => { a.href = enderecoGuia(); });
+function enderecoGuia() { return new URL(`guia.html?lang=${T("pt", "en")}${location.hash}`, location.href).href; }
 
 // Para testes automáticos (browser headless)
 window.configurador = { correr, gerarStl, get ultimo() { return ultimo; } };

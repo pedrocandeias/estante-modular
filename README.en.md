@@ -1,8 +1,10 @@
-![Estante modular](web/logo-horizontal.svg)
+![STANT](web/logo-horizontal.svg)
 
 [Português](README.md) | **English**
 
-# Modular pine shelf with printed connectors
+# STANT: modular pine shelf with printed connectors
+
+*Shelving Toolkit: Adjust, Nest, Tighten*
 
 A project by **Pedro Candeias**. Online configurator: https://pedrocandeias.github.io/estante-modular/?lang=en
 
@@ -53,6 +55,7 @@ strength of PETG, so creep is not a concern. The plastic only positions and lock
 | `build.sh` | regenerates the STL files and the cut list; `./build.sh render` also makes the renders |
 | `render/render.py` | Blender/Cycles scene |
 | `render/imagens.sh` | images for the page (`web/img/`): the stepped shelf in the three versions, in a studio set |
+| `web/guia.html`, `web/guia.js`, `web/desenho.js` | illustrated assembly guide, drawn from the model itself |
 | `web/` | online configurator (GitHub Pages) |
 | `teste/` | tests |
 
@@ -65,6 +68,7 @@ Change the measurements at the top of `estante.scad`:
 | `bar_x`, `bar_y`, `bar_g` | with battens: width (seen from the front), depth, and socket depth |
 | `t` | board thickness (12 mm or more); connectors, cut list and screw length follow |
 | `D` | outer depth, the same in every module |
+| `pes`, `pes_h` | raised feet (`true`/`false`, off by default) and their height; see [Feet](#feet) |
 | `costas` | `true`/`false`: modules with or without back panels (without, by default) |
 | `linhas`, `largura_total`, `altura_total` | layout by rows, total width and total height (see below) |
 | `modulos` | free layout: a list of `[x, z, width, height]` |
@@ -107,6 +111,22 @@ With `costas = false` there are no `clip` parts, the rear corners become sleeves
 the back (they print upright, like the front ones) and the rear `duplo` screws the sides from
 inside the box, like `duplo_frente`. **Without back panels the shelf has no diagonal bracing:
 it must be fixed to the wall**, preferably at every level.
+
+### Feet
+
+With `pes = true` the shelf is raised `pes_h` mm off the floor (80 by default), added to
+`altura_total`. The rest of the shelf stays the same.
+
+- **Boxes:** the foot is printed. `pe_simples` goes under the end corners and `pe_duplo` between
+  two side-by-side modules, always in line with the sides. It is hollow and screws from inside,
+  through the corner plate, into the base: these screws are longer (3.5 × 20 with 18 mm pine) and
+  replace the ones the corner already had there. You need a screwdriver longer than the foot.
+- **Dowels and battens:** the foot is the support itself, which carries on down to the floor.
+  Another cup (or socket) under the shelf takes the place of the `pe` plate, and the `ponteira`
+  finishes the foot. Minimum height: 58 mm with the default sizes.
+
+The weight simulation counts wooden feet, but not the printed ones.
+With feet the shelf tips over more easily: one more reason to fix it to the wall.
 
 ## Weight
 
@@ -243,10 +263,13 @@ countersink: the head sits below the surface and the cap (`capa`) press-fits flu
 
 ## Assembly
 
-1. Set down the lower connectors, fit the base and screw it through the feet.
+The configurator makes an **illustrated guide** for the shelf you designed, to print or save as PDF
+("Illustrated assembly guide" button). The same in words:
+
+1. Push the lower connectors sideways onto the ends of the bases and screw them through the plate. It is easier with the run upside down.
 2. Fit the sides and the back on top of the base and screw them through the walls. Leave the
    caps for the end, once everything is tight.
-3. Fit the upper connectors, place the top and screw it through the upper plates.
+3. Put the upper run together the same way (tops and connectors, already screwed) and lower it onto the sides.
 4. The upper boxes rest directly on the lower ones. Where a foot does not match a connector
    below, first screw a `calco` (shim) to the top below.
 5. To lock the structure, screw wood to wood, without going through the plastic:
@@ -372,5 +395,5 @@ under the [Creative Commons Attribution 4.0 International licence (CC BY 4.0)](h
 you may use, adapt and share it, commercially too, as long as you credit the author, link to
 the licence and say whether you made changes. Full text in [LICENSE](LICENSE).
 
-Suggested attribution: “Estante modular, by Pedro Candeias, CC BY 4.0,
+Suggested attribution: “STANT, modular shelf by Pedro Candeias, CC BY 4.0,
 https://github.com/pedrocandeias/estante-modular”.

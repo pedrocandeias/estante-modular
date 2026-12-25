@@ -9,7 +9,7 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { createOpenSCAD } from "openscad-wasm";
 import { Peso, uso, MADEIRA, FLECHA } from "../web/peso.js";
-import { argumentos, lerParametros, lerEchos, lerErros, mensagemErro, listaPecas, resolverLinhas, verificarApoio, modulosNaMensagem, desenhoPrumos, ladoFlange } from "../web/modelo.js";
+import { argumentos, lerParametros, lerEchos, lerErros, mensagemErro, listaPecas, resolverLinhas, verificarApoio, modulosNaMensagem, desenhoPrumos, desenhoPes, ladoFlange } from "../web/modelo.js";
 
 const aqui = path.dirname(fileURLToPath(import.meta.url));
 const raiz = path.join(aqui, "..");
@@ -289,7 +289,66 @@ for (const estilo of ["cilindros", "barrotes"]) {
   ok(!new Peso({ largura_total: 1200, altura_total: 800, linhas: [[0, [0, 0]], [0, [580, 0]]] }, { ...k, estilo: "tabuas" }).valida, "peso: composição em conflito não dá resultado");
 }
 
-// 10. Um assert do modelo tem de chegar como erro legível
+// 10. Pés altos: somam-se à altura, sem mexer no resto da estante
+for (const estilo of ["tabuas", "cilindros", "barrotes"]) {
+  const sem = { ...omissao, estilo, pes: false }, com = { ...omissao, estilo, pes: true, pes_h: 100 };
+  const [a, b, con] = await Promise.all([correr(sem, "tabuas", "/estante.echo"), correr(com, "tabuas", "/estante.echo"), correr(com, "conectores", "/conectores.stl")]);
+  const ea = lerEchos(a.log), eb = lerEchos(b.log), n = Object.fromEntries(eb.impressao.map((x) => [x.part, x.qtd]));
+  const [largura_total, altura_total, linhas] = eb.etiquetas.COMPOSICAO[0];
+  const mods = resolverLinhas(linhas, largura_total, altura_total).mods, js = desenhoPes(mods, com);
+  ok(!b.falhou && new RegExp(` x ${altura_total + 100} mm`).test(eb.dimensoes), `pés, ${estilo}: ${eb.dimensoes}`);
+  ok(JSON.stringify(ea.tabuas) === JSON.stringify(eb.tabuas), `pés, ${estilo}: as tábuas não mudam`);
+  const sc = verStl(con.ficheiro);
+  ok(!con.falhou && sc.valido && Math.abs(sc.zmin + 100) < 0.01, `pés, ${estilo}: assentam no chão, em z=${sc.zmin}`);
+  if (estilo === "tabuas") ok(n.pe_simples + 2 * n.pe_duplo === 2 * js.length, `pés: um por canto no chão (${n.pe_simples} simples, ${n.pe_duplo} duplos)`);
+  else {
+    const madeira = estilo === "barrotes" ? eb.barrotes.map(([o, q]) => [o[0], o[2], q[0], q[2]]) : eb.cilindros.map(([o, d, h]) => [o[0] - d / 2, o[2], d, h]);
+    const pe = madeira.filter((q) => q[1] < 0);
+    ok(n.ponteira === pe.length && n.ponteira === 2 * js.length && !n.pe, `pés, ${estilo}: ${n.ponteira} ponteiras, sem placas de chão`);
+    ok(js.every((r) => pe.some((q) => Math.abs(q[0] - r.x) < 0.01 && Math.abs(q[2] - r.l) < 0.01)), `pés, ${estilo}: no mesmo sítio no desenho e no modelo`);
+    const vol = eb.tabuas.concat(eb.barrotes).reduce((q, [, s]) => q + s[0] * s[1] * s[2], 0) + eb.cilindros.reduce((q, [, d, h]) => q + (Math.PI * d * d * h) / 4, 0);
+    const peso = new Peso({ largura_total, altura_total, linhas }, com);
+    ok(Math.abs(peso.madeira / (vol * MADEIRA.rho * 1e-9) - 1) < 1e-3, `pés, ${estilo}: contam para o peso da madeira`);
+  }
+  for (const { part } of listaPecas(eb.impressao, cfgPecas, scad, eb.contagens, com).filter((x) => /^(pe_|ponteira)/.test(x.part))) {
+    const r = await correr(com, part, `/${part}.stl`), s = r.ficheiro ? verStl(r.ficheiro) : { valido: false };
+    ok(!r.falhou && s.valido && s.zmin === 0, `${part}.stl (${estilo}): ${s.tamanho?.join(" × ")} mm`);
+  }
+  const baixo = await correr({ ...com, pes_h: 25 }, "tabuas", "/estante.echo");
+  ok(baixo.falhou && /pés demasiado baixos/.test(baixo.log), `pés, ${estilo}: 25 mm é recusado`);
+}
+
+// 11. Guia de montagem: os parafusos desenhados têm de cair em furos das peças
+{
+  // a reta paralela a z em (x, y), entre z0 e z1, bate em algum triângulo?
+  const bate = (bytes, x, y, z0, z1) => {
+    const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), n = dv.getUint32(80, true);
+    for (let i = 0; i < n; i++) {
+      const [a, b, c] = [0, 1, 2].map((v) => [0, 1, 2].map((q) => dv.getFloat32(84 + i * 50 + 12 + v * 12 + q * 4, true)));
+      const area = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]);
+      if (Math.abs(area) < 1e-9) continue;
+      const u = ((x - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (y - a[1])) / area, v = ((b[0] - a[0]) * (y - a[1]) - (x - a[0]) * (b[1] - a[1])) / area;
+      if (u < 0 || v < 0 || u + v > 1) continue;
+      const z = a[2] + u * (b[2] - a[2]) + v * (c[2] - a[2]);
+      if (z > z0 && z < z1) return true;
+    }
+    return false;
+  };
+  for (const costas of [false, true]) {
+    const v = { ...omissao, costas, linhas: [[360, [440, 440]]], largura_total: 880, altura_total: 360 };
+    const [e, c] = await Promise.all([correr(v, "tabuas", "/estante.echo"), correr(v, "conectores", "/conectores.stl")]);
+    const [f] = lerEchos(e.log).etiquetas.GUIA[0], D = v.D;
+    const furos = [f[0], 440 - f[0], 440 + f[0], 880 - f[0]].flatMap((x) => [[x, D - f[1]], [x, f[2]]]);
+    ok(furos.every(([x, y]) => !bate(c.ficheiro, x, y, -1, v.p + 1)) && furos.every(([x, y]) => bate(c.ficheiro, x, y + 4, -1, v.p + 1)), `guia, caixas ${costas ? "com" : "sem"} costas: parafusos da base nos furos`);
+  }
+  for (const [estilo, part] of [["cilindros", "flange"], ["barrotes", "encaixe"]]) {
+    const v = { ...omissao, estilo }, [e, c] = await Promise.all([correr(v, "tabuas", "/estante.echo"), correr(v, part, "/peca.stl")]);
+    const [baixo, cima] = lerEchos(e.log).etiquetas.GUIA[0], furos = estilo === "barrotes" ? cima : baixo;
+    ok(furos.length === 4 && furos.every(([x, y]) => !bate(c.ficheiro, x, y, -1, v.p + 1)) && furos.every(([x, y]) => bate(c.ficheiro, x - Math.sign(x) * 4, y, -1, v.p + 1)), `guia, ${estilo}: parafusos da placa nos furos`);
+  }
+}
+
+// 12. Um assert do modelo tem de chegar como erro legível
 const mau = await correr({ ...omissao, p: 1 }, "tabuas", "/estante.echo");
 const msg = mau.erros.filter((l) => l.startsWith("ERROR")).map(mensagemErro).join("; ");
 ok(mau.falhou && /paredes demasiado finas/.test(msg), `p=1 é recusado: "${msg}"`);

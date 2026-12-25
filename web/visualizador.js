@@ -44,6 +44,7 @@ export class Visualizador {
     this.chao = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShadowMaterial({ opacity: 0.16 }));
     this.chao.receiveShadow = true;
     this.cena.add(this.sol, this.sol.target, this.chao);
+    this.plastico = new THREE.MeshStandardMaterial({ color: cor("--petg-3d"), roughness: 0.45, metalness: 0.05 });
     this.enquadrado = false;
 
     new ResizeObserver(() => this.redimensionar()).observe(contentor);
@@ -64,7 +65,9 @@ export class Visualizador {
     for (const o of [...grupo.children]) { o.geometry?.dispose(); grupo.remove(o); }
   }
 
-  mostrarTabuas(tabuas, cilindros = []) {
+  // pes: altura dos pés, que descem abaixo de z=0
+  mostrarTabuas(tabuas, cilindros = [], pes = 0) {
+    this.pes = pes;
     Visualizador.limpar(this.grupoTabuas);
     const base = new THREE.Color(cor("--pinho"));
     const aresta = new THREE.LineBasicMaterial({ color: cor("--pinho-aresta") });
@@ -95,9 +98,11 @@ export class Visualizador {
     if (!stl) return;
     const g = new STLLoader().parse(stl.buffer.slice(stl.byteOffset, stl.byteOffset + stl.byteLength));
     g.computeVertexNormals();
-    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: cor("--petg-3d"), roughness: 0.45, metalness: 0.05 }));
+    const m = new THREE.Mesh(g, this.plastico);
     this.grupoConectores.add(m);
   }
+
+  corConectores(c) { this.plastico.color.set(c); }
 
   enquadrar(forcar = false) {
     this.estante.updateMatrixWorld(true);
@@ -111,7 +116,7 @@ export class Visualizador {
     Object.assign(this.sol.shadow.camera, { left: -tamanho, right: tamanho, top: tamanho, bottom: -tamanho, near: 1, far: 4 * tamanho });
     this.sol.shadow.camera.updateProjectionMatrix();
     this.chao.scale.set(8 * tamanho, 8 * tamanho, 1);
-    this.chao.position.set(centro.x, centro.y, caixa.min.z - 4);
+    this.chao.position.set(centro.x, centro.y, -this.pes - 1);
     // mantém o ângulo escolhido pelo utilizador, salvo se a estante mudou muito de tamanho
     const mudouMuito = this.tamanho && Math.abs(tamanho / this.tamanho - 1) > 0.15;
     this.tamanho = tamanho;

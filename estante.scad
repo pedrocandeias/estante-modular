@@ -1,5 +1,5 @@
 // ============================================================
-// Estante modular em pinho de 18 mm com conectores impressos em 3D
+// STANT: estante modular em pinho de 18 mm com conectores impressos em 3D
 // Autor: Pedro Candeias. Licença: CC BY 4.0 (creativecommons.org/licenses/by/4.0)
 // ------------------------------------------------------------
 // Construção em caixa: a madeira assenta sobre madeira.
@@ -21,15 +21,19 @@
 //   "clip"                  grampo a meio da aresta das costas (só com costas)
 //   "calco"                 calço de p mm sob um pé que não assenta noutro conector
 //   "capa" | "capas"        tampa dos parafusos das paredes (uma / placa de cap_n)
+//   "pe_simples"            pé alto das pontas, sob um canto (só com pes)
+//   "pe_duplo"              pé alto entre dois módulos lado a lado (só com pes)
 //   "conectores" | "tabuas" | "montagem"   (pré-visualização e render)
 //
 // Versão com cilindros (estilo = "cilindros"): em vez de laterais, cilindros de
 // madeira à frente e atrás, cortados por nível, e uma só tábua por prateleira.
 //   "flange"                copo do cilindro, aparafusado por cima ou por baixo da prateleira
 //   "pe"                    placa sob a prateleira de baixo, a assentar no chão
+//   "ponteira"              remate no chão dos cilindros que fazem de pés (só com pes)
 // Versão com barrotes (estilo = "barrotes"): o mesmo, com barrotes de secção retangular.
 //   "encaixe"               encaixe do barrote, aparafusado por cima ou por baixo da prateleira
 //   "pe"                    placa sob a prateleira de baixo, a assentar no chão
+//   "ponteira"              remate no chão dos barrotes que fazem de pés (só com pes)
 // ============================================================
 
 /* [Versão] */
@@ -40,6 +44,12 @@ t   = 18;     // espessura das tábuas [mm]
 D   = 300;    // profundidade exterior (y), igual em todos os módulos [mm]
 costas = false; // fundo (costas) em cada módulo. Sem fundo a estante não tem
                // travamento diagonal: tem de ser fixa à parede.
+
+/* [Pés] */
+// Pés altos, por baixo da estante: somam-se à altura_total. Nas caixas são impressos; com
+// cilindros ou barrotes, é o próprio apoio que continua até ao chão, com uma ponteira.
+pes   = false;
+pes_h = 80;     // altura dos pés [mm]
 
 /* [Composição] */
 // Três formas de descrever a estante, por ordem de prioridade:
@@ -251,6 +261,36 @@ module clip() {
     }
 }
 
+// Pé alto das caixas, sob a placa de um canto simples (n=1) ou duplo (n=2), na linha das
+// laterais. Oco, com paredes w; imprime com a face de cima (z=0) na mesa. Aparafusa-se por
+// dentro, através da placa do conector, à base: o parafuso é mais comprido (pe_screw).
+pe_t  = 4;                                   // face de cima do pé
+pe_dx = 3;                                   // quanto afunila de cada lado
+pe_dy = 5;
+pe_screw = max([for (L = screw_lens) if (L - pe_t - p - c <= t - 2.5) L]);
+pe_fx = (w + XI)/2;                          // furo da placa do canto, a contar da face de fora
+module pe_alto(n) {
+    lx = n*XI; e = 0.01;
+    module r(d, k) offset(r = 2) square([lx - 4 - 2*pe_dx*k - 2*d, A - 4 - 2*pe_dy*k - 2*d], center = true);
+    module corpo(d, z0, z1) hull() {
+        translate([0, 0, z0]) linear_extrude(e) r(d, z0/pes_h);
+        translate([0, 0, z1 - e]) linear_extrude(e) r(d, z1/pes_h);
+    }
+    module furo_pe(x) translate([x, 0, pe_t]) mirror([0, 0, 1]) furo();
+    difference() {
+        corpo(0, 0, pes_h);
+        difference() {
+            corpo(w, pe_t, pes_h + 1);
+            if (n == 2) translate([-w/2, -A, 0]) cube([w, 2*A, pes_h - 2]);   // nervura entre as duas laterais
+        }
+        if (n == 1) furo_pe(pe_fx - XI/2);
+        else for (s = [-1, 1]) {
+            furo_pe(s*pe_fx);
+            if (costas) furo_pe(s*(w + X1)/2);   // o canto com costas tem o furo 0,5 mm ao lado
+        }
+    }
+}
+
 module duplo_x() { union() { children(); mirror([1,0,0]) children(); } }
 module duplo3() duplo_x() canto3(lat = false);
 module duplo2() duplo_x() canto2(lat = false);
@@ -341,6 +381,7 @@ if (!cil) for (m = MODS) {
     assert(m[3] >= 2*ZA + 20,           str("módulo ", m, ": altura mínima ", 2*ZA + 20, " mm"));
 }
 assert(cil || D >= 2*A + 20, str("profundidade mínima ", 2*A + 20, " mm"));
+assert(cil || !pes || pes_h >= 30, "pés demasiado baixos: mínimo 30 mm");
 assert(cil || len(ERROS_APOIO) == 0, str(
     "um pé de um módulo de cima cai em cima de um conector de baixo ou fora do tampo; ",
     "alinha as arestas ou afasta-as pelo menos ", A + 2, " mm. [módulo, pé x0..x1]: ", ERROS_APOIO));
@@ -423,6 +464,22 @@ module placa_encaixe() {
         for (s = [-1, 1], y = [bar_a, -bar_b]) translate([-s*bar_hx, s*y, p]) mirror([0, 0, 1]) furo();
     }
 }
+// Ponteira: remate dos cilindros ou barrotes que fazem de pés. Imprime como assenta no chão.
+pt_g = 15;                                   // quanto agarra
+module ponteira() {
+    module f(d) if (bar) offset(r = 2) square([bar_ex - 4 + 2*d, bar_ey - 4 + 2*d], center = true);
+                else circle(r = cil_re + d, $fn = 64);
+    e = 0.01;
+    difference() {
+        union() {
+            hull() { linear_extrude(e) f(-1); translate([0, 0, 1]) linear_extrude(e) f(0); }
+            translate([0, 0, 1]) linear_extrude(p + pt_g - 1) f(0);
+        }
+        translate([0, 0, p]) linear_extrude(pt_g + 1)
+            if (bar) square([bar_x + 2*c, bar_y + 2*c], center = true); else circle(r = cil_ri, $fn = 64);
+        translate([0, bar ? -bar_ey/2 : -cil_re, p + pt_g/2]) rotate([-90, 0, 0]) furo();
+    }
+}
 // Encaixe do barrote: face da tábua em z=0 (mesa de impressão), barrote para cima.
 // Um só furo lateral, em -y: vira-se sempre para o meio da prateleira.
 module encaixe() {
@@ -469,6 +526,9 @@ function cil_z0(j) = cil_zb(j) + t + p;
 function cil_len(j) = cil_zb(j + 1) - p - cil_z0(j);
 CIL_YS = [FLy/2, D - FLy/2];
 CIL_PRUMOS = [for (j = [0:1:CN-1], x = cil_xs(j)) [j, x]];
+// Pés: o mesmo apoio, da ponteira (no chão, z = -pes_h) ao copo por baixo da prateleira de baixo
+CIL_PES = cil && pes ? cil_xs(0) : [];
+cil_pe_len = pes_h - p;
 CIL_PRATS = [for (k = [0:1:cil ? CN : -1]) let(e = cil_arestas(k)) for (i = [0:1:len(e)-2])
                 [k, e[i] + junta/2, e[i+1] - e[i] - junta]];
 
@@ -496,6 +556,7 @@ if (cil) {
         assert(cil_len(j) >= 2*ap_g + 20, str("módulo ", cil_mod(j, 0), ": altura mínima ",
             ceil(CL[j][1] - cil_len(j) + 2*ap_g + 20), " mm"));
     assert(D >= 2*FLy + 20, str("profundidade mínima ", ceil(2*FLy + 20), " mm"));
+    assert(!pes || pes_h >= ap_g + pt_g + p + 10, str("pés demasiado baixos: mínimo ", ap_g + pt_g + p + 10, " mm"));
     assert(len(CIL_ERROS) == 0, str(
         "um ", ap_nome, " de cima cai ao lado de uma junta entre prateleiras ou fora da prateleira de baixo; ",
         "alinha as arestas ou afasta-as pelo menos ", ceil(FL/2), " mm. [módulo, x]: ", CIL_ERROS));
@@ -506,16 +567,23 @@ module cil_conectores() {
     for (q = CIL_PRUMOS, sy = [0, 1]) translate([q[1], CIL_YS[sy], 0]) rotate(sy ? 0 : 180) if (bar) {
         translate([0, 0, cil_zb(q[0]) + t]) encaixe();
         translate([0, 0, cil_zb(q[0] + 1)]) rotate([0, 180, 0]) encaixe();
-        if (q[0] == 0) translate([0, 0, p]) rotate([0, 180, 0]) placa_encaixe();
+        if (q[0] == 0) translate([0, 0, p]) rotate([0, 180, 0]) { if (pes) encaixe(); else placa_encaixe(); }
+        if (q[0] == 0 && pes) translate([0, 0, -pes_h]) ponteira();
     } else {
         translate([0, 0, cil_zb(q[0]) + t]) rotate(-90) flange();              // por cima da tábua
         translate([0, 0, cil_zb(q[0] + 1)]) mirror([0, 0, 1]) flange();        // por baixo da seguinte
-        if (q[0] == 0) translate([0, 0, p]) mirror([0, 0, 1]) placa_flange();  // no chão
+        if (q[0] == 0) translate([0, 0, p]) mirror([0, 0, 1]) { if (pes) flange(); else placa_flange(); }  // no chão, ou no topo do pé
+        if (q[0] == 0 && pes) translate([0, 0, -pes_h]) ponteira();
     }
 }
 
 module cil_tabuas() {
-    echo("PARAMS", [D, t, w, p, A]);
+    echo("PES", pes ? pes_h : 0); echo("PARAMS", [D, t, w, p, A]);
+    // Furos, para o guia (web/guia.js): [placa por baixo da tábua, placa por cima, raio do copo,
+    // altura do furo lateral por baixo e por cima da tábua, a contar dela, idem na ponteira, parafuso]
+    echo("GUIA", [bar ? [for (s = [-1, 1], y = [bar_a, -bar_b]) [s*bar_hx, s*y]]  : [for (x = [-1, 1], y = [-1, 1]) [x*cil_a, y*cil_b]],
+                  bar ? [for (s = [-1, 1], y = [bar_a, -bar_b]) [-s*bar_hx, s*y]] : [for (x = [-1, 1], y = [-1, 1]) [x*cil_b, y*cil_a]],
+                  bar ? bar_ey/2 : cil_re, p + (bar ? bar_g/2 : 0.65*cil_g), p + (bar ? bar_g/2 : 0.35*cil_g), p + pt_g/2, screw_len]);
     echo("APOIOS", [ap_ly, FL, [for (k = [0:1:CN]) cil_zb(k)], [for (j = [0:1:CN-1]) CL[j][0]]]);
     for (m = MODS) echo("MODULO", m);
     if (len(linhas) > 0) echo("COMPOSICAO", [largura_total, altura_total, linhas]);
@@ -525,15 +593,16 @@ module cil_tabuas() {
             echo("TABUA", [o, s, "x"]);
             translate(o) cube(s);
         }
-        for (q = CIL_PRUMOS, y = CIL_YS) {
-            o = [q[1], y, cil_z0(q[0])];
+        for (q = concat([for (q = CIL_PRUMOS) [q[1], cil_z0(q[0]), cil_len(q[0])]],
+                        [for (x = CIL_PES) [x, p - pes_h, cil_pe_len]]), y = CIL_YS) {
+            o = [q[0], y, q[1]];
             if (bar) {
-                ob = o - [bar_x/2, bar_y/2, 0]; sb = [bar_x, bar_y, cil_len(q[0])];
+                ob = o - [bar_x/2, bar_y/2, 0]; sb = [bar_x, bar_y, q[2]];
                 echo("BARROTE", [ob, sb, "z"]);
                 translate(ob) cube(sb);
             } else {
-            echo("CILINDRO", [o, cil_d, cil_len(q[0])]);   // centro da base, diâmetro, comprimento
-            translate(o) cylinder(d = cil_d, h = cil_len(q[0]), $fn = 48);
+            echo("CILINDRO", [o, cil_d, q[2]]);   // centro da base, diâmetro, comprimento
+            translate(o) cylinder(d = cil_d, h = q[2], $fn = 48);
             }
         }
     }
@@ -550,6 +619,11 @@ module at_corner(X, Z, sx, sy, sz) {
 module conectores() { if (cil) cil_conectores(); else tab_conectores(); }
 module tabuas()     { if (cil) cil_tabuas();     else tab_tabuas(); }
 
+// Cantos no chão, que levam pés altos
+PES1 = !cil && pes ? [for (q = SIMPLES) if (q[1] <= 0 && q[3] == 0) q] : [];
+PES2 = !cil && pes ? [for (q = DUPLOS)  if (q[1] <= 0 && q[2] == 0) q] : [];
+function pe_y(sy) = sy == 1 ? A/2 : costas ? (Y1 + A)/2 : (w + A)/2;   // furo da base (ver canto2 e canto3)
+
 module tab_conectores() {
     for (q = SIMPLES) {
         at_corner(q[0], q[1], q[2], 0, q[3]) canto3();
@@ -560,6 +634,10 @@ module tab_conectores() {
         at_corner(q[0], q[1], 0, 1, q[2]) duplo2();
     }
     for (q = CLIPS) at_corner(q[0], q[1], 0, 0, q[2]) clip();
+    // pés altos: centrados no furo de cada placa, à frente e atrás
+    for (q = PES1, sy = [0,1]) at_corner(q[0], 0, q[2], sy, 0)
+        translate([(sy == 0 && costas ? (w + X1)/2 : pe_fx) - (pe_fx - XI/2), pe_y(sy), 0]) mirror([0,0,1]) pe_alto(1);
+    for (q = PES2, sy = [0,1]) at_corner(q[0], 0, 0, sy, 0) translate([0, pe_y(sy), 0]) mirror([0,0,1]) pe_alto(2);
     for (q = CALCOS, sy = [0,1]) if (sy == 0 || q[2]) translate([q[0], 0, q[1] - p]) at_corner(0, 0, 0, sy, 0) calco();
 }
 
@@ -574,7 +652,12 @@ function tabuas_lista(m) = let(x0 = m[0], z0 = m[1], L = m[2], h = m[3], hs = h 
 ] : []);
 
 module tab_tabuas() {
-    echo("PARAMS", [D, t, w, p, A]);   // usado pelo render
+    echo("PES", pes ? pes_h : 0); echo("PARAMS", [D, t, w, p, A]);   // usado pelo render
+    // Furos, para o guia de montagem (web/guia.js), nas coordenadas do canto inferior-traseiro:
+    // [base [x, y à frente, y atrás], por fora [y à frente, y atrás, z], por dentro [x, y à frente, y atrás, z],
+    //  costas [x, z], desvio do pé simples, parafuso, parafuso do pé]
+    echo("GUIA", [[(w + XI)/2, A/2, pe_y(0)], [A/2, (w + A)/2, ZF], [XI, A/2, costas ? (Y1 + A)/2 : (w + A)/2, ZI],
+                  [(XI + A)/2, ZF], XI/2 - pe_fx, screw_len, pe_screw]);
     for (m = MODS) echo("MODULO", m);
     if (len(modulos) == 0 && len(linhas) > 0) echo("COMPOSICAO", [largura_total, altura_total, linhas]);
     echo("DUPLOS", DUPLOS);
@@ -616,7 +699,7 @@ f_duplof = [4, 2];
 FUROS = len(SIMPLES) * (f_canto + f_frente) + n_duplo * (f_duplo + f_duplof)
       + n_clip * [2, 1] + n_calco * [1, 0];
 LARG = max([for (m = MODS) mright(m)]) - min([for (m = MODS) m[0]]);
-ALT  = max([for (m = MODS) mtop(m)]);
+ALT  = max([for (m = MODS) mtop(m)]) + (pes ? pes_h : 0);
 VAO_MAX = 45 * t;                       // vão a partir do qual uma prateleira com livros verga
 
 module tab_relatorio() {
@@ -630,8 +713,11 @@ module tab_relatorio() {
         echo(str("AVISO: módulo ", m, ": prateleira de ", m[2] - 2*w, " mm verga com livros (máx. ~", VAO_MAX, " mm em ", t, " mm)"));
     echo(str("IMPRESSÃO: canto=", n_canto, " canto_espelho=", n_canto_e,
              " canto_frente=", n_canto, " canto_frente_espelho=", n_canto_e,
-             " duplo=", n_duplo, " duplo_frente=", n_duplo, " clip=", n_clip, " calco=", n_calco));
-    echo(str("PARAFUSOS 3,5 x ", screw_len, " (máx.): ", FUROS[0]));
+             " duplo=", n_duplo, " duplo_frente=", n_duplo, " clip=", n_clip, " calco=", n_calco,
+             pes ? str(" pe_simples=", 2*len(PES1), " pe_duplo=", 2*len(PES2)) : ""));
+    f_pes = furos ? 2*len(PES1) + 4*len(PES2) : 0;     // os furos dos pés servem também para a base
+    echo(str("PARAFUSOS 3,5 x ", screw_len, " (máx.): ", FUROS[0] - f_pes));
+    if (pes) echo(str("PARAFUSOS 3,5 x ", pe_screw, " (nos pés): ", f_pes));
     echo(str("CAPAS (máx.): ", capas && furos ? FUROS[1] : 0));
     echo(str("Estante: ", LARG, " x ", D, " x ", ALT, " mm"));
 }
@@ -639,14 +725,16 @@ module tab_relatorio() {
 // --- Com cilindros ou barrotes
 CIL_CORTES = concat(
     [for (q = CIL_PRATS) ["prateleira", arred(q[2]), D]],
-    [for (q = CIL_PRUMOS, y = CIL_YS) [bar ? str("barrote ", bar_x, "×", bar_y) : str("cilindro Ø", cil_d), arred(cil_len(q[0])), ap_ly]]);
+    [for (q = CIL_PRUMOS, y = CIL_YS) [bar ? str("barrote ", bar_x, "×", bar_y) : str("cilindro Ø", cil_d), arred(cil_len(q[0])), ap_ly]],
+    [for (x = CIL_PES, y = CIL_YS) [bar ? str("barrote ", bar_x, "×", bar_y) : str("cilindro Ø", cil_d), arred(cil_pe_len), ap_ly]]);
 module cil_relatorio() {
     lista  = [for (u = unicos(CIL_CORTES)) [conta(CIL_CORTES, u), u[0], u[1], u[2]]];
     n_cil  = 2 * len(CIL_PRUMOS);
-    n_fl   = 2 * n_cil;
-    n_pe   = 2 * len(cil_xs(0));
+    n_pt   = 2 * len(CIL_PES);              // ponteiras, uma por pé
+    n_fl   = 2 * n_cil + n_pt;
+    n_pe   = pes ? 0 : 2 * len(cil_xs(0));
     area   = soma([for (q = CIL_PRATS) q[2] * D]) / 1e6;
-    metros = 2 * soma([for (q = CIL_PRUMOS) cil_len(q[0])]) / 1000;
+    metros = 2 * soma([for (q = CIL_PRUMOS) cil_len(q[0])]) / 1000 + n_pt * cil_pe_len / 1000;
     echo(str("LISTA DE CORTE (tábuas de ", t, " mm e ", ap_nome, "s de ", bar ? str(bar_x, " × ", bar_y) : cil_d, " mm, comprimento no sentido do veio):"));
     for (q = lista) echo(str("  ", q[0], " x ", q[1], "  ", q[2], " x ", q[3]));
     for (q = lista) echo("CORTE", q);
@@ -658,14 +746,18 @@ module cil_relatorio() {
     for (q = CIL_MEIO)
         echo(str("AVISO: módulo ", q[0], ": o ", ap_nome, " em x=", arred(q[1]),
                  " assenta a meio de uma prateleira, que verga com o peso de cima; alinha-o com um da linha de baixo"));
-    echo(str("IMPRESSÃO: ", bar ? "encaixe" : "flange", "=", n_fl, " pe=", n_pe));
+    echo(str("IMPRESSÃO: ", bar ? "encaixe" : "flange", "=", n_fl, pes ? str(" ponteira=", n_pt) : str(" pe=", n_pe)));
     // o parafuso do copo não pode furar o apoio do outro lado
     copo_len = max([for (L = screw_lens) if (L <= screw_len && L - w <= ap_ly - 5) L]);
     if (copo_len == screw_len)
-        echo(str("PARAFUSOS 3,5 x ", screw_len, bar ? " (4 por placa, 1 por encaixe): " : " (4 por flange e por pé, 1 por copo): ", furos ? 5*n_fl + 4*n_pe : 0));
+        echo(str("PARAFUSOS 3,5 x ", screw_len, 
+            bar ? (pes ? " (4 por placa, 1 por encaixe e por ponteira): " : " (4 por placa, 1 por encaixe): ")
+                : (pes ? " (4 por flange, 1 por copo e por ponteira): " : " (4 por flange e por pé, 1 por copo): "), furos ? 5*n_fl + 4*n_pe + n_pt : 0));
     else {
-        echo(str("PARAFUSOS 3,5 x ", screw_len, bar ? " (4 por placa): " : " (4 por flange e por pé): ", furos ? 4*n_fl + 4*n_pe : 0));
-        echo(str("PARAFUSOS 3,5 x ", copo_len, bar ? " (1 por encaixe): " : " (1 por copo): ", furos ? n_fl : 0));
+        echo(str("PARAFUSOS 3,5 x ", screw_len, bar ? " (4 por placa): " : pes ? " (4 por flange): " : " (4 por flange e por pé): ", furos ? 4*n_fl + 4*n_pe : 0));
+        echo(str("PARAFUSOS 3,5 x ", copo_len, 
+            bar ? (pes ? " (1 por encaixe e por ponteira): " : " (1 por encaixe): ")
+                : (pes ? " (1 por copo e por ponteira): " : " (1 por copo): "), furos ? n_fl + n_pt : 0));
     }
     echo(str("Estante: ", LARG, " x ", D, " x ", ALT, " mm"));
 }
@@ -678,6 +770,7 @@ if (cil) cil_relatorio(); else tab_relatorio();
 if      (cil && !bar && part == "flange") flange();
 else if (bar && part == "encaixe")       encaixe();
 else if (cil && part == "pe")            { if (bar) placa_encaixe(); else placa_flange(); }
+else if (cil && part == "ponteira")      ponteira();
 else if (part == "conectores")           conectores();
 else if (part == "tabuas")               tabuas();
 else if (cil)                            { assert(part == "montagem", str("a peça ", part, " não existe na versão com ", ap_nome, "s")); montagem(); }
@@ -689,7 +782,9 @@ else if (part == "duplo")                print_tras() duplo3();
 else if (part == "duplo_frente")         print_frente() duplo2();
 else if (part == "clip")                 { if (costas) print_clip() clip(); else echo("sem costas: não há clip"); }
 else if (part == "calco")                calco();
+else if (part == "pe_simples")           pe_alto(1);
+else if (part == "pe_duplo")             pe_alto(2);
 else if (part == "capa")                 capa();
 else if (part == "capas")                capas_placa();
-else if (part == "flange" || part == "encaixe" || part == "pe") echo("só nas versões com cilindros ou barrotes");
+else if (part == "flange" || part == "encaixe" || part == "pe" || part == "ponteira") echo("só nas versões com cilindros ou barrotes");
 else                                     montagem();

@@ -1,5 +1,5 @@
 {
-  "_leia": "Rótulos e limites dos campos. Os valores por omissão NÃO estão aqui: vêm do estante.scad (exportação .param do OpenSCAD). Um parâmetro novo no .scad aparece sozinho em 'Mais opções', sem limites. Os asserts do modelo continuam a valer: se uma combinação os violar, a página mostra a mensagem do assert. A composição (linhas, largura_total, altura_total) edita-se no editor de linhas; W, H, N e R (a grelha) só servem para a composição inicial. \"estilo\": \"tabuas\", \"cilindros\" ou \"barrotes\" (uma ou várias, separadas por espaços) mostra o campo só nessa versão da estante. \"rotulo_en\" e \"ajuda_en\" são os textos em inglês.",
+  "_leia": "Rótulos e limites dos campos. Os valores por omissão NÃO estão aqui: vêm do estante.scad (exportação .param do OpenSCAD). Um parâmetro novo no .scad aparece sozinho em 'Mais opções', sem limites. Os asserts do modelo continuam a valer: se uma combinação os violar, a página mostra a mensagem do assert. A composição (linhas, largura_total, altura_total) edita-se no editor de linhas; W, H, N e R (a grelha) só servem para a composição inicial. \"estilo\": \"tabuas\", \"cilindros\" ou \"barrotes\" (uma ou várias, separadas por espaços) mostra o campo só nessa versão da estante. \"rotulo_en\" e \"ajuda_en\" são os textos em inglês. \"se\": \"pes\" só mostra o campo quando essa opção está ligada.",
   "ocultos": [
     "part",
     "$fn",
@@ -19,6 +19,8 @@
     "cil_d",
     "bar_x",
     "bar_y",
+    "pes",
+    "pes_h",
     "costas",
     "c",
     "furos",
@@ -259,6 +261,21 @@
       "max": 60,
       "passo": 1,
       "estilo": "barrotes"
+    },
+    "pes": {
+      "rotulo": "Pés altos",
+      "rotulo_en": "Raised feet"
+    },
+    "pes_h": {
+      "rotulo": "Altura dos pés",
+      "rotulo_en": "Foot height",
+      "unidade": "mm",
+      "min": 60,
+      "max": 200,
+      "passo": 1,
+      "ajuda": "Soma-se à altura total.",
+      "ajuda_en": "Added to the total height.",
+      "se": "pes"
     }
   }
 }

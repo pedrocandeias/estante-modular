@@ -21,10 +21,10 @@
       }
     })();
   </script>
-  <title data-en='Estante modular: pine shelf configurator'>Estante modular: configurador de estantes em pinho</title>
+  <title data-en='STANT: modular pine shelf configurator'>STANT: configurador de estantes modulares em pinho</title>
   <meta name="author" content="Pedro Candeias">
   <meta name="theme-color" content="#cbdcd6">
-  <meta name="description" data-en-content="Design a modular pine shelf, as boxes or with shelves on wooden dowels or battens, see it in 3D, get the cut list and download the connectors to print." content="Compõe uma estante modular em pinho, em caixas ou com prateleiras sobre cilindros ou barrotes de madeira, vê-a em 3D, tira a lista de corte e descarrega os conectores para imprimir.">
+  <meta name="description" data-en-content="STANT is a modular pine shelf. Design it as boxes or with shelves on wooden dowels or battens, see it in 3D, get the cut list and download the connectors to print." content="STANT é uma estante modular em pinho. Compõe-na em caixas ou com prateleiras sobre cilindros ou barrotes de madeira, vê-a em 3D, tira a lista de corte e descarrega os conectores para imprimir.">
   <link rel="alternate" hreflang="pt" href="https://pedrocandeias.github.io/estante-modular/?lang=pt">
   <link rel="alternate" hreflang="en" href="https://pedrocandeias.github.io/estante-modular/?lang=en">
   <link rel="alternate" hreflang="x-default" href="https://pedrocandeias.github.io/estante-modular/">
@@ -53,7 +53,7 @@
       <img class="cena" data-cena="barrotes" data-src="img/barrotes-1280.jpg" data-srcset="img/barrotes-1280.jpg 1280w, img/barrotes-2560.jpg 2560w" sizes="100vw" width="2560" height="1440" alt="A mesma estante com prateleiras sobre barrotes" data-en-alt="The same shelf with boards on battens">
     </div>
     <header class="barra">
-      <p class="marca"><img src="logo-horizontal.svg" alt="Estante modular" width="222" height="40"></p>
+      <p class="marca"><img src="logo-horizontal.svg" alt="STANT" width="180" height="56"><span lang="en">Shelving Toolkit: Adjust, Nest, Tighten</span></p>
       <nav class="linguas" aria-label="Língua" data-en-aria-label="Language">
         <a href="?lang=pt" lang="pt" hreflang="pt">Português</a>
         <a href="?lang=en" lang="en" hreflang="en">English</a>
@@ -62,10 +62,10 @@
     </header>
     <h1 data-en="A shelf made to fit your wall">Uma estante à medida da tua parede</h1>
     <div class="entrada-texto">
-      <p data-en="Pine boards with straight cuts and 3D-printed connectors. Design it here and leave with the cut list and the parts to print.">Tábuas de pinho cortadas a direito e conectores impressos em 3D. Desenha-a aqui e leva a lista de corte e as peças a imprimir.</p>
+      <p data-en="STANT is a modular pine shelf: boards with straight cuts and 3D-printed connectors. Design it here and leave with the cut list and the parts to print.">STANT é uma estante modular em pinho, com conectores impressos em 3D. Desenha-a aqui e leva a lista de corte e as peças a imprimir.</p>
       <p class="acoes-abertura">
         <a class="botao" href="#configurador" id="comecar" data-en="Design your shelf">Desenhar a estante</a>
-        <a href="https://github.com/pedrocandeias/estante-modular#readme" data-en="Assembly instructions" data-en-href="https://github.com/pedrocandeias/estante-modular/blob/main/README.en.md">Instruções de montagem</a>
+        <a href="guia.html" class="ir-guia" data-en="Assembly guide">Guia de montagem</a>
       </p>
     </div>
     <div class="escolha" role="group" aria-label="Versão da estante" data-en-aria-label="Shelf version">
@@ -73,7 +73,6 @@
       <button type="button" data-ver="cilindros" aria-pressed="false" data-en="Dowels">Cilindros</button>
       <button type="button" data-ver="barrotes" aria-pressed="false" data-en="Battens">Barrotes</button>
     </div>
-    <p class="autor" data-en='A project by <strong>Pedro Candeias</strong>'>Um projeto de <strong>Pedro Candeias</strong></p>
   </section>
 
   <section class="produto">
@@ -158,6 +157,21 @@
           <img src="img/barrotes-detalhe.jpg" width="1040" height="1300" loading="lazy" alt="">
           <span><strong data-en='Battens'>Barrotes</strong><small data-en='Shelves on rectangular posts'>Prateleiras em apoios retangulares</small></span>
         </label>
+      </fieldset>
+
+      <fieldset id="cor" class="cores">
+        <legend><span data-en='Connector colour'>Cor dos conectores</span> <output id="cor-nome"></output></legend>
+        <div class="amostras">
+          <label class="cor" style="--c: #ea8570"><input type="radio" name="cor" value="#ea8570" checked><span class="sr" data-en='Salmon'>Salmão</span></label>
+          <label class="cor" style="--c: #f4f2ec"><input type="radio" name="cor" value="#f4f2ec"><span class="sr" data-en='White'>Branco</span></label>
+          <label class="cor" style="--c: #8d9492"><input type="radio" name="cor" value="#8d9492"><span class="sr" data-en='Grey'>Cinzento</span></label>
+          <label class="cor" style="--c: #23282a"><input type="radio" name="cor" value="#23282a"><span class="sr" data-en='Black'>Preto</span></label>
+          <label class="cor" style="--c: #0f5f57"><input type="radio" name="cor" value="#0f5f57"><span class="sr" data-en='Green'>Verde</span></label>
+          <label class="cor" style="--c: #2f5d8c"><input type="radio" name="cor" value="#2f5d8c"><span class="sr" data-en='Blue'>Azul</span></label>
+          <label class="cor" style="--c: #e0ab3a"><input type="radio" name="cor" value="#e0ab3a"><span class="sr" data-en='Mustard'>Mostarda</span></label>
+          <label class="cor cor-outra"><input type="color" id="cor-livre" value="#7a4fa3"><span data-en='Other'>Outra</span></label>
+        </div>
+        <p class="ajuda" data-en='Only changes the preview: the printed colour comes from the filament.'>Só muda a pré-visualização: a cor da peça é a do filamento.</p>
       </fieldset>
 
       <h2 data-en='Layout'>Composição</h2>
@@ -276,6 +290,7 @@
           <tfoot><tr><th>Total</th><th class="num" id="total-pecas"></th><th></th></tr></tfoot>
         </table>
         <button type="button" id="zip" class="botao" disabled data-en='Download all STL files (ZIP)'>Descarregar todos os STL (ZIP)</button>
+        <a href="guia.html" class="botao botao-leve ir-guia" data-en='Illustrated assembly guide'>Guia de montagem ilustrado</a>
         <p class="sub" id="zip-estado" role="status"></p>
       </div>
 
@@ -293,10 +308,10 @@
   <footer class="rodape">
     <img src="logo.svg" alt="" width="44" height="44">
     <div>
-    <p class="rodape-autor" data-en='Estante modular (Portuguese for “modular shelf”), designed by <strong>Pedro Candeias</strong>. <a href="https://github.com/pedrocandeias/estante-modular/blob/main/README.en.md">Code and model on GitHub</a>'>Estante modular, concebida por <strong>Pedro Candeias</strong>. <a href="https://github.com/pedrocandeias/estante-modular">Código e modelo no GitHub</a></p>
-    <p data-en='You may use, adapt and share it, commercially too, as long as you credit the author: <a rel="license" href="https://creativecommons.org/licenses/by/4.0/deed.en">CC BY 4.0</a> licence.'>Podes usar, adaptar e partilhar, também para fins comerciais, desde que indiques o autor: licença <a rel="license" href="https://creativecommons.org/licenses/by/4.0/deed.pt">CC BY 4.0</a>.</p>
-    <p><span data-en='Everything is worked out by <a href="estante.scad" id="link-scad">estante.scad</a> itself, running in your browser with OpenSCAD in WebAssembly. Nothing is sent to a server.'>Tudo é calculado pelo próprio <a href="estante.scad" id="link-scad">estante.scad</a>, a correr no teu browser com o OpenSCAD em WebAssembly. Nada é enviado para um servidor.</span>
-    <span id="versao"></span></p>
+    <p class="rodape-autor"><strong>Pedro Candeias</strong></p>
+    <p data-en='<a href="https://github.com/pedrocandeias/estante-modular/blob/main/README.en.md">Code and model on GitHub</a>. <a rel="license" href="https://creativecommons.org/licenses/by/4.0/deed.en">CC BY 4.0</a> licence.'><a href="https://github.com/pedrocandeias/estante-modular">Código e modelo no GitHub</a>. Licença <a rel="license" href="https://creativecommons.org/licenses/by/4.0/deed.pt">CC BY 4.0</a>.</p>
+    <p data-en="The name comes from <em>Shelving Toolkit: Adjust, Nest, Tighten</em>.">O nome vem de <em lang="en">Shelving Toolkit: Adjust, Nest, Tighten</em> (kit de estantes: ajusta, encaixa, aperta).</p>
+    <p id="versao"></p>
     </div>
   </footer>
 </body>

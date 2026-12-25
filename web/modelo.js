@@ -293,6 +293,19 @@ export function desenhoPrumos(mods, k) {
   return { prateleiras, prumos };
 }
 
+// Pés altos, vistos de frente: [{x, z, l, a}], de z = -pes_h até à estante. Nas caixas, um por
+// lateral no chão; com cilindros ou barrotes, o apoio continua até ao chão.
+export function desenhoPes(mods, k) {
+  if (!k.pes || !mods.length) return [];
+  const h = k.pes_h;
+  if (k.estilo && k.estilo !== "tabuas") {
+    const larg = k.estilo === "barrotes" ? k.bar_x : k.cil_d;
+    return eixos(linhasDeModulos(mods)[0].arestas, ladoFlange(k) / 2).map((x) => ({ x: x - larg / 2, z: -h, l: larg, a: h }));
+  }
+  const l = 2 * k.w + k.t;
+  return mods.filter((m) => m.z <= 0).flatMap((m) => [m.x, m.x + m.l - l].map((x) => ({ x, z: -h, l, a: h })));
+}
+
 // Módulos citados numa mensagem do modelo ("módulo [0, 450, 440, 555]: ...")
 export function modulosNaMensagem(texto) {
   return [...String(texto).matchAll(/\[\s*(-?[\d.]+),\s*(-?[\d.]+),\s*(-?[\d.]+),\s*(-?[\d.]+)\s*\]/g)]

@@ -1,6 +1,6 @@
 // Editor da composição (linhas de módulos) e vista de frente em SVG.
 // A vista desenha-se logo, em JS; o OpenSCAD corre depois para as listas e o 3D.
-import { resolverLinhas, verificarApoio, desenhoPrumos } from "./modelo.js";
+import { resolverLinhas, verificarApoio, desenhoPrumos, desenhoPes } from "./modelo.js";
 import { LOCAL, T } from "./idioma.js";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -139,10 +139,10 @@ export class EditorComposicao {
     if (!mods.length) return;
     const larg = Math.max(...mods.map((m) => m.x + m.l), this.comp.largura_total);
     const alt = Math.max(...mods.map((m) => m.z + m.a), 1);
-    const margem = Math.max(larg, alt) * 0.04;
+    const margem = Math.max(larg, alt) * 0.04, pes = desenhoPes(mods, this.apoio), hp = pes.length ? this.apoio.pes_h : 0;
     const s = svg("svg", {
-      viewBox: `${-margem} ${-margem} ${larg + 2 * margem} ${alt + 2 * margem}`,
-      role: "img", "aria-label": `${T("Vista de frente", "Front view")}: ${mods.length} ${T("módulos", "modules")}, ${fmt(larg)} × ${fmt(alt)} mm`,
+      viewBox: `${-margem} ${-margem} ${larg + 2 * margem} ${alt + hp + 2 * margem}`,
+      role: "img", "aria-label": `${T("Vista de frente", "Front view")}: ${mods.length} ${T("módulos", "modules")}, ${fmt(larg)} × ${fmt(alt + hp)} mm`,
     });
     const g = svg("g", { transform: `translate(0 ${alt}) scale(1 -1)` });   // z para cima
     const igual = (m, q) => [m.x, m.z, m.l, m.a].every((x, i) => Math.abs(x - q[i]) < 0.6);
@@ -156,6 +156,7 @@ export class EditorComposicao {
         class: `mod${prumos ? " mod-aberto" : ""}${erro ? " mod-erro" : aviso ? " mod-aviso" : ""}`, "stroke-width": traco * (erro || aviso ? 3 : 1.5),
       }));
     }
+    for (const r of pes) g.append(svg("rect", { x: r.x, y: r.z, width: r.l, height: r.a, class: prumos ? "prumo" : "pe-alto", "stroke-width": traco * 0.7 }));
     if (prumos) {
       const d = desenhoPrumos(mods, this.apoio);
       for (const [lista, classe] of [[d.prumos, "prumo"], [d.prateleiras, "prateleira"]])
@@ -193,4 +194,5 @@ export const EXEMPLO = {
 export const IMAGENS = {
   largura_total: 2400, altura_total: 1200,
   linhas: [[440, [800, 400, 400, 800]], [400, [800, 800]], [360, [800]]],
+  pes: true, pes_h: 100,
 };

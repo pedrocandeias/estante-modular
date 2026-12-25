@@ -128,7 +128,18 @@ function prumos(mods, k, carga) {
         R[j] = mais(R[j], vezes(P, 1 - r)); R[j + 1] = mais(R[j + 1], vezes(P, r));
       }
     }
-    if (i === 0) { for (const r of R) { chao[0] += r[0]; chao[1] += r[1]; } break; }
+    if (i === 0) {
+      if (k.pes) {                                   // os pés: o mesmo apoio, até à ponteira no chão
+        const h = k.pes_h - k.p;
+        ap.forEach((X, j) => {
+          R[j] = mais(R[j], [2 * area * h * rho, 0]);
+          const N = vezes(R[j], 0.5);
+          elementos.push({ tipo: "apoio", d: { x: X - larg / 2, z: k.p - k.pes_h, l: larg, a: h }, verif: [coluna(N, area, giro, h), esmaga(N, contacto)] });
+        });
+      }
+      for (const r of R) { chao[0] += r[0]; chao[1] += r[1]; }
+      break;
+    }
     const z = zb(i - 1) + k.t + k.p, h = zb(i) - k.p - z;
     deCima = ap.map((X, j) => {
       const P = mais(R[j], [2 * area * h * rho, 0]), N = vezes(P, 0.5);   // um à frente e outro atrás

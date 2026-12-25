@@ -1,6 +1,7 @@
 // Simulação de peso na página: o cursor da carga, o desenho da estante a vergar e o que
 // se lê dele. As contas estão em peso.js.
 import { uso, TETO } from "./peso.js";
+import { desenhoPes } from "./modelo.js";
 import { LOCAL, T } from "./idioma.js";
 
 const $ = (s) => document.querySelector(s);
@@ -117,12 +118,15 @@ export class Simulador {
     const { mods, k } = this.peso;
     const larg = Math.max(...mods.map((m) => m.x + m.l)), alt = Math.max(...mods.map((m) => m.z + m.a));
     const folgaTopo = 170, mg = larg * 0.015, maior = Math.max(larg, alt);
+    const pes = desenhoPes(mods, k), hp = pes.length ? k.pes_h : 0;
     const exagero = Math.min(EXAGERO, 90 / Math.max(...estados.map((e) => e.desce), 0.1));
     const pior = estados.reduce((a, b) => (b.u > a.u ? b : a)).u;
-    const s = svg("svg", { viewBox: `${-mg} ${-folgaTopo} ${larg + 2 * mg} ${alt + folgaTopo + mg}`, role: "img",
+    const s = svg("svg", { viewBox: `${-mg} ${-folgaTopo} ${larg + 2 * mg} ${alt + hp + folgaTopo + mg}`, role: "img",
       "aria-label": T(`Estante de frente com ${kgm} kg por metro: ${pior > 1 ? "passa o limite" : "aguenta"}`, `Front view of the shelf with ${kgm} kg per metre: ${pior > 1 ? "over the limit" : "it holds"}`) });
     const Y = (z) => alt - z, traco = maior / 700;
     const classe = (u) => (u > 1 ? "passa" : u > PERTO ? "perto" : "madeira");
+    if (!k.estilo || k.estilo === "tabuas")   // os pés das caixas não são de madeira: ficam fora da conta
+      for (const r of pes) s.append(svg("rect", { class: "pe-alto", x: r.x, y: Y(0), width: r.l, height: r.a }));
     // A curva da tábua, em pontos [x, quanto desce no desenho]
     const curva = new Map();
     for (const { el } of estados) if (el.flecha) {

@@ -1,8 +1,10 @@
-![Estante modular](web/logo-horizontal.svg)
+![STANT](web/logo-horizontal.svg)
 
 **Português** | [English](README.en.md)
 
-# Estante modular em pinho com conectores impressos
+# STANT: estante modular em pinho com conectores impressos
+
+*Shelving Toolkit: Adjust, Nest, Tighten* (kit de estantes: ajusta, encaixa, aperta)
 
 Um projeto de **Pedro Candeias**. Configurador online: https://pedrocandeias.github.io/estante-modular/
 
@@ -51,6 +53,7 @@ O plástico só posiciona e trava as tábuas.
 | `build.sh` | regenera os STL e a lista de corte; `./build.sh render` faz também os renders |
 | `render/render.py` | cena Blender/Cycles (pinho, tijoleira, rodapé de nogueira) |
 | `render/imagens.sh` | imagens da página (`web/img/`): a estante em degraus nas três versões, em estúdio |
+| `web/guia.html`, `web/guia.js`, `web/desenho.js` | guia de montagem ilustrado, desenhado a partir do próprio modelo |
 | `web/` | configurador online (GitHub Pages) |
 | `teste/` | teste do `estante.scad` com o OpenSCAD em WebAssembly do configurador |
 
@@ -63,6 +66,7 @@ As medidas mudam-se no topo do `estante.scad`:
 | `bar_x`, `bar_y`, `bar_g` | com barrotes: largura (vista de frente), fundo e profundidade do encaixe |
 | `t` | espessura das tábuas (12 mm ou mais); os conectores, a lista de corte e o comprimento dos parafusos acompanham |
 | `D` | profundidade exterior, igual em todos os módulos |
+| `pes`, `pes_h` | pés altos (`true`/`false`, por omissão sem) e a altura deles; ver [Pés](#pés) |
 | `costas` | `true`/`false`: módulos com ou sem fundo (por omissão, sem) |
 | `linhas`, `largura_total`, `altura_total` | composição por linhas (ver abaixo) |
 | `modulos` | composição livre: lista de `[x, z, largura, altura]` |
@@ -104,6 +108,22 @@ Com `costas = false` não há `clip`, os cantos traseiros passam a ser mangas fe
 atrás (imprimem de pé, como os da frente) e o `duplo` traseiro aparafusa as laterais
 por dentro do cubo, como o `duplo_frente`. **Sem fundo a estante não tem travamento
 diagonal: tem de ser fixa à parede**, de preferência em todos os níveis.
+
+### Pés
+
+Com `pes = true` a estante levanta-se do chão `pes_h` mm (80 por omissão), que se somam à
+`altura_total`. O resto da estante não muda.
+
+- **Caixas:** o pé é impresso. `pe_simples` fica sob os cantos das pontas e `pe_duplo` entre dois
+  módulos lado a lado, sempre na linha das laterais. É oco e aparafusa-se por dentro, através da
+  placa do canto, à base: estes parafusos são mais compridos (3,5 × 20 com pinho de 18 mm) e
+  substituem os que o canto já levava ali. Precisa de uma chave de fendas mais comprida do que o pé.
+- **Cilindros e barrotes:** o pé é o próprio apoio, que continua até ao chão. No lugar da placa
+  `pe` entra mais um copo (ou encaixe) por baixo da prateleira, e a `ponteira` remata o pé.
+  Altura mínima: 58 mm com as medidas por omissão.
+
+A simulação de peso conta os pés de madeira, mas não os impressos.
+Com pés a estante tomba mais facilmente: é mais uma razão para a fixar à parede.
 
 ## Peso
 
@@ -277,10 +297,13 @@ Os furos das paredes (laterais e costas, 4 mm de plástico) têm um caixilho de
 
 ## Montagem
 
-1. Pousa os conectores de baixo, encaixa a base e aparafusa-a pelos pés.
+O configurador faz um **guia ilustrado** da estante que desenhaste, para imprimir ou guardar em PDF
+(botão "Guia de montagem ilustrado"). O mesmo por palavras:
+
+1. Encaixa os conectores de baixo, de lado, nas pontas das bases, e aparafusa-os pela placa. É mais fácil com a fila virada ao contrário.
 2. Encaixa as laterais e as costas em cima da base e aparafusa-as pelas paredes.
    Põe as capas no fim, depois de tudo apertado.
-3. Encaixa os conectores de cima, pousa o tampo e aparafusa-o pelas placas de cima.
+3. Monta a fila de cima da mesma maneira (tampos e conectores, já aparafusados) e baixa-a sobre as laterais.
 4. Os cubos de cima assentam diretamente nos de baixo. Onde um pé não coincide com
    um conector de baixo, aparafusa primeiro um `calco` ao tampo de baixo.
 5. Para travar a estrutura, aparafusa madeira a madeira, sem passar pelo plástico:
@@ -406,5 +429,5 @@ usar, adaptar e partilhar, também para fins comerciais, desde que indiques o au
 ponhas a ligação para a licença e digas se fizeste alterações. Texto completo em
 [LICENSE](LICENSE).
 
-Atribuição sugerida: «Estante modular, de Pedro Candeias, CC BY 4.0,
+Atribuição sugerida: «STANT, estante modular de Pedro Candeias, CC BY 4.0,
 https://github.com/pedrocandeias/estante-modular».
