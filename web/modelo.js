@@ -302,7 +302,7 @@ export function desenhoPrumos(mods, k) {
   return { prateleiras, prumos };
 }
 
-// Pés altos, vistos de frente: [{x, z, l, a}], de z = -pes_h até à estante. Nas caixas, um por
+// Pés, vistos de frente: [{x, z, l, a}], de z = -pes_h até à estante. Nas caixas, um por
 // lateral no chão; com cilindros ou barrotes, o apoio continua até ao chão.
 // Com cilindros ou barrotes, os pés baixos demais para levar madeira são impressos (pe_madeira
 // no estante.scad)

@@ -289,7 +289,7 @@ for (const estilo of ["cilindros", "barrotes"]) {
   ok(!new Peso({ largura_total: 1200, altura_total: 800, linhas: [[0, [0, 0]], [0, [580, 0]]] }, { ...k, estilo: "tabuas" }).valida, "peso: composição em conflito não dá resultado");
 }
 
-// 10. Pés altos: somam-se à altura, sem mexer no resto da estante
+// 10. Pés: somam-se à altura, sem mexer no resto da estante
 for (const estilo of ["tabuas", "cilindros", "barrotes"]) {
   const sem = { ...omissao, estilo, pes: false }, com = { ...omissao, estilo, pes: true, pes_h: 100 };
   const [a, b, con] = await Promise.all([correr(sem, "tabuas", "/estante.echo"), correr(com, "tabuas", "/estante.echo"), correr(com, "conectores", "/conectores.stl")]);

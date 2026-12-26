@@ -21,8 +21,8 @@
 //   "clip"                  grampo a meio da aresta das costas (só com costas)
 //   "calco"                 calço de p mm sob um pé que não assenta noutro conector
 //   "capa" | "capas"        tampa dos parafusos das paredes (uma / placa de cap_n)
-//   "pe_simples"            pé alto das pontas, sob um canto (só com pes)
-//   "pe_duplo"              pé alto entre dois módulos lado a lado (só com pes)
+//   "pe_simples"            pé das pontas, sob um canto (só com pes)
+//   "pe_duplo"              pé entre dois módulos lado a lado (só com pes)
 //   "conectores" | "tabuas" | "montagem"   (pré-visualização e render)
 //
 // Versão com cilindros (estilo = "cilindros"): em vez de laterais, cilindros de
@@ -48,7 +48,7 @@ costas = false; // fundo (costas) em cada módulo. Sem fundo a estante não tem
                // travamento diagonal: tem de ser fixa à parede.
 
 /* [Pés] */
-// Pés altos, por baixo da estante: somam-se à altura_total. Nas caixas são impressos; com
+// Pés, por baixo da estante: somam-se à altura_total. Nas caixas são impressos; com
 // cilindros ou barrotes, é o próprio apoio que continua até ao chão, com uma ponteira; se
 // forem baixos demais para isso (menos de 58 mm, de origem), são impressos numa só peça.
 pes   = false;
@@ -264,7 +264,7 @@ module clip() {
     }
 }
 
-// Pé alto das caixas, sob a placa de um canto simples (n=1) ou duplo (n=2), na linha das
+// Pé das caixas, sob a placa de um canto simples (n=1) ou duplo (n=2), na linha das
 // laterais. Oco, com paredes w; imprime com a face de cima (z=0) na mesa. Aparafusa-se por
 // dentro, através da placa do conector, à base: o parafuso é mais comprido (pe_screw).
 pe_t  = 4;                                   // face de cima do pé
@@ -637,7 +637,7 @@ module at_corner(X, Z, sx, sy, sz) {
 module conectores() { if (cil) cil_conectores(); else tab_conectores(); }
 module tabuas()     { if (cil) cil_tabuas();     else tab_tabuas(); }
 
-// Cantos no chão, que levam pés altos
+// Cantos no chão, que levam pés
 PES1 = !cil && pes ? [for (q = SIMPLES) if (q[1] <= 0 && q[3] == 0) q] : [];
 PES2 = !cil && pes ? [for (q = DUPLOS)  if (q[1] <= 0 && q[2] == 0) q] : [];
 function pe_y(sy) = sy == 1 ? A/2 : costas ? (Y1 + A)/2 : (w + A)/2;   // furo da base (ver canto2 e canto3)
@@ -652,7 +652,7 @@ module tab_conectores() {
         at_corner(q[0], q[1], 0, 1, q[2]) duplo2();
     }
     for (q = CLIPS) at_corner(q[0], q[1], 0, 0, q[2]) clip();
-    // pés altos: centrados no furo de cada placa, à frente e atrás
+    // pés: centrados no furo de cada placa, à frente e atrás
     for (q = PES1, sy = [0,1]) at_corner(q[0], 0, q[2], sy, 0)
         translate([(sy == 0 && costas ? (w + X1)/2 : pe_fx) - (pe_fx - XI/2), pe_y(sy), 0]) mirror([0,0,1]) pe_alto(1);
     for (q = PES2, sy = [0,1]) at_corner(q[0], 0, 0, sy, 0) translate([0, pe_y(sy), 0]) mirror([0,0,1]) pe_alto(2);

@@ -66,7 +66,7 @@ As medidas mudam-se no topo do `estante.scad`:
 | `bar_x`, `bar_y`, `bar_g` | com barrotes: largura (vista de frente), fundo e profundidade do encaixe |
 | `t` | espessura das tábuas (12 mm ou mais); os conectores, a lista de corte e o comprimento dos parafusos acompanham |
 | `D` | profundidade exterior, igual em todos os módulos |
-| `pes`, `pes_h` | pés altos (`true`/`false`, por omissão sem) e a altura deles; ver [Pés](#pés) |
+| `pes`, `pes_h` | pés (`true`/`false`, por omissão sem) e a altura deles; ver [Pés](#pés) |
 | `costas` | `true`/`false`: módulos com ou sem fundo (por omissão, sem) |
 | `linhas`, `largura_total`, `altura_total` | composição por linhas (ver abaixo) |
 | `modulos` | composição livre: lista de `[x, z, largura, altura]` |

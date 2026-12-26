@@ -43,13 +43,13 @@
     },
     {
       "part": "pe_simples",
-      "descricao": "Pé alto da ponta, aparafusado por dentro ao canto e à base",
-      "descricao_en": "Raised foot for the ends, screwed from inside to the corner and the base"
+      "descricao": "Pé da ponta, aparafusado por dentro ao canto e à base",
+      "descricao_en": "Foot for the ends, screwed from inside to the corner and the base"
     },
     {
       "part": "pe_duplo",
-      "descricao": "Pé alto entre dois módulos lado a lado",
-      "descricao_en": "Raised foot between two side-by-side modules"
+      "descricao": "Pé entre dois módulos lado a lado",
+      "descricao_en": "Foot between two side-by-side modules"
     },
     {
       "part": "flange",

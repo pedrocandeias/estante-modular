@@ -68,7 +68,7 @@ Change the measurements at the top of `estante.scad`:
 | `bar_x`, `bar_y`, `bar_g` | with battens: width (seen from the front), depth, and socket depth |
 | `t` | board thickness (12 mm or more); connectors, cut list and screw length follow |
 | `D` | outer depth, the same in every module |
-| `pes`, `pes_h` | raised feet (`true`/`false`, off by default) and their height; see [Feet](#feet) |
+| `pes`, `pes_h` | feet (`true`/`false`, off by default) and their height; see [Feet](#feet) |
 | `costas` | `true`/`false`: modules with or without back panels (without, by default) |
 | `linhas`, `largura_total`, `altura_total` | layout by rows, total width and total height (see below) |
 | `modulos` | free layout: a list of `[x, z, width, height]` |

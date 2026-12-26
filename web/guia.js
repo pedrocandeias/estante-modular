@@ -145,7 +145,7 @@ async function passosCaixas(v, e, dados) {
     objetos: [...tampo.map((b) => mad(b)), ...cimaC.map((c) => pl(c)), ...furosPlaca.map(([x, y]) => ({ geo: prego, tipo: METAL, m: porParafuso([x, y, H + 60 + comp], [0, 0, -1]) }))],
     marcas: furosPlaca.map(([x, y]) => ({ traco: [[x, y, H + 56], [x, y, H]] })),
   }, { vezes: 2, leva: [medida(3.5, comp)] });
-  // 3. Pés altos, na fila que vai para o chão, virada ao contrário
+  // 3. Pés, na fila que vai para o chão, virada ao contrário
   const vira = new THREE.Matrix4().makeRotationY(Math.PI);
   const pes = [];
   if (v.pes) {
