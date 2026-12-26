@@ -8,7 +8,7 @@ import { Peso } from "./peso.js";
 import { Simulador, resumoPeso } from "./simulador.js";
 import { botaoAjuda, definirAjuda } from "./ajudas.js";
 import { planoDeCorte, comLetras, eApoio, lerMedidas, escreverMedidas, ORIGEM } from "./corte.js";
-import { compras, desenhos, grandes } from "./plano.js";
+import { compras, desenhos, grandes, naLoja } from "./plano.js";
 import { receber, montarPartilha } from "./partilhar.js";
 import { EN, LOCAL, T, doModelo } from "./idioma.js";
 
@@ -128,6 +128,7 @@ function irParaPasso(id, focar = true) {
   }
   $('#modos [data-vista="peso"]').hidden = id !== "peso";
   mostrarVista({ modulos: "frente", peso: "peso" }[id] || "3d");
+  $("#subir").hidden = true;   // o scroll volta a mostrá-lo
   $("#anterior").hidden = i === 0;
   $("#seguinte").hidden = i === PASSOS.length - 1;
   if (i < PASSOS.length - 1) $("#seguinte").textContent = `${T("Seguinte", "Next")}: ${nomePasso(PASSOS[i + 1]).toLowerCase()}`;
@@ -147,6 +148,14 @@ function focarJunta() {
   const m = mods.filter((m) => m.x > 1).sort((a, b) => (b.linha === 1) - (a.linha === 1) || Math.abs(a.x - meio) - Math.abs(b.x - meio))[0];
   vis.focar(m ? [m.x, m.z] : [0, mods[0].z + mods[0].a]);
 }
+// Voltar para cima: aparece no passo Construir quando os passos já saíram do ecrã
+const verSubir = () => { $("#subir").hidden = passo !== "levar" || $("#etapas").getBoundingClientRect().bottom > -200; };
+addEventListener("scroll", verSubir, { passive: true });
+addEventListener("resize", verSubir);
+$("#subir").onclick = () => {
+  $("#t-levar").focus({ preventScroll: true });
+  $("#etapas").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+};
 for (const b of document.querySelectorAll("#etapas button")) b.onclick = () => irParaPasso(b.dataset.irPasso);
 $("#anterior").onclick = () => irParaPasso(PASSOS[PASSOS.indexOf(passo) - 1]);
 $("#seguinte").onclick = () => irParaPasso(PASSOS[PASSOS.indexOf(passo) + 1]);
@@ -566,9 +575,10 @@ const CAMPOS_PLANO = { c: "#plano-c", l: "#plano-l", serra: "#plano-serra", apoi
 function definirMedidasLoja(m) {
   medidasLoja = m;
   for (const [k, s] of Object.entries(CAMPOS_PLANO)) $(s).value = m[k];
-  const igual = [...$("#plano-placa").options].find((o) => o.value === `${m.c}x${m.l}`);
-  $("#plano-placa").value = igual ? igual.value : "";
-  for (const e of document.querySelectorAll("#plano [data-medida]")) e.hidden = !!igual;
+  marcarPlaca();
+}
+function marcarPlaca() {
+  for (const b of document.querySelectorAll("[data-placa]")) b.setAttribute("aria-pressed", b.dataset.placa === `${medidasLoja.c}x${medidasLoja.l}`);
 }
 definirMedidasLoja(medidasLoja);
 function aoMudarPlano() {
@@ -579,15 +589,13 @@ function aoMudarPlano() {
   }));
   if (Object.values(m).some(Number.isNaN)) return;
   medidasLoja = m;
+  marcarPlaca();
   if (valores.linhas) guardarNoEndereco(valores);
   mostrarPlano();
 }
 for (const s of Object.values(CAMPOS_PLANO)) $(s).addEventListener("input", aoMudarPlano);
-$("#plano-placa").onchange = () => {
-  const [c, l] = $("#plano-placa").value.split("x").map(Number), outra = !l;
-  for (const e of document.querySelectorAll("#plano [data-medida]")) e.hidden = !outra;
-  if (outra) { $("#plano-c").focus(); return; }
-  $("#plano-c").value = c; $("#plano-l").value = l;
+for (const b of document.querySelectorAll("[data-placa]")) b.onclick = () => {
+  [$("#plano-c").value, $("#plano-l").value] = b.dataset.placa.split("x");
   aoMudarPlano();
 };
 function mostrarPlano() {
@@ -600,6 +608,7 @@ function mostrarPlano() {
   const uso = p.tabuas.n ? T(` e aproveitam ${Math.round(100 * p.tabuas.uso)} % das tábuas`, ` and use ${Math.round(100 * p.tabuas.uso)}% of the boards`) : "";
   $("#plano-nota").textContent = itens.length ? T(`${n === total ? `Dão as ${n} peças` : `Só dão ${n} das ${total} peças`} da lista de cortes${uso}. O veio fica ao comprido, e cada letra é uma peça da lista. Compra mais uma se quiseres margem para erros.`,
     `They give ${n === total ? `the ${n} pieces` : `only ${n} of the ${total} pieces`} in the cut list${uso}. The grain runs lengthwise, and each letter is a part in the list. Buy one extra if you want room for mistakes.`) : "";
+  $("#na-loja").replaceChildren(...naLoja(p, v).map((x) => Object.assign(document.createElement("li"), { textContent: x })));
   $("#plano-erro").hidden = !falta;
   $("#plano-erro").textContent = falta;
   $("#plano-desenhos").replaceChildren(...desenhos(p, v).map((d) => {
@@ -684,6 +693,8 @@ function textoLeia(r) {
     T("PARA COMPRAR", "TO BUY"),
     ...compras(r.plano, r.valores).map((x) => `  ${x.n} ${x.texto}`),
     ...(grandes(r.plano) ? [`  ${grandes(r.plano)}`] : []),
+    T("  Se pedires o corte à loja:", "  If you ask the shop to cut it:"),
+    ...naLoja(r.plano, r.valores).map((x) => `  ${x}`),
     T("  O plano de corte está no guia de montagem.", "  The cutting plan is in the assembly guide."),
     "",
     `${T("Cor dos conectores", "Connector colour")}: ${nomeCor()}${nomeCor() === corAtual ? "" : ` (${corAtual})`}`,

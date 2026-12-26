@@ -182,7 +182,9 @@ uma estante** continua a partir dela (`web/configuracao.js`). O ZIP das peças t
 
 O plano de corte (`web/corte.js`) usa as medidas à venda na loja e a espessura da serra. O veio fica
 ao comprido e os cortes vão de ponta a ponta. Procura gastar poucas tábuas, mas não garante o mínimo
-absoluto. As medidas seguem no endereço, no ficheiro guardado e no guia.
+absoluto. As medidas seguem no endereço, no ficheiro guardado e no guia. As medidas de exemplo e os limites
+de corte da loja são só indicativos, a partir do que a Leroy Merlin publica: o projecto não tem
+ligação a nenhuma loja.
 
 **Partilhar** abre uma ligação que leva a estante toda, para copiar ou enviar por WhatsApp, email,
 Telegram, Facebook, LinkedIn, X ou o menu do próprio aparelho (`web/partilhar.js`). São ligações

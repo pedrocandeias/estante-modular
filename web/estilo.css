@@ -410,6 +410,10 @@ button:disabled { opacity: 0.5; cursor: progress; }
 .compras li { display: grid; grid-template-columns: auto 1fr; gap: 0.9rem; align-items: center; padding: 0.7rem 0; border-top: 1px solid var(--linha); line-height: 1.35; }
 .compras strong { font: 600 2.9rem/1 var(--letra); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; min-width: 1.2em; }
 .campo-largo { grid-column: 1 / -1; }
+.comuns .predefinidas { margin: 0.6rem 0 0; }
+.comuns [aria-pressed="true"] { border-color: var(--tinta); box-shadow: inset 0 0 0 1px var(--tinta); color: var(--tinta); }
+.na-loja { margin: 0 0 1rem; padding-left: 1.1rem; }
+.na-loja li + li { margin-top: 0.45rem; }
 .plano-desenhos { display: grid; gap: 1.5rem; }
 .tabua { margin: 0; display: grid; grid-template-columns: 2.6rem minmax(0, 1fr); align-items: center; }
 .tabua figcaption { font-weight: 600; font-size: 1.15rem; font-variant-numeric: tabular-nums; margin: 0; }
@@ -423,6 +427,10 @@ button:disabled { opacity: 0.5; cursor: progress; }
 .comprar ul { margin: 0.5rem 0; }
 .comprar li { padding: 0.15rem 0; }
 @media (max-width: 1000px) { .plano { grid-template-columns: minmax(0, 1fr); } }
+
+/* Voltar para cima: só no passo Construir, que é comprido */
+.subir { position: fixed; right: var(--margem); bottom: 1.25rem; z-index: 5; display: inline-flex; align-items: center; gap: 0.5em; box-shadow: 0 0 0 2px var(--papel); }
+.subir[hidden] { display: none; }
 
 /* Partilhar */
 .partilha { width: min(30rem, calc(100vw - 2rem)); margin: auto; padding: 1.5rem; border: 1px solid var(--tinta); border-radius: var(--raio); color: var(--tinta); background: var(--papel); }

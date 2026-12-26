@@ -92,3 +92,17 @@ export function planoDeCorte(pecas, medidas) {
   };
   return { letras, medidas, tabuas: uma(letras.filter((p) => !eApoio(p)), c, l), apoios: uma(letras.filter(eApoio), apoio, null) };
 }
+
+// Limites de corte de uma loja, só como indicação (exemplo publicado pela Leroy Merlin, sem
+// ligação a este projecto): nenhum lado com menos de 23 cm e marcação acima de 10 cortes
+export const LOJA = { lado: 230, cortes: 10 };
+// Um corte por faixa e um por peça, menos quando a peça acaba mesmo na borda da tábua
+export function cortesNaLoja({ letras, medidas, tabuas }) {
+  let n = 0;
+  for (const p of tabuas.planos) for (const f of p.faixas) {
+    if (f.y + f.b < medidas.l - E) n += p.qtd;
+    for (const q of f.pecas) if (q.x + q.a < medidas.c - E) n += p.qtd;
+  }
+  const naoCabem = new Set(tabuas.grandes.map((p) => p.letra));
+  return { n, pequenas: letras.filter((p) => !eApoio(p) && !naoCabem.has(p.letra) && Math.min(p.a, p.b) < LOJA.lado) };
+}

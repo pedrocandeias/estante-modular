@@ -342,20 +342,28 @@
         <div class="erro" id="plano-erro" role="alert" hidden></div>
         <h4 data-en="Choose the size of wood available at your shop">Escolhe as medidas da madeira disponível na loja</h4>
         <div class="campos" id="plano-campos">
-          <div class="campo campo-largo"><div class="rotulo"><label for="plano-placa" data-en="Board">Tábua</label><button type="button" class="ajuda-botao" data-ajuda="placa"></button></div>
-            <div class="entrada"><select id="plano-placa">
-              <option value="2440x1220">2440 × 1220 mm</option>
-              <option value="2500x1250">2500 × 1250 mm</option>
-              <option value="2000x600">2000 × 600 mm</option>
-              <option value="2000x400">2000 × 400 mm</option>
-              <option value="2400x300">2400 × 300 mm</option>
-              <option value="" data-en="Another size">Outra medida</option>
-            </select></div></div>
-          <div class="campo" data-medida><label for="plano-c" data-en="Length">Comprimento</label><div class="entrada"><input type="number" id="plano-c" min="300" max="6000" step="1" inputmode="decimal" required><span class="unidade">mm</span></div></div>
-          <div class="campo" data-medida><label for="plano-l" data-en="Width">Largura</label><div class="entrada"><input type="number" id="plano-l" min="100" max="3000" step="1" inputmode="decimal" required><span class="unidade">mm</span></div></div>
+          <div class="campo"><div class="rotulo"><label for="plano-c" data-en="Board length">Comprimento da tábua</label><button type="button" class="ajuda-botao" data-ajuda="placa"></button></div><div class="entrada"><input type="number" id="plano-c" min="300" max="6000" step="1" inputmode="decimal" required><span class="unidade">mm</span></div></div>
+          <div class="campo"><label for="plano-l" data-en="Board width">Largura da tábua</label><div class="entrada"><input type="number" id="plano-l" min="100" max="3000" step="1" inputmode="decimal" required><span class="unidade">mm</span></div></div>
+          <div class="campo-largo comuns" role="group" aria-labelledby="t-comuns">
+            <p class="sub" id="t-comuns" data-en="Examples of sizes on sale, 18 mm thick:">Exemplos de medidas à venda, com 18 mm de espessura:</p>
+            <div class="predefinidas">
+              <button type="button" class="botao-leve" data-placa="2000x300">2000 × 300</button>
+              <button type="button" class="botao-leve" data-placa="2000x400">2000 × 400</button>
+              <button type="button" class="botao-leve" data-placa="2000x500">2000 × 500</button>
+              <button type="button" class="botao-leve" data-placa="2000x600">2000 × 600</button>
+              <button type="button" class="botao-leve" data-placa="2400x300">2400 × 300</button>
+              <button type="button" class="botao-leve" data-placa="2400x400">2400 × 400</button>
+              <button type="button" class="botao-leve" data-placa="2500x1220">2500 × 1220</button>
+              <button type="button" class="botao-leve" data-placa="2440x1220">2440 × 1220</button>
+            </div>
+          </div>
           <div class="campo" data-so="cilindros barrotes"><label for="plano-apoio" data-en="Post length">Comprimento dos apoios</label><div class="entrada"><input type="number" id="plano-apoio" min="300" max="6000" step="1" inputmode="decimal" required><span class="unidade">mm</span></div></div>
           <div class="campo"><div class="rotulo"><label for="plano-serra" data-en="Width of the saw cut">Largura do corte da serra</label><button type="button" class="ajuda-botao" data-ajuda="serra"></button></div><div class="entrada"><input type="number" id="plano-serra" min="0" max="10" step="0.1" inputmode="decimal" required><span class="unidade">mm</span></div></div>
         </div>
+        <h4 data-en="Cutting the wood">Cortar a madeira</h4>
+        <p data-en="You can cut it yourself, or ask a carpenter or the shop. If you ask the shop, keep in mind:">Podes cortá-la tu ou pedir a uma carpintaria ou à loja. Se pedires à loja, conta com isto:</p>
+        <ul class="na-loja" id="na-loja"></ul>
+        <p class="sub" data-en="The sizes and limits are only a guide, based on what Leroy Merlin Portugal publishes. This project has no connection with the shop, and others may have different rules.">As medidas e os limites são só uma indicação, a partir do que a Leroy Merlin publica. Este projecto não tem ligação à loja, e outras podem ter regras diferentes.</p>
       </div>
       <div class="plano-desenhos" id="plano-desenhos"></div>
     </section>
@@ -391,6 +399,7 @@
         </details>
       </div>
     </section>
+    <button type="button" id="subir" class="botao subir" hidden><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l5-5 5 5M8 2v12"/></svg><span data-en="Back to top">Voltar para cima</span></button>
   </main>
 
   <dialog id="partilha" class="partilha" aria-labelledby="t-partilha">

@@ -1,5 +1,6 @@
 // O plano de corte em palavras e em desenho (SVG), para a página e para o guia.
 import { T, LOCAL } from "./idioma.js";
+import { cortesNaLoja, LOJA } from "./corte.js";
 
 const n1 = (x) => Number(x).toLocaleString(LOCAL, { maximumFractionDigits: 1, useGrouping: false });
 const r1 = (x) => Math.round(x * 10) / 10;
@@ -42,4 +43,23 @@ export function grandes(plano) {
   if (!g.length) return "";
   const m = g.map((p) => `${p.letra} (${n1(p.a)} × ${n1(p.b)} mm)`).join(", ");
   return T(`Não cabem nas medidas que escolheste: ${m}. Escolhe uma medida maior ou muda a estante.`, `These do not fit the sizes you chose: ${m}. Choose a larger size or change the shelf.`);
+}
+
+// O que saber se se pedir o corte à loja: frases, por ordem. Os limites são só um exemplo (LOJA)
+export function naLoja(plano, v) {
+  const r = [], { n, pequenas } = cortesNaLoja(plano), t = plano.tabuas.n, cm = LOJA.lado / 10;
+  if (t) {
+    r.push(T(`São ${n} ${n === 1 ? "corte" : "cortes"} em ${t} ${t === 1 ? "tábua" : "tábuas"}.`, `That is ${n} ${n === 1 ? "cut" : "cuts"} on ${t} ${t === 1 ? "board" : "boards"}.`)
+      + (n > LOJA.cortes ? T(` Acima de ${LOJA.cortes}, pode ser preciso encomendar e marcar o dia.`, ` Above ${LOJA.cortes}, you may need to order ahead and set a date.`) : ""));
+    r.push(T("As tábuas podem vender-se só inteiras: conta também com as sobras.", "Boards may only be sold whole, so allow for the offcuts too."));
+  }
+  if (pequenas.length) {
+    const m = pequenas.map((p) => `${p.letra} (${n1(p.a)} × ${n1(p.b)} mm)`).join(", ");
+    r.push(T(`A loja pode recusar peças com um lado inferior a ${cm} cm: ${m}.`, `The shop may refuse parts with a side under ${cm} cm: ${m}.`));
+  }
+  if (plano.apoios.n) {
+    const b = v.estilo === "barrotes";
+    r.push(T(`Também pode não cortar os ${b ? "barrotes" : "cilindros"}, por serem estreitos.`, `It may not cut the ${b ? "battens" : "dowels"} either, because they are narrow.`));
+  }
+  return r;
 }

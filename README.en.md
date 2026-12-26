@@ -188,6 +188,8 @@ continues from it (`web/configuracao.js`). The ZIP of parts includes it too.
 The cutting plan (`web/corte.js`) uses the sizes sold at your shop and the saw thickness. The grain
 runs lengthwise and every cut goes from edge to edge. It aims to use few boards but does not
 guarantee the absolute minimum. The sizes travel in the address, the saved file and the guide.
+The example sizes and shop cutting limits are only a guide, based on what Leroy Merlin Portugal
+publishes: the project has no connection with any shop.
 
 **Share** opens a link that carries the whole shelf, to copy or send by WhatsApp, email, Telegram,
 Facebook, LinkedIn, X or your device's own menu (`web/partilhar.js`). They are plain links: no

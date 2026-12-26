@@ -47,7 +47,7 @@ a { color: inherit; text-underline-offset: 0.2em; }
 .parede { position: relative; flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 5cqw; align-items: center; }
 .erro { width: min(100%, 210mm); margin: 2rem auto; padding: 1.5rem; background: #fff; }
 .compras { list-style: none; margin-bottom: 3%; }
-.compras + p { font-size: 1.9cqw; line-height: 1.4; margin-bottom: 3%; }
+.compras ~ p { font-size: 1.9cqw; line-height: 1.4; margin-bottom: 3%; }
 .compras li { display: flex; align-items: baseline; gap: 2cqw; padding: 1.2cqw 0; border-bottom: 0.25cqw solid var(--tinta); font-size: 2.1cqw; }
 .compras strong { font-size: 5cqw; line-height: 1; letter-spacing: -0.04em; min-width: 7cqw; }
 .tabua { display: grid; grid-template-columns: 6cqw minmax(0, 1fr); align-items: center; margin-bottom: 2cqw; }

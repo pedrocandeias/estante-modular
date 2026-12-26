@@ -1,6 +1,6 @@
 // Testa o plano de corte (web/corte.js): nenhuma peça se perde, sai da tábua ou se sobrepõe.
 import assert from "node:assert/strict";
-import { planoDeCorte, comLetras, lerMedidas, escreverMedidas, ORIGEM } from "../web/corte.js";
+import { planoDeCorte, comLetras, lerMedidas, escreverMedidas, cortesNaLoja, ORIGEM } from "../web/corte.js";
 
 const ok = (nome, f) => { f(); console.log("ok  ", nome); };
 function conferir(pecas, m) {
@@ -48,6 +48,15 @@ ok("letras: medidas iguais são a mesma peça", () => {
 ok("ao acaso, 300 listas", () => {
   let s = 5; const r = (a, b) => a + ((s = (s * 48271) % 2147483647) % (b - a + 1));
   for (let i = 0; i < 300; i++) conferir(Array.from({ length: r(1, 7) }, () => (r(0, 3) ? t(r(1, 12), r(100, 2500), r(100, 620)) : t(r(1, 20), r(100, 2300), 28, "cilindro Ø28"))), { c: r(1800, 2800), l: r(280, 1300), serra: r(0, 5), apoio: 2400 });
+});
+ok("cortes na loja, contados à mão", () => {
+  const m = (c, l) => ({ c, l, serra: 3, apoio: 2400 }), n = (p, x) => cortesNaLoja(planoDeCorte(p, x));
+  assert.equal(n([t(2, 799, 300)], m(2000, 300)).n, 2);             // largura certa: só os dois topos
+  assert.equal(n([t(2, 799, 296)], m(2000, 300)).n, 3);             // mais um ao comprido
+  assert.equal(n([t(1, 2000, 300)], m(2000, 300)).n, 0);            // tábua inteira
+  assert.equal(n([t(8, 1218, 300)], ORIGEM).n, 4 + 8);              // 4 faixas; sobra 1 mm em cada ponta
+  assert.equal(n([t(4, 799, 300)], m(2000, 300)).n, 4);             // duas tábuas iguais
+  assert.deepEqual(n([t(1, 800, 229), t(1, 800, 230), t(1, 200, 400), t(4, 400, 28, "cilindro Ø28"), t(1, 9000, 100)], ORIGEM).pequenas.map((p) => p.letra), ["A", "C"]);
 });
 ok("medidas no endereço", () => {
   assert.deepEqual(lerMedidas(escreverMedidas(ORIGEM)), ORIGEM);

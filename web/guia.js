@@ -5,7 +5,7 @@ import { T, LOCAL, doModelo } from "./idioma.js";
 import { argumentos, lerEchos, lerErros, mensagemErro, CHAVES_COMPOSICAO } from "./modelo.js";
 import { Desenhador, MADEIRA, PLASTICO, METAL, APAGADO, caixa, cilindro, parafuso, porParafuso, mover, lerStl, geometria, separar } from "./desenho.js";
 import { comLetras, planoDeCorte, lerMedidas, ORIGEM } from "./corte.js";
-import { compras, desenhos, grandes } from "./plano.js";
+import { compras, desenhos, grandes, naLoja } from "./plano.js";
 import * as THREE from "three";
 
 const $ = (s) => document.querySelector(s);
@@ -385,7 +385,9 @@ async function guia() {
     let pg = folha(), resta = 235;                      // mm de altura livres na folha
     pg.append(el("ul", "compras", ...compras(p, medidas).map((x) => el("li", "", el("strong", "", `${x.n}×`), el("span", "", x.texto)))));
     if (falta) pg.append(el("p", "", falta));
-    resta -= 18 * compras(p, medidas).length + (falta ? 12 : 0);
+    const loja2 = [T("Podes cortar a madeira tu ou pedir a uma carpintaria ou à loja. Se pedires à loja, conta com isto:", "You can cut the wood yourself, or ask a carpenter or the shop. If you ask the shop, keep in mind:"), ...naLoja(p, medidas)];
+    pg.append(el("p", "", loja2.join(" ")));
+    resta -= 18 * compras(p, medidas).length + (falta ? 12 : 0) + 8 + 6 * Math.ceil(loja2.join(" ").length / 95);
     for (const d of desenhos(p, medidas)) {
       const f = el("figure", "tabua");
       f.innerHTML = d.svg; f.prepend(el("figcaption", "", `${d.qtd}×`));
