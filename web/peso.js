@@ -7,7 +7,7 @@
 // baixo. Um pé que assenta a meio de uma tábua carrega-a com tudo o que traz de cima.
 //
 // Cada verificação é linear na carga: valor = peso próprio + carga; o limite é 1.
-import { resolverLinhas, verificarApoio, ladoFlange, eixos, linhasDeModulos } from "./modelo.js";
+import { resolverLinhas, verificarApoio, ladoFlange, comApoios, linhasDeModulos, peDeMadeira } from "./modelo.js";
 
 // Pinho sem classificação: classe C18 (EN 338). Carga guardada durante anos, em casa:
 // kmod 0,7, kdef 0,6 (Eurocódigo 5, classe de serviço 1).
@@ -98,7 +98,7 @@ function caixas(mods, k, carga) {
 }
 
 function prumos(mods, k, carga) {
-  const F = ladoFlange(k) / 2, ls = linhasDeModulos(mods), n = ls.length;
+  const F = ladoFlange(k) / 2, ls = comApoios(linhasDeModulos(mods), F), n = ls.length;
   const bar = k.estilo === "barrotes", rho = MADEIRA.rho * 1e-9 * g;
   const alt = ls[n - 1].z + ls[n - 1].a;
   const zb = (i) => (i === 0 ? k.p : i === n ? alt - k.t : ls[i].z - k.t / 2);
@@ -109,7 +109,7 @@ function prumos(mods, k, carga) {
   const prateleiras = [], elementos = [], chao = [0, 0];
   let deCima = [];                                   // [{X, P}] que os apoios da linha k trazem
   for (let i = n; i >= 0; i--) {
-    const e = ls[Math.max(i - 1, 0)].arestas, ap = eixos(e, F), R = ap.map(() => [0, 0]);
+    const { bordas: e, eixos: ap } = ls[Math.max(i - 1, 0)], R = ap.map(() => [0, 0]);
     for (const c of deCima) {                        // em cima de um apoio: passa a direito
       const j = ap.findIndex((x) => Math.abs(x - c.X) < 0.01);
       if (j >= 0) R[j] = mais(R[j], c.P);
@@ -129,7 +129,7 @@ function prumos(mods, k, carga) {
       }
     }
     if (i === 0) {
-      if (k.pes) {                                   // os pés: o mesmo apoio, até à ponteira no chão
+      if (peDeMadeira(k)) {                                   // os pés: o mesmo apoio, até à ponteira no chão
         const h = k.pes_h - k.p;
         ap.forEach((X, j) => {
           R[j] = mais(R[j], [2 * area * h * rho, 0]);

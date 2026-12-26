@@ -283,19 +283,19 @@
     "pes": {
       "rotulo": "Pés altos",
       "rotulo_en": "Raised feet",
-      "ajuda": "Levantam a estante do chão, para limpar por baixo ou passar por cima do rodapé. Nas caixas são impressos; nas outras versões, são os próprios apoios que continuam até ao chão.",
-      "ajuda_en": "They lift the shelf off the floor, to clean underneath or clear a skirting board. For boxes they are printed; in the other versions the posts themselves continue to the floor."
+      "ajuda": "Levantam a estante do chão, para limpar por baixo ou passar por cima do rodapé. Nas caixas são impressos; nas outras versões, se tiverem altura para isso, são os próprios apoios que continuam até ao chão.",
+      "ajuda_en": "They lift the shelf off the floor, to clean underneath or clear a skirting board. For boxes they are printed; in the other versions, if tall enough, the posts themselves continue to the floor."
     },
     "pes_h": {
       "rotulo": "Altura dos pés",
       "rotulo_en": "Foot height",
       "unidade": "mm",
-      "min": 60,
+      "min": 8,
       "max": 200,
       "passo": 1,
       "se": "pes",
-      "ajuda": "Do chão ao fundo da estante. Soma-se à altura total.",
-      "ajuda_en": "From the floor to the bottom of the shelf. It is added to the total height."
+      "ajuda": "Do chão ao fundo da estante. Soma-se à altura total. Com cilindros ou barrotes, os pés baixos são impressos; a partir de uns 6 cm são de madeira.",
+      "ajuda_en": "From the floor to the bottom of the shelf. It is added to the total height. With dowels or battens, low feet are printed; from about 6 cm up they are made of wood."
     }
   }
 }

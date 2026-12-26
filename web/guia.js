@@ -265,8 +265,8 @@ async function passosPrumos(v, e) {
       margem: 0.1,
     };
   };
-  const mPar = [medida(3.5, comp)];
-  passo({ alt: T("Prateleira de baixo: aparafusar as peças por cima e por baixo das tábuas.", "Bottom shelf: screw the parts above and below the boards."), ...monta(0, v.pes ? nome : "pe") }, { vezes: 1, leva: mPar });
+  const mPar = [medida(3.5, comp)], peAlto = e.impressao.some((x) => x.part === "ponteira" && x.qtd);   // de madeira; os baixos são impressos
+  passo({ alt: T("Prateleira de baixo: aparafusar as peças por cima e por baixo das tábuas.", "Bottom shelf: screw the parts above and below the boards."), ...monta(0, peAlto ? nome : v.pes ? "pe_baixo" : "pe") }, { vezes: 1, leva: mPar });
   // Pormenor: como a peça de cima fica em relação à de baixo
   {
     const x0 = M === 2 ? L : Math.min(...cima(1).map((c) => c.meio[0])), y0 = cima(1).find((c) => c.meio[1] > D / 2 && Math.abs(c.meio[0] - x0) < 5).meio[1], perto = (c) => c.meio[1] > D / 2 && Math.abs(c.meio[0] - x0) < 5;
@@ -282,8 +282,8 @@ async function passosPrumos(v, e) {
   }
   passo({ alt: T("Prateleiras do meio: a mesma peça por cima e por baixo. A do topo só leva peças por baixo.", "Middle shelves: the same part above and below. The top one only takes parts below."), ...monta(1, nome) }, { leva: mPar });
   // Pés: o apoio curto, com a ponteira, na prateleira de baixo
-  const pes = v.pes ? [...apoios(-1), ...pl(pecas.filter((c) => c.max[2] < zb[0] - 40 && c.min[2] < -40))] : [];
-  if (v.pes) {
+  const pes = peAlto ? [...apoios(-1), ...pl(pecas.filter((c) => c.max[2] < zb[0] - 40 && c.min[2] < -40))] : [];
+  if (peAlto) {
     const pt = pecas.filter((c) => c.min[2] <= -em.etiquetas.PES[0] + 0.1), h = em.etiquetas.PES[0];
     const lad = pt.map((c) => { const s = c.meio[1] > D / 2 ? 1 : -1; return { q: [c.meio[0], c.meio[1] - s * raio, -h + hp - 190], d: [0, s, 0] }; }).filter((f) => f.d[1] < 0);
     lad.push(...baixo(0).filter((c) => c.meio[1] < D / 2).map((c) => ({ q: [c.meio[0], c.meio[1] + raio, zb[0] - hb], d: [0, -1, 0] })));

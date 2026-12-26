@@ -2,13 +2,15 @@
 # Imagens do configurador (web/img/): a estante em degraus nas três versões, de frente e
 # em grande plano, no estúdio do render.py. Precisa de openscad, blender e python3 com Pillow.
 #   render/imagens.sh            SAMPLES=24 render/imagens.sh   (prova rápida)
+#   render/imagens.sh barrotes   (só essa versão)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 B="${BLENDER:-blender}"; S="${SAMPLES:-80}"
-# A mesma composição que o botão "A das imagens" (IMAGENS, em web/composicao.js)
+# A mesma composição que a disposição "Em degraus" (IMAGENS, em web/composicao.js)
 COMP=(-D 'linhas=[[440,[800,400,400,800]],[400,[800,800]],[360,[800]]]' -D largura_total=2400 -D altura_total=1200 -D pes=true -D pes_h=100)
 mkdir -p web/img
-for e in tabuas cilindros barrotes; do
+[ $# -gt 0 ] || set -- tabuas cilindros barrotes
+for e in "$@"; do
   o=(-D "estilo=\"$e\"" "${COMP[@]}")
   openscad -o "render/tabuas_img_$e.echo" "${o[@]}" -D 'part="tabuas"' estante.scad 2>/dev/null
   openscad --backend manifold --export-format binstl -o "render/conectores_img_$e.stl" "${o[@]}" -D 'part="conectores"' estante.scad 2>/dev/null
@@ -17,9 +19,10 @@ for e in tabuas cilindros barrotes; do
   "${r[@]}" --sobe -0.0435 --res 2560x1440 --out "$PWD/render/prova_$e.png" | grep 'RENDER OK'
   "${r[@]}" --view detalhe --res 1120x1400 --out "$PWD/render/prova_${e}_detalhe.png" | grep 'RENDER OK'
 done
-python3 - <<'P'
+python3 - "$@" <<'P'
+import sys
 from PIL import Image, ImageOps
-for e in ("tabuas", "cilindros", "barrotes"):
+for e in sys.argv[1:]:
     # De frente, o x do modelo cresce para a esquerda; a página desenha-o para a direita.
     # A estante é igual nos dois sentidos, por isso basta espelhar a imagem.
     f = ImageOps.mirror(Image.open(f"render/prova_{e}.png").convert("RGB"))

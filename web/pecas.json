@@ -67,6 +67,11 @@
       "descricao_en": "Foot on the floor, under the bottom shelf"
     },
     {
+      "part": "pe_baixo",
+      "descricao": "Pé baixo, por baixo da prateleira de baixo",
+      "descricao_en": "Low foot, under the bottom shelf"
+    },
+    {
       "part": "ponteira",
       "descricao": "Ponteira do pé, entre a madeira e o chão",
       "descricao_en": "Foot tip, between the wood and the floor"

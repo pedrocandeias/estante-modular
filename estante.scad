@@ -30,10 +30,12 @@
 //   "flange"                copo do cilindro, aparafusado por cima ou por baixo da prateleira
 //   "pe"                    placa sob a prateleira de baixo, a assentar no chão
 //   "ponteira"              remate no chão dos cilindros que fazem de pés (só com pes)
+//   "pe_baixo"              pé todo impresso, quando pes_h não chega para um de madeira
 // Versão com barrotes (estilo = "barrotes"): o mesmo, com barrotes de secção retangular.
 //   "encaixe"               encaixe do barrote, aparafusado por cima ou por baixo da prateleira
 //   "pe"                    placa sob a prateleira de baixo, a assentar no chão
 //   "ponteira"              remate no chão dos barrotes que fazem de pés (só com pes)
+//   "pe_baixo"              pé todo impresso, quando pes_h não chega para um de madeira
 // ============================================================
 
 /* [Versão] */
@@ -47,9 +49,10 @@ costas = false; // fundo (costas) em cada módulo. Sem fundo a estante não tem
 
 /* [Pés] */
 // Pés altos, por baixo da estante: somam-se à altura_total. Nas caixas são impressos; com
-// cilindros ou barrotes, é o próprio apoio que continua até ao chão, com uma ponteira.
+// cilindros ou barrotes, é o próprio apoio que continua até ao chão, com uma ponteira; se
+// forem baixos demais para isso (menos de 58 mm, de origem), são impressos numa só peça.
 pes   = false;
-pes_h = 80;     // altura dos pés [mm]
+pes_h = 80;     // altura dos pés, 8 ou mais [mm]
 
 /* [Composição] */
 // Três formas de descrever a estante, por ordem de prioridade:
@@ -381,7 +384,7 @@ if (!cil) for (m = MODS) {
     assert(m[3] >= 2*ZA + 20,           str("módulo ", m, ": altura mínima ", 2*ZA + 20, " mm"));
 }
 assert(cil || D >= 2*A + 20, str("profundidade mínima ", 2*A + 20, " mm"));
-assert(cil || !pes || pes_h >= 30, "pés demasiado baixos: mínimo 30 mm");
+assert(!pes || pes_h >= 8, "pés demasiado baixos: mínimo 8 mm");
 assert(cil || len(ERROS_APOIO) == 0, str(
     "um pé de um módulo de cima cai em cima de um conector de baixo ou fora do tampo; ",
     "alinha as arestas ou afasta-as pelo menos ", A + 2, " mm. [módulo, pé x0..x1]: ", ERROS_APOIO));
@@ -480,6 +483,17 @@ module ponteira() {
         translate([0, bar ? -bar_ey/2 : -cil_re, p + pt_g/2]) rotate([-90, 0, 0]) furo();
     }
 }
+// Um pé de madeira precisa do copo, da ponteira e de 10 mm à vista entre os dois. Abaixo
+// disso é uma só peça impressa: a placa do chão com um bloco maciço por baixo do apoio.
+pe_madeira = cil && pes && pes_h >= ap_g + pt_g + p + 10;
+module pe_baixo() {
+    module f(d) if (bar) offset(r = 2) square([bar_ex - 4 + 2*d, bar_ey - 4 + 2*d], center = true);
+                else circle(r = cil_re + d, $fn = 64);
+    e = 0.01;
+    if (bar) placa_encaixe(); else placa_flange();
+    translate([0, 0, 1]) linear_extrude(p + pes_h - 2) f(0);
+    translate([0, 0, p + pes_h - 1 - e]) hull() { linear_extrude(e) f(0); translate([0, 0, 1]) linear_extrude(e) f(-1); }
+}
 // Encaixe do barrote: face da tábua em z=0 (mesa de impressão), barrote para cima.
 // Um só furo lateral, em -y: vira-se sempre para o meio da prateleira.
 module encaixe() {
@@ -519,23 +533,28 @@ CALT = CN > 0 ? CL[CN-1][0] + CL[CN-1][1] : 0;
 function cil_zb(k) = k == 0 ? p : k == CN ? CALT - t : CL[k][0] - t/2;
 // Arestas que partem a prateleira do nível k: as da linha que a segura
 function cil_arestas(k) = CL[max(k - 1, 0)][2];
-// Eixos dos apoios da linha j: nas arestas; nas pontas, recuados para dentro
-function cil_xs(j) = let(e = CL[j][2], n = len(e) - 1)
-    [for (i = [0:n]) i == 0 ? e[0] + FL/2 : i == n ? e[n] - FL/2 : e[i]];
+// Eixos dos apoios da linha j: nas arestas; nas pontas, recuados para dentro, menos quando há
+// um apoio de baixo mesmo na aresta: aí ficam os dois no mesmo eixo.
+function cil_xs(j) = let(e = CL[j][2], n = len(e) - 1, b = j > 0 ? cil_xs(j - 1) : [])
+    [for (i = [0:n]) (i > 0 && i < n) || len([for (q = b) if (abs(q - e[i]) < 0.01) 1]) > 0 ? e[i]
+                     : i == 0 ? e[0] + FL/2 : e[n] - FL/2];
+// Pontas da prateleira do nível k: avançam meia flange onde o apoio que a segura está na aresta
+function cil_pontas(k) = let(e = cil_arestas(k), n = len(e) - 1, x = cil_xs(max(k - 1, 0)), a = ceil(FL/2))
+    [x[0] < e[0] + 0.01 ? e[0] - a : e[0], x[n] > e[n] - 0.01 ? e[n] + a : e[n]];
 function cil_z0(j) = cil_zb(j) + t + p;
 function cil_len(j) = cil_zb(j + 1) - p - cil_z0(j);
 CIL_YS = [FLy/2, D - FLy/2];
 CIL_PRUMOS = [for (j = [0:1:CN-1], x = cil_xs(j)) [j, x]];
 // Pés: o mesmo apoio, da ponteira (no chão, z = -pes_h) ao copo por baixo da prateleira de baixo
-CIL_PES = cil && pes ? cil_xs(0) : [];
+CIL_PES = pe_madeira ? cil_xs(0) : [];
 cil_pe_len = pes_h - p;
-CIL_PRATS = [for (k = [0:1:cil ? CN : -1]) let(e = cil_arestas(k)) for (i = [0:1:len(e)-2])
-                [k, e[i] + junta/2, e[i+1] - e[i] - junta]];
+CIL_PRATS = [for (k = [0:1:cil ? CN : -1]) let(e = cil_arestas(k), n = len(e) - 1, b = cil_pontas(k)) for (i = [0:1:n-1])
+                let(x0 = i == 0 ? b[0] : e[i], x1 = i == n - 1 ? b[1] : e[i+1]) [k, x0 + junta/2, x1 - x0 - junta]];
 
 // Apoio dos cilindros de cima: em cima de um de baixo; a meio de uma tábua (verga);
 // ou, erro, com a flange a apanhar uma junta fora do centro ou fora da prateleira.
-function cil_mau(j, x) = let(e = cil_arestas(j), n = len(e) - 1)
-    x - FL/2 < e[0] - 0.01 || x + FL/2 > e[n] + 0.01 ||
+function cil_mau(j, x) = let(e = cil_arestas(j), n = len(e) - 1, b = cil_pontas(j))
+    x - FL/2 < b[0] - 0.01 || x + FL/2 > b[1] + 0.01 ||
     len([for (i = [1:1:n-1]) if (abs(x - e[i]) > 0.01 && abs(x - e[i]) < FL/2 - 0.01) 1]) > 0;
 function cil_apoiado(j, x) = len([for (q = cil_xs(j - 1)) if (abs(q - x) < FL) 1]) > 0;
 // módulo à direita do cilindro (ou o último), para as mensagens
@@ -556,7 +575,6 @@ if (cil) {
         assert(cil_len(j) >= 2*ap_g + 20, str("módulo ", cil_mod(j, 0), ": altura mínima ",
             ceil(CL[j][1] - cil_len(j) + 2*ap_g + 20), " mm"));
     assert(D >= 2*FLy + 20, str("profundidade mínima ", ceil(2*FLy + 20), " mm"));
-    assert(!pes || pes_h >= ap_g + pt_g + p + 10, str("pés demasiado baixos: mínimo ", ap_g + pt_g + p + 10, " mm"));
     assert(len(CIL_ERROS) == 0, str(
         "um ", ap_nome, " de cima cai ao lado de uma junta entre prateleiras ou fora da prateleira de baixo; ",
         "alinha as arestas ou afasta-as pelo menos ", ceil(FL/2), " mm. [módulo, x]: ", CIL_ERROS));
@@ -567,13 +585,13 @@ module cil_conectores() {
     for (q = CIL_PRUMOS, sy = [0, 1]) translate([q[1], CIL_YS[sy], 0]) rotate(sy ? 0 : 180) if (bar) {
         translate([0, 0, cil_zb(q[0]) + t]) encaixe();
         translate([0, 0, cil_zb(q[0] + 1)]) rotate([0, 180, 0]) encaixe();
-        if (q[0] == 0) translate([0, 0, p]) rotate([0, 180, 0]) { if (pes) encaixe(); else placa_encaixe(); }
-        if (q[0] == 0 && pes) translate([0, 0, -pes_h]) ponteira();
+        if (q[0] == 0) translate([0, 0, p]) rotate([0, 180, 0]) { if (pe_madeira) encaixe(); else if (pes) pe_baixo(); else placa_encaixe(); }
+        if (q[0] == 0 && pe_madeira) translate([0, 0, -pes_h]) ponteira();
     } else {
         translate([0, 0, cil_zb(q[0]) + t]) rotate(-90) flange();              // por cima da tábua
         translate([0, 0, cil_zb(q[0] + 1)]) mirror([0, 0, 1]) flange();        // por baixo da seguinte
-        if (q[0] == 0) translate([0, 0, p]) mirror([0, 0, 1]) { if (pes) flange(); else placa_flange(); }  // no chão, ou no topo do pé
-        if (q[0] == 0 && pes) translate([0, 0, -pes_h]) ponteira();
+        if (q[0] == 0) translate([0, 0, p]) mirror([0, 0, 1]) { if (pe_madeira) flange(); else if (pes) pe_baixo(); else placa_flange(); }  // no chão, ou no topo do pé
+        if (q[0] == 0 && pe_madeira) translate([0, 0, -pes_h]) ponteira();
     }
 }
 
@@ -732,7 +750,7 @@ module cil_relatorio() {
     n_cil  = 2 * len(CIL_PRUMOS);
     n_pt   = 2 * len(CIL_PES);              // ponteiras, uma por pé
     n_fl   = 2 * n_cil + n_pt;
-    n_pe   = pes ? 0 : 2 * len(cil_xs(0));
+    n_pe   = pe_madeira ? 0 : 2 * len(cil_xs(0));   // placas do chão, ou pés baixos
     area   = soma([for (q = CIL_PRATS) q[2] * D]) / 1e6;
     metros = 2 * soma([for (q = CIL_PRUMOS) cil_len(q[0])]) / 1000 + n_pt * cil_pe_len / 1000;
     echo(str("LISTA DE CORTE (tábuas de ", t, " mm e ", ap_nome, "s de ", bar ? str(bar_x, " × ", bar_y) : cil_d, " mm, comprimento no sentido do veio):"));
@@ -746,18 +764,18 @@ module cil_relatorio() {
     for (q = CIL_MEIO)
         echo(str("AVISO: módulo ", q[0], ": o ", ap_nome, " em x=", arred(q[1]),
                  " assenta a meio de uma prateleira, que verga com o peso de cima; alinha-o com um da linha de baixo"));
-    echo(str("IMPRESSÃO: ", bar ? "encaixe" : "flange", "=", n_fl, pes ? str(" ponteira=", n_pt) : str(" pe=", n_pe)));
+    echo(str("IMPRESSÃO: ", bar ? "encaixe" : "flange", "=", n_fl, pe_madeira ? str(" ponteira=", n_pt) : str(pes ? " pe_baixo=" : " pe=", n_pe)));
     // o parafuso do copo não pode furar o apoio do outro lado
     copo_len = max([for (L = screw_lens) if (L <= screw_len && L - w <= ap_ly - 5) L]);
     if (copo_len == screw_len)
         echo(str("PARAFUSOS 3,5 x ", screw_len, 
-            bar ? (pes ? " (4 por placa, 1 por encaixe e por ponteira): " : " (4 por placa, 1 por encaixe): ")
-                : (pes ? " (4 por flange, 1 por copo e por ponteira): " : " (4 por flange e por pé, 1 por copo): "), furos ? 5*n_fl + 4*n_pe + n_pt : 0));
+            bar ? (pe_madeira ? " (4 por placa, 1 por encaixe e por ponteira): " : " (4 por placa, 1 por encaixe): ")
+                : (pe_madeira ? " (4 por flange, 1 por copo e por ponteira): " : " (4 por flange e por pé, 1 por copo): "), furos ? 5*n_fl + 4*n_pe + n_pt : 0));
     else {
-        echo(str("PARAFUSOS 3,5 x ", screw_len, bar ? " (4 por placa): " : pes ? " (4 por flange): " : " (4 por flange e por pé): ", furos ? 4*n_fl + 4*n_pe : 0));
+        echo(str("PARAFUSOS 3,5 x ", screw_len, bar ? " (4 por placa): " : pe_madeira ? " (4 por flange): " : " (4 por flange e por pé): ", furos ? 4*n_fl + 4*n_pe : 0));
         echo(str("PARAFUSOS 3,5 x ", copo_len, 
-            bar ? (pes ? " (1 por encaixe e por ponteira): " : " (1 por encaixe): ")
-                : (pes ? " (1 por copo e por ponteira): " : " (1 por copo): "), furos ? n_fl + n_pt : 0));
+            bar ? (pe_madeira ? " (1 por encaixe e por ponteira): " : " (1 por encaixe): ")
+                : (pe_madeira ? " (1 por copo e por ponteira): " : " (1 por copo): "), furos ? n_fl + n_pt : 0));
     }
     echo(str("Estante: ", LARG, " x ", D, " x ", ALT, " mm"));
 }
@@ -771,6 +789,7 @@ if      (cil && !bar && part == "flange") flange();
 else if (bar && part == "encaixe")       encaixe();
 else if (cil && part == "pe")            { if (bar) placa_encaixe(); else placa_flange(); }
 else if (cil && part == "ponteira")      ponteira();
+else if (cil && part == "pe_baixo")      pe_baixo();
 else if (part == "conectores")           conectores();
 else if (part == "tabuas")               tabuas();
 else if (cil)                            { assert(part == "montagem", str("a peça ", part, " não existe na versão com ", ap_nome, "s")); montagem(); }
@@ -786,5 +805,5 @@ else if (part == "pe_simples")           pe_alto(1);
 else if (part == "pe_duplo")             pe_alto(2);
 else if (part == "capa")                 capa();
 else if (part == "capas")                capas_placa();
-else if (part == "flange" || part == "encaixe" || part == "pe" || part == "ponteira") echo("só nas versões com cilindros ou barrotes");
+else if (part == "flange" || part == "encaixe" || part == "pe" || part == "ponteira" || part == "pe_baixo") echo("só nas versões com cilindros ou barrotes");
 else                                     montagem();

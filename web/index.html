@@ -130,7 +130,15 @@
   </section>
 
   <div class="topo" id="configurador" tabindex="-1">
-    <h2 data-en='Your shelf'>A tua estante</h2>
+    <div>
+      <h2 data-en='Your shelf'>A tua estante</h2>
+      <p class="ficheiro">
+        <button type="button" class="botao-leve" id="guardar" disabled data-en="Save to a file">Guardar num ficheiro</button>
+        <button type="button" class="botao-leve" id="abrir" disabled data-en="Open a file">Abrir um ficheiro</button>
+        <input type="file" id="ficheiro" accept=".json,application/json" hidden>
+        <span id="ficheiro-estado" role="status"></span>
+      </p>
+    </div>
     <div class="medidas-bloco">
       <p class="medidas" id="medidas" aria-live="polite">&nbsp;</p>
       <p class="medidas-eixos" data-en='width × depth × height'>largura × profundidade × altura</p>
@@ -244,17 +252,19 @@
         </div>
         </div>
         <div id="campos-tamanho" class="campos"></div>
-        <div class="predefinidas">
-          <span data-en="Or start from a ready-made shelf:">Ou começa por uma estante pronta:</span>
-          <button type="button" class="botao-leve" id="pre-grelha" data-en="3 × 3 grid">Grelha 3 × 3</button>
-          <button type="button" class="botao-leve" id="pre-imagens" data-en="The one pictured (2.40 × 1.20 m)">A das imagens (2,40 × 1,20 m)</button>
-          <button type="button" class="botao-leve" id="pre-exemplo" data-en="2.20 × 2.00 m">2,20 × 2,00 m</button>
-        </div>
       </section>
 
       <section class="passo" data-passo="modulos" aria-labelledby="t-modulos" hidden>
         <h3 id="t-modulos" tabindex="-1" data-en="Modules">Módulos</h3>
         <p class="sub" data-en="Pick a row, here or in the drawing, to change its height and its modules. When you change one, the one next to it makes up the difference.">Escolhe uma linha, aqui ou no desenho, para lhe mudares a altura e os módulos. Quando mudas um, o do lado compensa a diferença.</p>
+        <div class="disposicoes" role="group" aria-labelledby="t-disposicoes">
+          <p id="t-disposicoes" data-en="Start from a layout, fitted to your size:">Começa por uma disposição, ajustada ao teu tamanho:</p>
+          <div>
+            <button type="button" class="disposicao" id="pre-grelha"><span data-en="Mixed">Variada</span></button>
+            <button type="button" class="disposicao" id="pre-imagens"><span data-en="Stepped">Em degraus</span></button>
+            <button type="button" class="disposicao" id="pre-exemplo"><span data-en="Five columns">Cinco colunas</span></button>
+          </div>
+        </div>
         <div id="editor" class="editor"></div>
       </section>
 

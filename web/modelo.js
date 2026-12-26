@@ -256,14 +256,23 @@ export function linhasDeModulos(mods) {
   }
   return ls;
 }
-// Eixos: nas arestas; nas pontas da linha, recuados meia flange
-export const eixos = (e, F) => e.map((x, i) => (i === 0 ? x + F : i === e.length - 1 ? x - F : x));
+// Junta a cada linha os eixos dos apoios (nas arestas; nas pontas, recuados meia flange, menos
+// quando há um apoio de baixo mesmo na aresta) e as bordas da prateleira que seguram: as
+// arestas, com as pontas a avançar meia flange onde o apoio está na aresta.
+export function comApoios(ls, F) {
+  ls.forEach((l, j) => {
+    const e = l.arestas, n = e.length - 1, baixo = j ? ls[j - 1].eixos : [], a = Math.ceil(F);
+    l.eixos = e.map((x, i) => ((i > 0 && i < n) || baixo.some((q) => Math.abs(q - x) < 0.01) ? x : i === 0 ? x + F : x - F));
+    l.bordas = e.map((x, i) => (Math.abs(l.eixos[i] - x) > 0.01 ? x : i === 0 ? x - a : i === n ? x + a : x));
+  });
+  return ls;
+}
 
 function apoioPrumos(mods, k) {
-  const F = ladoFlange(k) / 2, ls = linhasDeModulos(mods), resultado = [];
+  const F = ladoFlange(k) / 2, ls = comApoios(linhasDeModulos(mods), F), resultado = [];
   for (let j = 1; j < ls.length; j++) {
-    const e = ls[j - 1].arestas, baixo = eixos(e, F);
-    eixos(ls[j].arestas, F).forEach((x, i) => {
+    const e = ls[j - 1].bordas, baixo = ls[j - 1].eixos;
+    ls[j].eixos.forEach((x, i) => {
       const mau = x - F < e[0] - 0.01 || x + F > e.at(-1) + 0.01 ||
         e.slice(1, -1).some((q) => Math.abs(x - q) > 0.01 && Math.abs(x - q) < F - 0.01);
       const apoiado = baixo.some((q) => Math.abs(q - x) < 2 * F);
@@ -276,31 +285,35 @@ function apoioPrumos(mods, k) {
 
 // Retângulos da vista de frente: prateleiras e apoios [{x, z, l, a}]
 export function desenhoPrumos(mods, k) {
-  const F = ladoFlange(k) / 2, ls = linhasDeModulos(mods), n = ls.length;
+  const F = ladoFlange(k) / 2, ls = comApoios(linhasDeModulos(mods), F), n = ls.length;
   if (!n) return { prateleiras: [], prumos: [] };
   const alt = ls[n - 1].z + ls[n - 1].a;
   const zb = (i) => (i === 0 ? k.p : i === n ? alt - k.t : ls[i].z - k.t / 2);
   const prateleiras = [], prumos = [];
   const larg = k.estilo === "barrotes" ? k.bar_x : k.cil_d;
   for (let i = 0; i <= n; i++) {
-    const e = ls[Math.max(i - 1, 0)].arestas;
+    const e = ls[Math.max(i - 1, 0)].bordas;
     for (let q = 0; q < e.length - 1; q++) prateleiras.push({ x: e[q] + 0.5, z: zb(i), l: e[q + 1] - e[q] - 1, a: k.t });
   }
   ls.forEach((l, j) => {
     const z = zb(j) + k.t + k.p;
-    for (const x of eixos(l.arestas, F)) prumos.push({ x: x - larg / 2, z, l: larg, a: zb(j + 1) - k.p - z });
+    for (const x of l.eixos) prumos.push({ x: x - larg / 2, z, l: larg, a: zb(j + 1) - k.p - z });
   });
   return { prateleiras, prumos };
 }
 
 // Pés altos, vistos de frente: [{x, z, l, a}], de z = -pes_h até à estante. Nas caixas, um por
 // lateral no chão; com cilindros ou barrotes, o apoio continua até ao chão.
+// Com cilindros ou barrotes, os pés baixos demais para levar madeira são impressos (pe_madeira
+// no estante.scad)
+export const peDeMadeira = (k) => !!k.pes && ["cilindros", "barrotes"].includes(k.estilo)
+  && k.pes_h >= ((k.estilo === "barrotes" ? k.bar_g : k.cil_g) ?? 30) + 15 + k.p + 10;
 export function desenhoPes(mods, k) {
   if (!k.pes || !mods.length) return [];
   const h = k.pes_h;
   if (k.estilo && k.estilo !== "tabuas") {
-    const larg = k.estilo === "barrotes" ? k.bar_x : k.cil_d;
-    return eixos(linhasDeModulos(mods)[0].arestas, ladoFlange(k) / 2).map((x) => ({ x: x - larg / 2, z: -h, l: larg, a: h }));
+    const larg = (k.estilo === "barrotes" ? k.bar_x : k.cil_d) + (peDeMadeira(k) ? 0 : 2 * (k.c + k.w));
+    return comApoios(linhasDeModulos(mods), ladoFlange(k) / 2)[0].eixos.map((x) => ({ x: x - larg / 2, z: -h, l: larg, a: h }));
   }
   const l = 2 * k.w + k.t;
   return mods.filter((m) => m.z <= 0).flatMap((m) => [m.x, m.x + m.l - l].map((x) => ({ x, z: -h, l, a: h })));

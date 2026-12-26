@@ -1,7 +1,7 @@
 // Editor da composição (linhas de módulos) e vista de frente em SVG.
 // A vista desenha-se logo, em JS; o OpenSCAD corre depois para as listas e o 3D.
-import { resolverLinhas, verificarApoio, desenhoPrumos, desenhoPes } from "./modelo.js";
-import { mudarMedida, juntarModulo, tirarModulo, juntarLinha, tirarLinha } from "./ajustes.js";
+import { resolverLinhas, verificarApoio, desenhoPrumos, desenhoPes, peDeMadeira } from "./modelo.js";
+import { mudarMedida, juntarModulo, tirarModulo, juntarLinha, tirarLinha, duplicarLinha, duplicarModulo, podeDuplicar, trocar } from "./ajustes.js";
 import { botaoAjuda } from "./ajudas.js";
 import { LOCAL, T } from "./idioma.js";
 
@@ -41,13 +41,20 @@ function controloMedida({ valor, permiteCubo, resolvido, rotulo, aoMudar }) {
   return el("span", { class: "medida" }, sel, el("span", { class: "entrada" }, num, el("span", { class: "unidade" }, "mm")));
 }
 
+const icone = (d) => {
+  const s = svg("svg", { viewBox: "0 0 16 16", width: 16, height: 16, "aria-hidden": "true", class: "icone" });
+  s.append(svg("path", { d }));
+  return s;
+};
+const SETA = "M4 6l4 4 4-4", ESQUERDA = "M13 8H3M7 4L3 8l4 4", DIREITA = "M3 8h10M9 4l4 4-4 4", DUPLICAR = "M6 6h7v7H6zM3 10V3h7", TIRAR = "M4 4l8 8M12 4l-8 8";
+
 export class EditorComposicao {
   constructor({ editor, vista, aoMudar }) {
     this.elEditor = editor;
     this.elVista = vista;
     this.aoMudar = aoMudar;
     this.comp = { largura_total: 1200, altura_total: 1200, linhas: [] };
-    this.aberta = 0;   // a linha que se está a editar, também assinalada no desenho
+    this.aberta = 0;   // a linha que se está a editar, também assinalada no desenho; -1 é nenhuma
     this.apoio = { A: 45, w: 4, costas: true };
     this.destaques = { erro: [], aviso: [] };   // módulos [x,z,l,a] assinalados pelo modelo
   }
@@ -62,7 +69,8 @@ export class EditorComposicao {
   definirApoio(k) { this.apoio = k; this.desenhar(); }
   definirDestaques(d) { this.destaques = { erro: d.erro || [], aviso: d.aviso || [] }; this.desenhar(); }
 
-  mudou() { this.destaques = { erro: [], aviso: [] }; this.render(); this.aoMudar(this.obter()); }
+  // foco: o rótulo do botão que fica com o foco, quando o que se carregou mudou de sítio
+  mudou(foco) { this.destaques = { erro: [], aviso: [] }; this.render(foco); this.aoMudar(this.obter()); }
 
   resolver() {
     const { linhas, largura_total, altura_total } = this.comp;
@@ -70,11 +78,11 @@ export class EditorComposicao {
   }
 
   // ---------------- Editor ----------------
-  render() {
+  render(novoFoco) {
     const { linhas, largura_total, altura_total } = this.comp;
     const { mods, alturas } = this.resolver();
-    this.aberta = Math.max(0, Math.min(this.aberta, linhas.length - 1));
-    const foco = this.elEditor.contains(document.activeElement) && document.activeElement.getAttribute("aria-label");
+    this.aberta = Math.min(this.aberta, linhas.length - 1);
+    const foco = this.elEditor.contains(document.activeElement) && (novoFoco || document.activeElement.getAttribute("aria-label"));
     const lista = el("ol", { class: "linhas", reversed: true });
     // de cima para baixo, como se vê a estante; só uma linha aberta de cada vez
     for (let j = linhas.length - 1; j >= 0; j--) {
@@ -87,9 +95,13 @@ export class EditorComposicao {
         : el("p", { class: "nota-linha" }, T(`Fica ${fmt(resto)} mm mais curta que a largura total.`, `${fmt(resto)} mm short of the total width.`));
       const topo = el("button", {
         type: "button", class: "linha-topo", "aria-expanded": String(aberta), "aria-label": `${nome}: ${n} ${n === 1 ? T("módulo", "module") : T("módulos", "modules")}, ${fmt(alturas[j])} mm`,
-        onclick: () => this.abrir(j),
-      }, el("strong", {}, nome), el("span", {}, `${n} ${n === 1 ? T("módulo", "module") : T("módulos", "modules")}, ${fmt(alturas[j])} mm`));
+        onclick: () => this.abrir(aberta ? -1 : j),
+      }, icone(SETA), el("strong", {}, nome), el("span", {}, `${n} ${n === 1 ? T("módulo", "module") : T("módulos", "modules")}, ${fmt(alturas[j])} mm`));
       if (!aberta) { lista.append(el("li", { class: "linha-ed" }, topo, nota)); continue; }
+      const botao = (d, rotulo, disabled, onclick) => el("button", { type: "button", class: "mini", title: rotulo, "aria-label": rotulo, disabled, onclick }, icone(d));
+      const rotMover = (i, s) => (s < 0 ? T(`Mover o módulo ${i + 1} para a esquerda`, `Move module ${i + 1} left`) : T(`Mover o módulo ${i + 1} para a direita`, `Move module ${i + 1} right`));
+      const rotLinha = (j, s) => (s > 0 ? T(`Subir a linha ${j + 1}`, `Move row ${j + 1} up`) : T(`Descer a linha ${j + 1}`, `Move row ${j + 1} down`));
+      const moverLinha = (s) => () => { this.comp.linhas = trocar(linhas, j, j + s); this.aberta = j + s; this.mudou(rotLinha(j + s, s)); };
       const campo = (texto, controlo, acao = "") => el("div", { class: "medida-ed" }, el("span", { class: "medida-nome" }, texto), controlo, acao);
       lista.append(el("li", { class: "linha-ed aberta" }, topo,
         campo(T("Altura", "Height"), controloMedida({
@@ -100,16 +112,23 @@ export class EditorComposicao {
         ...linha[1].map((v, i) => campo(`${i + 1}`, controloMedida({
           valor: v, permiteCubo: true, resolvido: modsLinha[i]?.l, rotulo: T(`Linha ${j + 1}, módulo ${i + 1}, largura`, `Row ${j + 1}, module ${i + 1}, width`),
           aoMudar: (nv) => { linha[1] = mudarMedida(linha[1], i, nv, largura_total, true); this.mudou(); },
-        }), el("button", {
-          type: "button", class: "mini", title: T("Remover este módulo", "Remove this module"), "aria-label": T(`Remover o módulo ${i + 1} da linha ${j + 1}`, `Remove module ${i + 1} from row ${j + 1}`),
-          disabled: n <= 1, onclick: () => { linha[1] = tirarModulo(linha[1], i); this.mudou(); },
-        }, "×"))),
+        }), el("div", { class: "modulo-acoes" },
+          botao(ESQUERDA, rotMover(i, -1), i === 0, () => { linha[1] = trocar(linha[1], i, i - 1); this.mudou(rotMover(i - 1, -1)); }),
+          botao(DIREITA, rotMover(i, 1), i === n - 1, () => { linha[1] = trocar(linha[1], i, i + 1); this.mudou(rotMover(i + 1, 1)); }),
+          botao(DUPLICAR, T(`Duplicar o módulo ${i + 1}`, `Duplicate module ${i + 1}`), !podeDuplicar(linha[1], i, largura_total), () => { linha[1] = duplicarModulo(linha[1], i, largura_total); this.mudou(); }),
+          botao(TIRAR, T(`Remover o módulo ${i + 1}`, `Remove module ${i + 1}`), n <= 1, () => { linha[1] = tirarModulo(linha[1], i); this.mudou(); })))),
         nota,
         el("div", { class: "linha-acoes" },
           el("button", {
             type: "button", class: "botao-leve", "aria-label": T(`Acrescentar um módulo à linha ${j + 1}`, `Add a module to row ${j + 1}`),
             onclick: () => { linha[1] = juntarModulo(linha[1], largura_total); this.mudou(); },
           }, T("Juntar módulo", "Add module")),
+          el("button", {
+            type: "button", class: "botao-leve", "aria-label": T(`Duplicar a linha ${j + 1}`, `Duplicate row ${j + 1}`),
+            onclick: () => { this.comp.linhas = duplicarLinha(linhas, j); this.aberta = j + 1; this.mudou(); },
+          }, T("Duplicar linha", "Duplicate row")),
+          el("button", { type: "button", class: "botao-leve", "aria-label": rotLinha(j, 1), disabled: j === linhas.length - 1, onclick: moverLinha(1) }, T("Subir", "Move up")),
+          el("button", { type: "button", class: "botao-leve", "aria-label": rotLinha(j, -1), disabled: j === 0, onclick: moverLinha(-1) }, T("Descer", "Move down")),
           el("button", {
             type: "button", class: "botao-leve", "aria-label": T(`Remover a linha ${j + 1}`, `Remove row ${j + 1}`),
             disabled: linhas.length <= 1, onclick: () => { this.comp.linhas = tirarLinha(linhas, j); this.mudou(); },
@@ -125,7 +144,10 @@ export class EditorComposicao {
         type: "button", class: "botao-leve", onclick: () => { this.comp.linhas = juntarLinha(linhas); this.aberta = linhas.length; this.mudou(); },
       }, T("Juntar linha em cima", "Add row on top")),
       lista, notaAltura);
-    if (foco) this.elEditor.querySelector(`[aria-label="${CSS.escape(foco)}"]`)?.focus({ preventScroll: true });
+    if (foco) {
+      const b = this.elEditor.querySelector(`[aria-label="${CSS.escape(foco)}"]`);
+      (b && !b.disabled ? b : this.elEditor.querySelector(".aberta .linha-topo"))?.focus({ preventScroll: true });
+    }
     this.desenhar();
   }
 
@@ -156,7 +178,7 @@ export class EditorComposicao {
       r.addEventListener("click", () => this.abrir(m.linha));
       g.append(r);
     }
-    for (const r of pes) g.append(svg("rect", { x: r.x, y: r.z, width: r.l, height: r.a, class: prumos ? "prumo" : "pe-alto", "stroke-width": traco * 0.7 }));
+    for (const r of pes) g.append(svg("rect", { x: r.x, y: r.z, width: r.l, height: r.a, class: peDeMadeira(this.apoio) ? "prumo" : "pe-alto", "stroke-width": traco * 0.7 }));
     if (prumos) {
       const d = desenhoPrumos(mods, this.apoio);
       for (const [lista, classe] of [[d.prumos, "prumo"], [d.prateleiras, "prateleira"]])
@@ -182,17 +204,25 @@ export class EditorComposicao {
   }
 }
 
+// Desenho pequeno de uma composição, só com os contornos dos módulos
+export function miniatura({ linhas, largura_total, altura_total }) {
+  const s = svg("svg", { viewBox: `-20 -20 ${largura_total + 40} ${altura_total + 40}`, "aria-hidden": "true" });
+  for (const m of resolverLinhas(linhas, largura_total, altura_total).mods)
+    s.append(svg("rect", { x: m.x, y: altura_total - m.z - m.a, width: m.l, height: m.a }));
+  return s;
+}
+
 // Composições prontas
 export function grelha(N, R, W, H) {
   return { largura_total: N * W, altura_total: R * H, linhas: Array.from({ length: R }, () => [0, Array(N).fill(0)]) };
 }
+// Larguras certas, para as arestas continuarem alinhadas em qualquer tamanho
 export const EXEMPLO = {
   largura_total: 2200, altura_total: 2000,
-  linhas: [[450, [0, 0, 0, 0, 0]], [0, [0, 0, 0, 0, 0]], [0, [0, 0, 0, 0, 0]], [440, [0, "cubo", 0]]],
+  linhas: [[500, [440, 440, 440, 440, 440]], [500, [440, 440, 440, 440, 440]], [500, [440, 440, 440, 440, 440]], [500, [880, 440, 880]]],
 };
 // A estante das imagens da página (ver render/imagens.sh)
 export const IMAGENS = {
   largura_total: 2400, altura_total: 1200,
   linhas: [[440, [800, 400, 400, 800]], [400, [800, 800]], [360, [800]]],
-  pes: true, pes_h: 100,
 };

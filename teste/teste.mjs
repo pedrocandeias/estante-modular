@@ -9,7 +9,7 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { createOpenSCAD } from "openscad-wasm";
 import { Peso, uso, MADEIRA, FLECHA } from "../web/peso.js";
-import { argumentos, lerParametros, lerEchos, lerErros, mensagemErro, listaPecas, resolverLinhas, verificarApoio, modulosNaMensagem, desenhoPrumos, desenhoPes, ladoFlange } from "../web/modelo.js";
+import { argumentos, lerParametros, lerEchos, lerErros, mensagemErro, listaPecas, resolverLinhas, verificarApoio, modulosNaMensagem, desenhoPrumos, peDeMadeira, desenhoPes, ladoFlange } from "../web/modelo.js";
 
 const aqui = path.dirname(fileURLToPath(import.meta.url));
 const raiz = path.join(aqui, "..");
@@ -314,9 +314,32 @@ for (const estilo of ["tabuas", "cilindros", "barrotes"]) {
     const r = await correr(com, part, `/${part}.stl`), s = r.ficheiro ? verStl(r.ficheiro) : { valido: false };
     ok(!r.falhou && s.valido && s.zmin === 0, `${part}.stl (${estilo}): ${s.tamanho?.join(" × ")} mm`);
   }
-  const baixo = await correr({ ...com, pes_h: 25 }, "tabuas", "/estante.echo");
-  ok(baixo.falhou && /pés demasiado baixos/.test(baixo.log), `pés, ${estilo}: 25 mm é recusado`);
+  const baixo = await correr({ ...com, pes_h: 5 }, "tabuas", "/estante.echo");
+  ok(baixo.falhou && /pés demasiado baixos/.test(baixo.log), `pés, ${estilo}: 5 mm é recusado`);
+  // baixos: sempre impressos. Com 58 mm, nos cilindros e barrotes, já são de madeira
+  await Promise.all([8, 10, 57, 58].map(async (pes_h) => {
+    const v = { ...com, pes_h }, x = await correr(v, "tabuas", "/estante.echo"), y = await correr(v, "conectores", "/conectores.stl");
+    const e = lerEchos(x.log), s = verStl(y.ficheiro), nomes = e.impressao.filter((q) => q.qtd && /^(pe|ponteira)/.test(q.part)).map((q) => q.part);
+    const certo = estilo === "tabuas" ? "pe_simples,pe_duplo" : pes_h < 58 ? "pe_baixo" : "ponteira";
+    ok(!x.falhou && s.valido && Math.abs(s.zmin + pes_h) < 0.01 && nomes.join() === certo && peDeMadeira(v) === (certo === "ponteira"), `pés, ${estilo}, ${pes_h} mm: ${nomes.join(" e ")}, no chão em z=${s.zmin}`);
+    for (const part of nomes) { const r = await correr(v, part, `/${part}.stl`), q = verStl(r.ficheiro); ok(!r.falhou && q.valido && q.zmin === 0, `  ${pes_h} mm, ${part}.stl: ${q.tamanho?.join(" × ")} mm`); }
+    const peso = new Peso({ largura_total, altura_total, linhas }, v), vol = e.tabuas.concat(e.barrotes).reduce((q, [, t]) => q + t[0] * t[1] * t[2], 0) + e.cilindros.reduce((q, [, d, h]) => q + (Math.PI * d * d * h) / 4, 0);
+    ok(Math.abs(peso.madeira / (vol * MADEIRA.rho * 1e-9) - 1) < 1e-3, `  ${pes_h} mm: peso da madeira certo`);
+  }));
 }
+
+// Em degraus: onde uma linha acaba por cima de uma junta, os apoios ficam no mesmo eixo
+await Promise.all(["cilindros", "barrotes"].map(async (estilo) => {
+  const comp = { largura_total: 2400, altura_total: 1200, linhas: [[440, [800, 400, 400, 800]], [400, [800, 800]], [360, [800]]] }, v = { ...omissao, estilo, ...comp };
+  const r = await correr(v, "tabuas", "/estante.echo"), e = lerEchos(r.log), des = desenhoPrumos(resolverLinhas(comp.linhas, 2400, 1200).mods, v);
+  const eixo = estilo === "barrotes" ? e.barrotes.map(([o, q]) => [o[0] + q[0] / 2, o[2]]) : e.cilindros.map(([o]) => [o[0], o[2]]);
+  const chao = eixo.filter((q) => q[1] < 100), cima = eixo.filter((q) => q[1] >= 100);
+  ok(!r.falhou && cima.length === 10 && cima.every((q) => chao.some((c) => Math.abs(c[0] - q[0]) < 0.01)), `degraus, ${estilo}: todos os apoios por cima de outro, no mesmo eixo`);
+  const igual = (x, y) => x.length === y.length && x.every((p) => y.some((q) => p.every((n, i) => Math.abs(n - q[i]) < 0.06)));
+  ok(igual(des.prateleiras.map((q) => [q.x, q.z, q.l]), e.tabuas.map(([o, q]) => [o[0], o[2], q[0]])) && des.prumos.every((q) => eixo.some((c) => Math.abs(c[0] - q.x - q.l / 2) < 0.01)), `degraus, ${estilo}: o desenho da página é igual ao modelo`);
+  const vol = e.tabuas.concat(e.barrotes).reduce((q, [, s]) => q + s[0] * s[1] * s[2], 0) + e.cilindros.reduce((q, [, d, h]) => q + (Math.PI * d * d * h) / 4, 0);
+  ok(Math.abs(new Peso(comp, v).madeira / (vol * MADEIRA.rho * 1e-9) - 1) < 1e-3, `degraus, ${estilo}: peso da madeira certo`);
+}));
 
 // 11. Guia de montagem: os parafusos desenhados têm de cair em furos das peças
 {

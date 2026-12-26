@@ -1,6 +1,8 @@
-// Testa as contas do editor de módulos (web/ajustes.js): a estante mantém o tamanho.
+// Testa as contas do editor de módulos (web/ajustes.js), que mantêm o tamanho da estante, e o
+// ficheiro de configuração (web/configuracao.js).
 import assert from "node:assert/strict";
-import { escalar, mudarMedida, juntarModulo, tirarModulo, juntarLinha, tirarLinha } from "../web/ajustes.js";
+import { escalar, mudarMedida, juntarModulo, tirarModulo, juntarLinha, tirarLinha, duplicarLinha, duplicarModulo, podeDuplicar, trocar } from "../web/ajustes.js";
+import { escrever, ler } from "../web/configuracao.js";
 
 const soma = (m) => m.reduce((a, b) => a + b, 0);
 const ok = (nome, f) => { f(); console.log("ok  ", nome); };
@@ -39,5 +41,26 @@ ok("juntar e tirar linhas mantém a altura", () => {
   assert.equal(l.length, 4); assert.equal(soma(l.map((x) => x[0])), 2200);
   assert.equal(soma(tirarLinha(comp.linhas, 1).map((x) => x[0])), 2200);
   assert.deepEqual(juntarLinha([[0, [0, 0]]]), [[0, [0, 0]], [0, [0, 0]]]);
+});
+ok("duplicar e trocar", () => {
+  assert.deepEqual(duplicarModulo([800, 401, 799], 1, 2000), [800, 201, 200, 799]);   // cheia: divide-se
+  assert.deepEqual(duplicarModulo([800], 0, 2400), [800, 800]);                        // há espaço
+  assert.deepEqual(duplicarModulo([0, "cubo"], 1, 1200), [0, "cubo", "cubo"]);
+  assert.equal(podeDuplicar([200, 800], 0, 1000), false);
+  assert.equal(podeDuplicar([200], 0, 1000), true);
+  const l = duplicarLinha(comp.linhas, 0);
+  assert.deepEqual(l[0][1], l[1][1]); assert.notEqual(l[0][1], l[1][1]);
+  assert.equal(l.length, 4); assert.equal(soma(l.map((x) => x[0])), 2200);
+  assert.deepEqual(trocar([1, 2, 3], 0, 1), [2, 1, 3]);
+});
+ok("guardar e abrir a configuração", () => {
+  const defs = [["estilo", "string"], ["t", "number"], ["pes", "boolean"], ["largura_total", "number"], ["altura_total", "number"]].map(([name, type]) => ({ name, type }));
+  const valores = { estilo: "barrotes", t: 18, pes: true, ...comp };
+  const r = ler(escrever({ valores, cor: "#2F5D8C", passo: "peso" }), defs);
+  assert.deepEqual(r.valores, valores); assert.equal(r.cor, "#2f5d8c"); assert.equal(r.passo, "peso");
+  for (const mau of ["", "{}", "[1]", "null", '{"programa":"STANT"}', escrever({ valores: { ...valores, linhas: [[1, ["x"]]] } }), escrever({ valores: { ...valores, linhas: [] } }), escrever({ valores: { ...valores, largura_total: "2" } })])
+    assert.equal(ler(mau, defs), null);
+  const x = ler(escrever({ valores: { ...valores, t: "18", outro: 1 }, cor: "red" }), defs);
+  assert.equal("t" in x.valores, false); assert.equal("outro" in x.valores, false); assert.equal(x.cor, null);
 });
 console.log("\ntudo bem");

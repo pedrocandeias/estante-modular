@@ -120,7 +120,10 @@ Com `pes = true` a estante levanta-se do chão `pes_h` mm (80 por omissão), que
   substituem os que o canto já levava ali. Precisa de uma chave de fendas mais comprida do que o pé.
 - **Cilindros e barrotes:** o pé é o próprio apoio, que continua até ao chão. No lugar da placa
   `pe` entra mais um copo (ou encaixe) por baixo da prateleira, e a `ponteira` remata o pé.
-  Altura mínima: 58 mm com as medidas por omissão.
+  Se `pes_h` não chegar para isso (menos de 58 mm com as medidas por omissão), o pé é uma só peça
+  impressa, `pe_baixo`, que ocupa o lugar da placa `pe`.
+
+A altura mínima é de 8 mm, em todas as versões.
 
 A simulação de peso conta os pés de madeira, mas não os impressos.
 Com pés a estante tomba mais facilmente: é mais uma razão para a fixar à parede.
@@ -154,13 +157,16 @@ O configurador vai passo a passo, e podes saltar para qualquer um a qualquer mom
 1. **Tipo**: caixas, cilindros ou barrotes.
 2. **Cor** dos conectores.
 3. **Tamanho**: largura, altura e profundidade. Os módulos esticam ou encolhem para caber.
-4. **Módulos**: uma linha de cada vez, escolhida na lista ou no desenho. Ao mudar, juntar
-   ou tirar um módulo, o do lado compensa para a estante manter o tamanho (as contas estão
+4. **Módulos**: uma linha de cada vez, escolhida na lista ou no desenho. Linhas e módulos podem
+   duplicar-se e trocar de lugar, e há três disposições prontas. Ao mudar, juntar ou tirar um módulo, o do lado compensa para a estante manter o tamanho (as contas estão
    em `web/ajustes.js`).
 5. **Madeira e pés**: espessura, fundo, apoios e pés. Os ajustes dos conectores estão recolhidos.
 6. **Peso**: quanto aguenta.
 7. **Construir**: o resumo, a lista de corte (também em CSV), as peças a imprimir (STL um a um
    ou todos num ZIP), os parafusos e o guia de montagem.
+
+Em qualquer passo, **Guardar num ficheiro** descarrega a configuração completa em JSON, e **Abrir um
+ficheiro** continua a partir dela (`web/configuracao.js`). O ZIP das peças também a leva.
 
 Cada opção tem um **?** com um desenho e uma explicação. Os textos dos parâmetros estão em
 `web/parametros.json` (`ajuda`) e os desenhos em `web/ajudas.js`.
@@ -372,7 +378,9 @@ suportada), mas os cilindros pedem mais cuidado com o alinhamento:
 - um cilindro ao lado de uma junta (a menos de meia flange, 28 mm), ou fora da
   prateleira de baixo, dá erro.
 
-Nas pontas da estante os cilindros ficam recuados meia flange, à face da tábua.
+Nas pontas da estante os cilindros ficam recuados meia flange, à face da tábua. Quando uma linha
+acaba por cima de uma junta, o cilindro da ponta fica no eixo do de baixo e é a prateleira que
+avança meia flange (28 mm) para o apanhar.
 
 ### Montagem
 

@@ -45,6 +45,20 @@ export function juntarModulo(medidas, total) {
   return [...medidas.slice(0, i), meio, medidas[i] - meio, ...medidas.slice(i + 1)];
 }
 
+// Dois módulos iguais em vez de um. Sem espaço livre para outro, o próprio divide-se em dois
+// iguais: assim as arestas dos vizinhos não saem do sítio.
+export const podeDuplicar = (medidas, i, total) => !certas(medidas) || total - soma(medidas) >= medidas[i] || medidas[i] >= 2 * MINIMO;
+export function duplicarModulo(medidas, i, total) {
+  const v = medidas[i], cabe = !certas(medidas) || total - soma(medidas) >= v, meio = Math.round(v / 2);
+  return [...medidas.slice(0, i), ...(cabe ? [v, v] : [meio, v - meio]), ...medidas.slice(i + 1)];
+}
+
+export function trocar(lista, i, j) {
+  const l = [...lista];
+  [l[i], l[j]] = [l[j], l[i]];
+  return l;
+}
+
 // Menos um módulo: o do lado fica com o espaço
 export function tirarModulo(medidas, i) {
   const m = [...medidas], [v] = m.splice(i, 1);
@@ -53,10 +67,11 @@ export function tirarModulo(medidas, i) {
 }
 
 // Mais ou menos uma linha: as outras acertam a altura para a estante manter a que tinha
-export function juntarLinha(linhas) {
-  const cima = linhas.at(-1) || [0, [0]], alturas = linhas.map((l) => l[0]);
-  return comAlturas([...linhas, structuredClone(cima)], certas(alturas) ? soma(alturas) : 0);
+export function duplicarLinha(linhas, j) {
+  const alturas = linhas.map((l) => l[0]);
+  return comAlturas([...linhas.slice(0, j + 1), structuredClone(linhas[j]), ...linhas.slice(j + 1)], certas(alturas) ? soma(alturas) : 0);
 }
+export const juntarLinha = (linhas) => duplicarLinha(linhas, linhas.length - 1);
 export function tirarLinha(linhas, j) {
   const alturas = linhas.map((l) => l[0]);
   return comAlturas(linhas.filter((_, i) => i !== j), certas(alturas) ? soma(alturas) : 0);

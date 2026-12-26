@@ -123,7 +123,10 @@ With `pes = true` the shelf is raised `pes_h` mm off the floor (80 by default), 
   replace the ones the corner already had there. You need a screwdriver longer than the foot.
 - **Dowels and battens:** the foot is the support itself, which carries on down to the floor.
   Another cup (or socket) under the shelf takes the place of the `pe` plate, and the `ponteira`
-  finishes the foot. Minimum height: 58 mm with the default sizes.
+  finishes the foot. If `pes_h` is too low for that (under 58 mm with the default sizes), the foot
+  is a single printed part, `pe_baixo`, in place of the `pe` plate.
+
+The minimum height is 8 mm in every version.
 
 The weight simulation counts wooden feet, but not the printed ones.
 With feet the shelf tips over more easily: one more reason to fix it to the wall.
@@ -158,13 +161,17 @@ The configurator goes step by step, and you can jump to any step at any time:
 1. **Type**: boxes, dowels or battens.
 2. **Colour** of the connectors.
 3. **Size**: width, height and depth. The modules stretch or shrink to fit.
-4. **Modules**: one row at a time, picked from the list or the drawing. When you change, add or
+4. **Modules**: one row at a time, picked from the list or the drawing. Rows and modules
+   can be duplicated and moved, and there are three ready-made layouts. When you change, add or
    remove a module, the one next to it makes up the difference so the shelf keeps its size
    (the arithmetic is in `web/ajustes.js`).
 5. **Wood and feet**: thickness, back panels, posts and feet. Connector settings are tucked away.
 6. **Weight**: how much it holds.
 7. **Build**: the summary, the cut list (also as CSV), the parts to print (STL files one by one
    or all in a ZIP), the screws and the assembly guide.
+
+At any step, **Save to a file** downloads the complete configuration as JSON and **Open a file**
+continues from it (`web/configuracao.js`). The ZIP of parts includes it too.
 
 Every option has a **?** with a drawing and an explanation. The parameter texts are in
 `web/parametros.json` (`ajuda_en`) and the drawings in `web/ajudas.js`.
@@ -342,7 +349,9 @@ dowels need more care with alignment:
 - a dowel next to a joint (closer than half a flange, 28 mm), or off the shelf below, is an
   error.
 
-At the ends of the shelf the dowels are set in by half a flange, flush with the board.
+At the ends of the shelf the dowels are set in by half a flange, flush with the board. Where a row
+ends above a joint, the end dowel stays in line with the one below and the shelf runs on by half a
+flange (28 mm) to reach it.
 
 ### Dowel assembly
 

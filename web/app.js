@@ -2,7 +2,8 @@ import { zipSync } from "fflate";
 import { Visualizador } from "./visualizador.js";
 import { argumentos, lerParametros, lerEchos, lerErros, mensagemErro, listaPecas, modulosNaMensagem, legivel, CHAVES_COMPOSICAO } from "./modelo.js";
 import { escalar } from "./ajustes.js";
-import { EditorComposicao, grelha, EXEMPLO, IMAGENS } from "./composicao.js";
+import { escrever, ler } from "./configuracao.js";
+import { EditorComposicao, miniatura, grelha, EXEMPLO, IMAGENS } from "./composicao.js";
 import { Peso } from "./peso.js";
 import { Simulador, resumoPeso } from "./simulador.js";
 import { botaoAjuda, definirAjuda } from "./ajudas.js";
@@ -183,6 +184,7 @@ for (const i of document.querySelectorAll("#cor input")) {
   if (i.type === "color") i.oninput = i.onclick = muda; else i.onchange = muda;
 }
 let escolhido = null;   // versão escolhida antes de o modelo estar pronto
+let origem = {};   // valores de origem do modelo
 let compModelo = {};   // composição por omissão do modelo, por versão
 const igualComp = (a, b) => JSON.stringify([a.largura_total, a.altura_total, a.linhas]) === JSON.stringify([b.largura_total, b.altura_total, b.linhas]);
 for (const r of document.querySelectorAll("#estilo input")) {
@@ -194,18 +196,26 @@ for (const r of document.querySelectorAll("#estilo input")) {
     // composição já editada mantém-se.
     if (compModelo[antes] && igualComp(editor.obter(), compModelo[antes])) definirComposicao(compModelo[r.value]);
     else aoMudar();
-    rotuloModelo();
+    disposicoes();
   };
 }
-function rotuloModelo() {
-  const c = compModelo[obterEstilo()];
-  const m = (x) => (x / 1000).toLocaleString(LOCAL, { minimumFractionDigits: 2 });
-  $("#pre-grelha").textContent = `${T("Inicial", "Default")} (${m(c.largura_total)} × ${m(c.altura_total)} m)`;
+// Disposições prontas: só a forma, ajustada ao tamanho escolhido no passo anterior
+function disposicoes() {
+  const prontas = { "pre-grelha": compModelo[obterEstilo()], "pre-imagens": IMAGENS, "pre-exemplo": EXEMPLO };
+  for (const [id, comp] of Object.entries(prontas)) {
+    const b = $(`#${id}`);
+    b.querySelector("svg")?.remove();
+    b.prepend(miniatura(comp));
+    b.onclick = () => {
+      const { largura_total, altura_total } = editor.obter();
+      definirComposicao(escalar(escalar(comp, "largura_total", largura_total), "altura_total", altura_total));
+    };
+  }
 }
 // O que a vista de frente precisa de saber para desenhar e verificar os apoios
 const apoio = (v) => ({
   A: v.A ?? 45, w: v.w ?? 4, costas: v.costas ?? true, estilo: v.estilo, t: v.t ?? 18, p: v.p ?? 3,
-  c: v.c ?? 0.3, head_d: v.head_d ?? 7.2, cil_d: v.cil_d ?? 28, bar_x: v.bar_x ?? 30,
+  c: v.c ?? 0.3, head_d: v.head_d ?? 7.2, cil_d: v.cil_d ?? 28, bar_x: v.bar_x ?? 30, cil_g: v.cil_g, bar_g: v.bar_g,
   pes: !!v.pes, pes_h: v.pes_h ?? 80,
 });
 
@@ -232,16 +242,7 @@ for (const id of ["largura_total", "altura_total"]) {
     aoMudar();
   });
 }
-$("#pre-grelha").onclick = () => definirComposicao(grelha(3, 3, 400, 400));
 $("#ver-conectores").onchange = () => { if (valores.linhas) atualizar(); };
-$("#pre-exemplo").onclick = () => definirComposicao(EXEMPLO);
-$("#pre-imagens").onclick = () => {
-  for (const nome of ["pes", "pes_h"]) {
-    const i = $(`#opcoes input[data-nome="${nome}"]`);
-    if (i) { if (i.type === "checkbox") i.checked = IMAGENS[nome]; else i.value = IMAGENS[nome]; }
-  }
-  definirComposicao(IMAGENS);
-};
 function definirComposicao(c) {
   $("#largura_total").value = c.largura_total;
   $("#altura_total").value = c.altura_total;
@@ -626,6 +627,32 @@ function textoLeia(r) {
   return linhas.join("\n") + "\n";
 }
 
+// Guardar a configuração num ficheiro e continuar mais tarde, neste ou noutro computador
+const configuracao = (v) => new TextEncoder().encode(escrever({ valores: v, cor: corAtual, passo }));
+$("#guardar").onclick = () => {
+  const f = lerFormulario();
+  if (!f) { avisarFora(); $("#ficheiro-estado").textContent = T("Corrige os valores fora dos limites antes de guardar.", "Fix the values out of range before saving."); return; }
+  const v = valoresCompletos(f), nome = `${nomeConjunto(v)}.json`;
+  guardar(nome, configuracao(v), "application/json");
+  $("#ficheiro-estado").textContent = `${T("Guardado em", "Saved as")} ${nome}`;
+};
+$("#abrir").onclick = () => $("#ficheiro").click();
+$("#ficheiro").onchange = async (e) => {
+  const [f] = e.target.files;
+  e.target.value = "";   // para poder abrir o mesmo outra vez
+  if (!f) return;
+  const r = f.size < 1e6 ? ler(await f.text().catch(() => ""), defs) : null;
+  if (!r) { $("#ficheiro-estado").textContent = T(`${f.name} não é uma configuração do STANT.`, `${f.name} is not a STANT configuration.`); return; }
+  const v = { ...origem, ...r.valores };
+  definirEstilo(v.estilo);
+  disposicoes();
+  definirCor(r.cor || COR);
+  preencher(v);
+  definirComposicao({ largura_total: v.largura_total, altura_total: v.altura_total, linhas: v.linhas });
+  irParaPasso(PASSOS.includes(r.passo) ? r.passo : PASSOS[0]);
+  $("#ficheiro-estado").textContent = `${T("Aberto:", "Opened:")} ${f.name}`;
+};
+
 $("#zip").onclick = async () => {
   if (!ultimo) return;
   const r = ultimo;
@@ -641,6 +668,7 @@ $("#zip").onclick = async () => {
     }
     ficheiros[T("LEIA-ME.txt", "README.txt")] = new TextEncoder().encode(textoLeia(r));
     ficheiros[T("lista-de-corte.csv", "cut-list.csv")] = new TextEncoder().encode(csvCorte(r));
+    ficheiros[T("configuracao.json", "configuration.json")] = configuracao(r.valores);
     const zip = zipSync(ficheiros, { level: 6 });
     guardar(`${nomeConjunto(r.valores)}.zip`, zip, "application/zip");
     $("#zip-estado").textContent = `${pecas.length} ${T("STL gerados em", "STL files generated in")} ${fmt((performance.now() - t0) / 1000)} s.`;
@@ -679,6 +707,7 @@ async function arrancar() {
     construirFormulario(paramJson);
     const ocultos = paramJson.ocultos || [];
     const omissao = Object.fromEntries(defs.filter((d) => !ocultos.includes(d.name) || ["largura_total", "altura_total"].includes(d.name)).map((d) => [d.name, d.initial]));
+    origem = { ...omissao, estilo: "tabuas" };
     // A composição por omissão é a do modelo, uma por versão. O customizer não exporta
     // listas de listas, por isso o modelo escreve-a num echo "COMPOSICAO" [largura,
     // altura, linhas]. Sem ele (linhas vazias), o estante.scad faz uma grelha N x R.
@@ -689,17 +718,17 @@ async function arrancar() {
       compModelo[estilo] = ls ? { largura_total: lt, altura_total: at, linhas: ls }
                               : grelha(ini.N ?? 3, ini.R ?? 3, ini.W ?? 400, ini.H ?? 400);
     }
-    $("#pre-grelha").onclick = () => definirComposicao(compModelo[obterEstilo()]);
     // Repõe as medidas e a cor, mas não muda de versão
     $("#repor").onclick = () => { definirCor(COR); preencher(omissao); definirComposicao(compModelo[obterEstilo()]); irParaPasso(PASSOS[0]); };
     const pedido = escolhido ?? new URLSearchParams(location.hash.slice(1)).get("estilo") ?? ini.estilo;
     definirEstilo(pedido);
-    rotuloModelo();
+    disposicoes();
     Object.assign(omissao, compModelo[obterEstilo()]);
     const v0 = { ...lerEndereco(omissao), estilo: obterEstilo() };
     preencher(v0);
     editor.definirApoio(apoio(v0));
     editor.definir({ largura_total: v0.largura_total, altura_total: v0.altura_total, linhas: v0.linhas });
+    $("#guardar").disabled = $("#abrir").disabled = false;
     const f = lerFormulario();
     if (!f) avisarFora();
     else { valores = valoresCompletos(f); atualizar(); }
