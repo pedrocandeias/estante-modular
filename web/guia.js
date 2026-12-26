@@ -133,7 +133,7 @@ async function passosCaixas(v, e, dados) {
   // 1. As peças entram de lado nas pontas das tábuas
   const abre = (c) => c.lado === 0 ? -170 : c.lado === 1 ? 170 : 0;
   passo({
-    alt: T("Empurrar os conectores, de lado, para as pontas das tábuas. Cada linha leva duas destas filas: a de baixo e a de cima.", "Push the connectors sideways onto the ends of the boards. Each row takes two of these runs: bottom and top."),
+    alt: T("Empurrar os conectores, de lado, para as pontas das tábuas. Cada fila leva conectores em baixo e em cima.", "Push the connectors sideways onto the ends of the boards. Each row takes two of these runs: bottom and top."),
     objetos: [...tampo.map((b) => mad(b, mover(abreT(b[0][0]), 0, 0))), ...cimaC.map((c) => pl(c, c.lado === 3 ? mover(abreT(c.meio[0]), -90, 0) : mover(abre(c), 0, 0)))],
     marcas: [
       ...[D - 22, 22].flatMap((y) => [{ seta: [[-105, y, H], [-60, y, H]] }, { seta: [[W + 105, y, H], [W + 60, y, H]] }]),
@@ -217,7 +217,7 @@ async function passosCaixas(v, e, dados) {
   if (dados.linhas > 1) {
     const inteiro = (dz, comPes) => [...(comPes ? corpo : [...base.map((b) => mad(b, mover(0, 0, dz))), ...baixoC.map((c) => pl(c, mover(0, 0, dz))), ...[...lat, ...costas].map((b) => mad(b, mover(0, 0, dz)))]), ...topo(dz)];
     passo({
-      alt: T("Pousar a linha seguinte, já montada, em cima desta. Duas pessoas.", "Set the next row, already assembled, on top of this one. Two people."),
+      alt: T("Pousar a fila seguinte, já montada, em cima desta. Duas pessoas.", "Set the next row, already assembled, on top of this one. Two people."),
       objetos: [...inteiro(0, true), ...inteiro(H + 150)], marcas: [0, ...(M === 2 ? [L] : []), W].map((x) => ({ seta: [[x, D, H + 146], [x, D, H + 12]] })),
     });
     const longo = parafuso(40, 4, 8), z = H + p + t;
@@ -410,7 +410,7 @@ async function guia() {
     const antes = i ? zMadeira[i - 1] : -Infinity, novas = madeira.filter((m) => m.o[2] >= antes - 0.01 && m.o[2] < zMadeira[i] - 0.01), velhas = madeira.filter((m) => m.o[2] < antes - 0.01);
     const vistas = new Set();
     lin.append(el("div", "linha", el("b", "", String(++nPasso)), figura({
-      alt: T(`Linha ${i + 1}, a contar de baixo, com as letras das tábuas.`, `Row ${i + 1} from the bottom, with the board letters.`), espelho: true, razao: linhas.length === 3 ? 1.85 : linhas.length < 3 ? 1.2 : 1.05, margem: 0.03, pixeis: 1000, pontos: cantos,
+      alt: T(`Fila ${i + 1}, a contar de baixo, com as letras das tábuas.`, `Row ${i + 1} from the bottom, with the board letters.`), espelho: true, razao: linhas.length === 3 ? 1.85 : linhas.length < 3 ? 1.2 : 1.05, margem: 0.03, pixeis: 1000, pontos: cantos,
       objetos: [...velhas.map((m) => ({ geo: m.geo, tipo: APAGADO })), ...novas.map((m) => ({ geo: m.geo, tipo: MADEIRA })), { geo: geometria(corte(topos[i])), tipo: PLASTICO }],
       marcas: novas.filter((m) => (m.o[1] + m.s[1] > D / 2 || (cx && m.s[1] === t)) && m.letra).map((m) => ({ letra: m.letra, q: [m.o[0] + m.s[0] / 2, m.o[1] + m.s[1], m.o[2] + m.s[2] / 2] }))
         .filter((m) => { const k = `${m.letra}${Math.round(m.q[0] / 60)},${Math.round(m.q[2] / 60)}`; return !vistas.has(k) && vistas.add(k); }),

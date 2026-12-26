@@ -76,7 +76,7 @@ modulos = [];
 //                [0,   [0, "cubo", 0]]];      // paralelepípedo + cubo + paralelepípedo
 // A estante por omissão: 2,80 x 2,20 m, sem fundo, módulos de 400 e 800 mm
 // (nenhuma prateleira passa dos ~810 mm em que o pinho de 18 começa a vergar).
-// As arestas de cada linha estão sempre por cima de arestas da linha de baixo (só
+// As arestas de cada linha estão sempre por cima de arestas da fila de baixo (só
 // desaparecem ao subir): o peso desce em linha até ao chão. Um módulo que assente a
 // meio de um tampo de 800 fá-lo vergar com muito pouco peso (ver web/peso.js).
 linhas = [[480, [800, 400, 400, 400, 800]],     // em baixo, mais alta
@@ -828,7 +828,7 @@ module cil_relatorio() {
         echo(str("AVISO: módulo ", m, ": prateleira de ", m[2], " mm verga com livros (máx. ~", VAO_MAX, " mm em ", t, " mm)"));
     for (q = CIL_MEIO)
         echo(str("AVISO: módulo ", q[0], ": o ", ap_nome, " em x=", arred(q[1]),
-                 " assenta a meio de uma prateleira, que verga com o peso de cima; alinha-o com um da linha de baixo"));
+                 " assenta a meio de uma prateleira, que verga com o peso de cima; alinha-o com um da fila de baixo"));
     echo(str("IMPRESSÃO: ", bar ? "encaixe" : "flange", "=", n_fl, pe_madeira ? str(" ponteira=", n_pt) : str(pes ? " pe_baixo=" : " pe=", n_pe), parede ? str(" esquadro=", len(ESQ)) : ""));
     // o parafuso do copo não pode furar o apoio do outro lado
     copo_len = max([for (L = screw_lens) if (L <= screw_len && L - w <= ap_ly - 5) L]);

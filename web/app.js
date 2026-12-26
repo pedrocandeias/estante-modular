@@ -162,7 +162,7 @@ function resumir() {
     tipo: $("#estilo input:checked").parentElement.querySelector("strong").textContent,
     cor: nomeCor(),
     tamanho: `${fmt(v.largura_total)} × ${fmt(v.D)} × ${m(v.altura_total + (v.pes ? v.pes_h : 0))}`,
-    modulos: T(`${n} ${n === 1 ? "módulo" : "módulos"} em ${r} ${r === 1 ? "linha" : "linhas"}`, `${n} ${n === 1 ? "module" : "modules"} in ${r} ${r === 1 ? "row" : "rows"}`),
+    modulos: T(`${n} ${n === 1 ? "módulo" : "módulos"} em ${r} ${r === 1 ? "fila" : "filas"}`, `${n} ${n === 1 ? "module" : "modules"} in ${r} ${r === 1 ? "row" : "rows"}`),
     madeira: T(`Tábua de ${m(v.t)}`, `${m(v.t)} boards`) + apoios + (v.estilo === "tabuas" && v.costas ? T(", com fundo", ", with back panels") : "") + (v.pes ? T(`, pés de ${m(v.pes_h)}`, `, ${m(v.pes_h)} feet`) : T(", sem pés", ", no feet")) + (v.parede ? T(", com esquadros de parede", ", with wall brackets") : ""),
     peso: p ? $("#peso-max strong")?.textContent || "" : T("Sem resultado", "No result"),
   };
@@ -261,7 +261,7 @@ function mostrarErro(t) {
   const el = $("#erro");
   el.hidden = !t;
   el.textContent = t || "";
-  $("#t-levar").textContent = t ? T("A tua estante precisa de um acerto", "Your shelf needs a fix") : T("A tua estante está pronta", "Your shelf is ready");
+  $("#t-levar").textContent = t ? T("A tua estante precisa de um acerto", "Your shelf needs a fix") : T("Resumo da estante", "Shelf summary");
 }
 
 // O erro aparece em qualquer passo; os módulos corrigem-se no deles
@@ -598,7 +598,7 @@ function mostrarPlano() {
   $("#compras").replaceChildren(...itens.map(linha));
   const n = p.tabuas.cortadas + p.apoios.cortadas, total = p.letras.reduce((s, x) => s + x.qtd, 0);
   const uso = p.tabuas.n ? T(` e aproveitam ${Math.round(100 * p.tabuas.uso)} % das tábuas`, ` and use ${Math.round(100 * p.tabuas.uso)}% of the boards`) : "";
-  $("#plano-nota").textContent = itens.length ? T(`${n === total ? `Dão as ${n} peças` : `Só dão ${n} das ${total} peças`} da lista de corte${uso}. O veio fica ao comprido, e cada letra é uma peça da lista. Compra mais uma se quiseres margem para erros.`,
+  $("#plano-nota").textContent = itens.length ? T(`${n === total ? `Dão as ${n} peças` : `Só dão ${n} das ${total} peças`} da lista de cortes${uso}. O veio fica ao comprido, e cada letra é uma peça da lista. Compra mais uma se quiseres margem para erros.`,
     `They give ${n === total ? `the ${n} pieces` : `only ${n} of the ${total} pieces`} in the cut list${uso}. The grain runs lengthwise, and each letter is a part in the list. Buy one extra if you want room for mistakes.`) : "";
   $("#plano-erro").hidden = !falta;
   $("#plano-erro").textContent = falta;
@@ -677,7 +677,7 @@ $("#csv").onclick = () => { if (ultimo) guardar(`${nomeConjunto(ultimo.valores)}
 function textoLeia(r) {
   const linhas = [
     T("STANT, estante modular: conectores para imprimir", "STANT, modular shelf: connectors to print"),
-    `${T("Um projeto de", "A project by")} Pedro Candeias, https://github.com/pedrocandeias/estante-modular`,
+    `${T("Um projecto de", "A project by")} Pedro Candeias, https://github.com/pedrocandeias/estante-modular`,
     `${T("Licença CC BY 4.0", "CC BY 4.0 licence")}: https://creativecommons.org/licenses/by/4.0/`,
     "",
     ...r.echos.relatorio.map(doModelo),

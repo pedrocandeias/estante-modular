@@ -44,7 +44,7 @@ const REGRAS = [
   [/^AVISO: (.+)$/, (_, r) => `WARNING: ${traduzir(r)}`],
   [/^módulo (.+): prateleira de ([\d.]+) mm verga com livros \(máx\. ~([\d.]+) mm em ([\d.]+) mm\)$/i,
     "module $1: a $2 mm shelf sags under books (max. ~$3 mm at $4 mm thick)"],
-  [/^módulo (.+): o (cilindro|barrote) em x=([\d.-]+) assenta a meio de uma prateleira, que verga com o peso de cima; alinha-o com um da linha de baixo$/i,
+  [/^módulo (.+): o (cilindro|barrote) em x=([\d.-]+) assenta a meio de uma prateleira, que verga com o peso de cima; alinha-o com um da fila de baixo$/i,
     (_, m, a, x) => `module ${m}: the ${APOIO[a]} at x=${x} stands mid-span on a shelf, which sags under the weight above; line it up with one in the row below`],
   [/^prateleira a ([\d.]+) mm de altura: não há espaço para o esquadro; fixa-a à parede de outra forma$/i, "shelf at $1 mm high: no room for the bracket; fix it to the wall some other way"],
   // --- asserts

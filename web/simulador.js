@@ -108,7 +108,7 @@ export class Simulador {
         : T("É peso a mais: há margem para não partir, mas verga demais.", "Too much weight: there is margin against breaking, but it sags too much."));
       frases.push(`${total} ${T(`${passam.length === 1 ? "Uma peça passa" : `${passam.length} peças passam`} o limite; a tábua que mais verga desce ${mm} mm.`,
         `${passam.length === 1 ? "One part is" : `${passam.length} parts are`} over the limit; the board that sags most drops ${mm} mm.`)}` +
-        (passam.some((e) => e.el.meio) ? T(" Alinha as arestas dos módulos com as da linha de baixo, para o peso descer sempre em linha.", " Line up the module edges with those of the row below, so the weight always goes straight down.")
+        (passam.some((e) => e.el.meio) ? T(" Alinha as arestas dos módulos com as da fila de baixo, para o peso descer sempre em linha.", " Line up the module edges with those of the row below, so the weight always goes straight down.")
           : pior.el.flecha ? T(" Faz os módulos mais estreitos ou usa tábuas mais grossas.", " Make the modules narrower or use thicker boards.") : ""));
     }
     v.replaceChildren(...frases.map((t) => Object.assign(document.createElement("p"), { textContent: t })));
@@ -122,7 +122,7 @@ export class Simulador {
     const exagero = Math.min(EXAGERO, 90 / Math.max(...estados.map((e) => e.desce), 0.1));
     const pior = estados.reduce((a, b) => (b.u > a.u ? b : a)).u;
     const s = svg("svg", { viewBox: `${-mg} ${-folgaTopo} ${larg + 2 * mg} ${alt + hp + folgaTopo + mg}`, role: "img",
-      "aria-label": T(`Estante de frente com ${kgm} kg por metro: ${pior > 1 ? "passa o limite" : "aguenta"}`, `Front view of the shelf with ${kgm} kg per metre: ${pior > 1 ? "over the limit" : "it holds"}`) });
+      "aria-label": T(`Estante de frente com ${kgm} kg por metro: ${pior > 1 ? "acima do limite estimado" : "dentro do limite estimado"}`, `Front view of the shelf with ${kgm} kg per metre: ${pior > 1 ? "over the estimated limit" : "within the estimated limit"}`) });
     const Y = (z) => alt - z, traco = maior / 700;
     const classe = (u) => (u > 1 ? "passa" : u > PERTO ? "perto" : "madeira");
     if (!peDeMadeira(k))   // os pés impressos ficam fora da conta

@@ -172,7 +172,7 @@ The configurator goes step by step, and you can jump to any step at any time:
 
 1. **Type**: boxes, dowels or battens.
 2. **Colour** of the connectors.
-3. **Size**: width, height and depth. The modules stretch or shrink to fit.
+3. **Measurements**: width, height and depth. The modules stretch or shrink to fit.
 4. **Modules**: one row at a time, picked from the list or the drawing. Rows and modules
    can be duplicated and moved, and there are three ready-made layouts. When you change, add or
    remove a module, the one next to it makes up the difference so the shelf keeps its size

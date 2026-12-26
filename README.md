@@ -168,8 +168,8 @@ O configurador vai passo a passo, e podes saltar para qualquer um a qualquer mom
 
 1. **Tipo**: caixas, cilindros ou barrotes.
 2. **Cor** dos conectores.
-3. **Tamanho**: largura, altura e profundidade. Os módulos esticam ou encolhem para caber.
-4. **Módulos**: uma linha de cada vez, escolhida na lista ou no desenho. Linhas e módulos podem
+3. **Medidas**: largura, altura e profundidade. Os módulos esticam ou encolhem para caber.
+4. **Módulos**: uma fila de cada vez, escolhida na lista ou no desenho. Filas e módulos podem
    duplicar-se e trocar de lugar, e há três disposições prontas. Ao mudar, juntar ou tirar um módulo, o do lado compensa para a estante manter o tamanho (as contas estão
    em `web/ajustes.js`).
 5. **Madeira e pés**: espessura, fundo, apoios e pés. Os ajustes dos conectores estão recolhidos.

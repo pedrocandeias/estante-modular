@@ -89,7 +89,7 @@ export class EditorComposicao {
       const linha = linhas[j], n = linha[1].length, aberta = j === this.aberta;
       const modsLinha = mods.filter((m) => m.linha === j);
       const resto = largura_total - modsLinha.reduce((a, m) => a + m.l, 0);
-      const nome = T(`Linha ${j + 1}`, `Row ${j + 1}`) + (j === 0 ? T(" (chão)", " (floor)") : j === linhas.length - 1 ? T(" (topo)", " (top)") : "");
+      const nome = T(`Fila ${j + 1}`, `Row ${j + 1}`) + (j === 0 ? T(" (chão)", " (floor)") : j === linhas.length - 1 ? T(" (topo)", " (top)") : "");
       const nota = Math.abs(resto) <= 0.5 ? "" : resto < 0
         ? el("p", { class: "nota-linha erro-txt" }, T(`Passa ${fmt(-resto)} mm da largura total.`, `${fmt(-resto)} mm over the total width.`))
         : el("p", { class: "nota-linha" }, T(`Fica ${fmt(resto)} mm mais curta que a largura total.`, `${fmt(resto)} mm short of the total width.`));
@@ -100,17 +100,17 @@ export class EditorComposicao {
       if (!aberta) { lista.append(el("li", { class: "linha-ed" }, topo, nota)); continue; }
       const botao = (d, rotulo, disabled, onclick) => el("button", { type: "button", class: "mini", title: rotulo, "aria-label": rotulo, disabled, onclick }, icone(d));
       const rotMover = (i, s) => (s < 0 ? T(`Mover o módulo ${i + 1} para a esquerda`, `Move module ${i + 1} left`) : T(`Mover o módulo ${i + 1} para a direita`, `Move module ${i + 1} right`));
-      const rotLinha = (j, s) => (s > 0 ? T(`Subir a linha ${j + 1}`, `Move row ${j + 1} up`) : T(`Descer a linha ${j + 1}`, `Move row ${j + 1} down`));
+      const rotLinha = (j, s) => (s > 0 ? T(`Subir a fila ${j + 1}`, `Move row ${j + 1} up`) : T(`Descer a fila ${j + 1}`, `Move row ${j + 1} down`));
       const moverLinha = (s) => () => { this.comp.linhas = trocar(linhas, j, j + s); this.aberta = j + s; this.mudou(rotLinha(j + s, s)); };
       const campo = (texto, controlo, acao = "") => el("div", { class: "medida-ed" }, el("span", { class: "medida-nome" }, texto), controlo, acao);
       lista.append(el("li", { class: "linha-ed aberta" }, topo,
         campo(T("Altura", "Height"), controloMedida({
-          valor: linha[0], permiteCubo: false, resolvido: alturas[j], rotulo: T(`Linha ${j + 1}, altura`, `Row ${j + 1}, height`),
+          valor: linha[0], permiteCubo: false, resolvido: alturas[j], rotulo: T(`Fila ${j + 1}, altura`, `Row ${j + 1}, height`),
           aoMudar: (nv) => { mudarMedida(linhas.map((l) => l[0]), j, nv, altura_total).forEach((a, i) => { linhas[i][0] = a; }); this.mudou(); },
         }), botaoAjuda("altura_linha")),
         el("div", { class: "rotulo medida-titulo" }, el("span", {}, T("Largura dos módulos, da esquerda para a direita", "Module widths, from left to right")), botaoAjuda("medida")),
         ...linha[1].map((v, i) => campo(`${i + 1}`, controloMedida({
-          valor: v, permiteCubo: true, resolvido: modsLinha[i]?.l, rotulo: T(`Linha ${j + 1}, módulo ${i + 1}, largura`, `Row ${j + 1}, module ${i + 1}, width`),
+          valor: v, permiteCubo: true, resolvido: modsLinha[i]?.l, rotulo: T(`Fila ${j + 1}, módulo ${i + 1}, largura`, `Row ${j + 1}, module ${i + 1}, width`),
           aoMudar: (nv) => { linha[1] = mudarMedida(linha[1], i, nv, largura_total, true); this.mudou(); },
         }), el("div", { class: "modulo-acoes" },
           botao(ESQUERDA, rotMover(i, -1), i === 0, () => { linha[1] = trocar(linha[1], i, i - 1); this.mudou(rotMover(i - 1, -1)); }),
@@ -120,29 +120,29 @@ export class EditorComposicao {
         nota,
         el("div", { class: "linha-acoes" },
           el("button", {
-            type: "button", class: "botao-leve", "aria-label": T(`Acrescentar um módulo à linha ${j + 1}`, `Add a module to row ${j + 1}`),
+            type: "button", class: "botao-leve", "aria-label": T(`Acrescentar um módulo à fila ${j + 1}`, `Add a module to row ${j + 1}`),
             onclick: () => { linha[1] = juntarModulo(linha[1], largura_total); this.mudou(); },
           }, T("Juntar módulo", "Add module")),
           el("button", {
-            type: "button", class: "botao-leve", "aria-label": T(`Duplicar a linha ${j + 1}`, `Duplicate row ${j + 1}`),
+            type: "button", class: "botao-leve", "aria-label": T(`Duplicar a fila ${j + 1}`, `Duplicate row ${j + 1}`),
             onclick: () => { this.comp.linhas = duplicarLinha(linhas, j); this.aberta = j + 1; this.mudou(); },
-          }, T("Duplicar linha", "Duplicate row")),
+          }, T("Duplicar fila", "Duplicate row")),
           el("button", { type: "button", class: "botao-leve", "aria-label": rotLinha(j, 1), disabled: j === linhas.length - 1, onclick: moverLinha(1) }, T("Subir", "Move up")),
           el("button", { type: "button", class: "botao-leve", "aria-label": rotLinha(j, -1), disabled: j === 0, onclick: moverLinha(-1) }, T("Descer", "Move down")),
           el("button", {
-            type: "button", class: "botao-leve", "aria-label": T(`Remover a linha ${j + 1}`, `Remove row ${j + 1}`),
+            type: "button", class: "botao-leve", "aria-label": T(`Remover a fila ${j + 1}`, `Remove row ${j + 1}`),
             disabled: linhas.length <= 1, onclick: () => { this.comp.linhas = tirarLinha(linhas, j); this.mudou(); },
-          }, T("Remover linha", "Remove row")))));
+          }, T("Remover fila", "Remove row")))));
     }
     const somaA = alturas.reduce((a, b) => a + b, 0);
     const notaAltura = Math.abs(somaA - altura_total) > 0.5
       ? el("p", { class: somaA > altura_total ? "nota-linha erro-txt" : "nota-linha" },
-        T(`As linhas somam ${fmt(somaA)} mm de altura e a estante tem ${fmt(altura_total)} mm.`, `The rows add up to ${fmt(somaA)} mm in height and the shelf is ${fmt(altura_total)} mm.`))
+        T(`As filas somam ${fmt(somaA)} mm de altura e a estante tem ${fmt(altura_total)} mm.`, `The rows add up to ${fmt(somaA)} mm in height and the shelf is ${fmt(altura_total)} mm.`))
       : "";
     this.elEditor.replaceChildren(
       el("button", {
         type: "button", class: "botao-leve", onclick: () => { this.comp.linhas = juntarLinha(linhas); this.aberta = linhas.length; this.mudou(); },
-      }, T("Juntar linha em cima", "Add row on top")),
+      }, T("Juntar fila em cima", "Add row on top")),
       lista, notaAltura);
     if (foco) {
       const b = this.elEditor.querySelector(`[aria-label="${CSS.escape(foco)}"]`);
