@@ -23,6 +23,7 @@
 //   "capa" | "capas"        tampa dos parafusos das paredes (uma / placa de cap_n)
 //   "pe_simples"            pé das pontas, sob um canto (só com pes)
 //   "pe_duplo"              pé entre dois módulos lado a lado (só com pes)
+//   "esquadro"              fixação à parede, por baixo das prateleiras (com parede = true)
 //   "conectores" | "tabuas" | "montagem"   (pré-visualização e render)
 //
 // Versão com cilindros (estilo = "cilindros"): em vez de laterais, cilindros de
@@ -53,6 +54,11 @@ costas = false; // fundo (costas) em cada módulo. Sem fundo a estante não tem
 // forem baixos demais para isso (menos de 58 mm, de origem), são impressos numa só peça.
 pes   = false;
 pes_h = 80;     // altura dos pés, 8 ou mais [mm]
+
+/* [Fixação à parede] */
+// Dois esquadros por nível, atrás e por baixo da prateleira, um perto de cada ponta.
+parede   = true;
+parede_g = 0;   // distância da estante à parede, por exemplo a espessura do rodapé [mm]
 
 /* [Composição] */
 // Três formas de descrever a estante, por ordem de prioridade:
@@ -385,6 +391,7 @@ if (!cil) for (m = MODS) {
 }
 assert(cil || D >= 2*A + 20, str("profundidade mínima ", 2*A + 20, " mm"));
 assert(!pes || pes_h >= 8, "pés demasiado baixos: mínimo 8 mm");
+assert(parede_g >= 0, "a distância à parede não pode ser negativa");
 assert(cil || len(ERROS_APOIO) == 0, str(
     "um pé de um módulo de cima cai em cima de um conector de baixo ou fora do tampo; ",
     "alinha as arestas ou afasta-as pelo menos ", A + 2, " mm. [módulo, pé x0..x1]: ", ERROS_APOIO));
@@ -596,6 +603,7 @@ module cil_conectores() {
 }
 
 module cil_tabuas() {
+    eco_esq();
     echo("PES", pes ? pes_h : 0); echo("PARAMS", [D, t, w, p, A]);
     // Furos, para o guia (web/guia.js): [placa por baixo da tábua, placa por cima, raio do copo,
     // altura do furo lateral por baixo e por cima da tábua, a contar dela, idem na ponteira, parafuso]
@@ -627,6 +635,61 @@ module cil_tabuas() {
 }
 
 // ============================================================
+// Fixação à parede
+// ------------------------------------------------------------
+// Esquadro impresso, aparafusado à prateleira por baixo e à parede pela aba que desce. Só
+// segura a estante à parede (não carrega o peso dela). Nas caixas com fundo fica do lado de
+// dentro, e o parafuso atravessa o fundo. Imprime de lado, com as camadas ao longo do L.
+// Local: parede em y=0, face de baixo da prateleira em z=0; a peça desce.
+// ============================================================
+esq_l = 40;                                  // largura
+esq_t = 6;                                   // espessura das abas
+esq_h = 46;                                  // altura da aba da parede
+esq_f = 12;                                  // reforço do canto interior
+esq_y = cil ? parede_g : costas ? 0 : parede_g + w;   // onde começa a prateleira
+esq_c = esq_y + 40;                          // comprimento da aba de cima
+esq_fy = max(esq_y + 26, esq_t + esq_f + 6); // furos da prateleira
+esq_fz = 28;                                 // furo da parede
+esq_screw = max([for (L = screw_lens) if (L - esq_t <= t - 2.5) L]);
+esq_bucha = min([for (L = [60, 70, 80, 90, 100, 120, 140, 160]) if (L >= esq_t + (costas && !cil ? t + w + parede_g : 0) + 50) L]);
+module esquadro() {
+    module furo_esq(d, k) { translate([0, 0, -1]) cylinder(d = d, h = esq_t + 2); translate([0, 0, -0.01]) cylinder(d1 = k, d2 = d, h = (k - d)/2); }
+    difference() {
+        union() {
+            rotate([90, 0, 90]) translate([0, 0, -esq_l/2]) linear_extrude(esq_l) offset(r = 1) offset(delta = -1)
+                polygon([[0, 0], [esq_c, 0], [esq_c, -esq_t], [esq_t + esq_f, -esq_t], [esq_t, -esq_t - esq_f], [esq_t, -esq_h], [0, -esq_h]]);
+            // nervura de um só lado: é o que fica na mesa de impressão
+            rotate([90, 0, 90]) translate([0, 0, -esq_l/2]) linear_extrude(4)
+                polygon([[1, -1], [esq_c - 2, -1], [esq_c - 2, -esq_t], [esq_t, -esq_h + 2], [1, -esq_h + 2]]);
+        }
+        for (x = [-7, 13]) translate([x, esq_fy, -esq_t]) furo_esq(screw_d, head_d);
+        translate([3, esq_t, -esq_fz]) rotate([90, 0, 0]) furo_esq(5.5, 10.5);
+    }
+}
+// Níveis: [z da face de baixo da prateleira, [[x0, x1] livres entre conectores, por tábua]]
+ESQ_ZS = cil ? [for (k = [1:1:CN]) cil_zb(k)] : [for (i = [0:1:NM-1]) let(z = mtop(MODS[i])) if (len([for (j = [0:1:i-1]) if (mtop(MODS[j]) == z) 1]) == 0) z];
+function esq_livres(i) = cil
+    ? let(e = cil_arestas(i + 1), n = len(e) - 1, b = cil_pontas(i + 1)) [for (q = [0:1:n-1]) [(q == 0 ? b[0] : e[q]) + FL, (q == n-1 ? b[1] : e[q+1]) - FL]]
+    : [for (m = MODS) if (mtop(m) == ESQ_ZS[i])    // com fundo, o grampo do meio também ocupa lugar
+        each costas ? let(k = nclips(m), c0 = m[2]/(k + 1)) [[m[0] + A, m[0] + c0 - clip_len/2], [m[0] + k*c0 + clip_len/2, mright(m) - A]]
+                    : [[m[0] + XI, mright(m) - XI]]];
+function esq_xs(i) = let(g = 4, s = [for (q = esq_livres(i)) if (q[1] - q[0] >= esq_l + 2*g) q],
+                         a = min([for (q = s) q[0]]) + g + esq_l/2, b = max([for (q = s) q[1]]) - g - esq_l/2)
+    len(s) == 0 ? [] : b - a >= esq_l + g ? [a, b] : [(a + b)/2];
+ESQ = parede ? [for (i = [0:1:len(ESQ_ZS)-1]) for (x = esq_xs(i)) [x, cil || !costas ? -parede_g : w + t, ESQ_ZS[i] - (cil ? 0 : p + t)]] : [];
+ESQ_FALTA = parede ? [for (i = [0:1:len(ESQ_ZS)-1]) if (len(esq_xs(i)) == 0) ESQ_ZS[i]] : [];
+module esquadros() for (q = ESQ) translate(q) esquadro();
+// Para o guia: [altura da aba, furo da parede [x, z], furos da prateleira [x, y], parafusos, onde começa a prateleira]
+module eco_esq() echo("ESQUADRO", [ESQ, [3, -esq_fz], [[-7, esq_fy], [13, esq_fy]], esq_screw, esq_bucha, esq_y, esq_t]);
+module esq_relatorio() {
+    for (z = ESQ_FALTA) echo(str("AVISO: prateleira a ", arred(z), " mm de altura: não há espaço para o esquadro; fixa-a à parede de outra forma"));
+    if (len(ESQ) > 0) {
+        if (furos) echo(str("PARAFUSOS 3,5 x ", esq_screw, " (nos esquadros): ", 2*len(ESQ)));
+        echo(str("PARAFUSOS 5 x ", esq_bucha, " (na parede, com bucha de 8 mm): ", len(ESQ)));
+    }
+}
+
+// ============================================================
 // Montagem
 // ============================================================
 // sx: 0 esquerda, 1 direita ; sy: 0 trás, 1 frente ; sz: 0 baixo, 1 cima
@@ -634,7 +697,7 @@ module at_corner(X, Z, sx, sy, sz) {
     translate([X, sy*D, Z]) mirror([sx,0,0]) mirror([0,sy,0]) mirror([0,0,sz]) children();
 }
 
-module conectores() { if (cil) cil_conectores(); else tab_conectores(); }
+module conectores() { if (cil) cil_conectores(); else tab_conectores(); esquadros(); }
 module tabuas()     { if (cil) cil_tabuas();     else tab_tabuas(); }
 
 // Cantos no chão, que levam pés
@@ -670,6 +733,7 @@ function tabuas_lista(m) = let(x0 = m[0], z0 = m[1], L = m[2], h = m[3], hs = h 
 ] : []);
 
 module tab_tabuas() {
+    eco_esq();
     echo("PES", pes ? pes_h : 0); echo("PARAMS", [D, t, w, p, A]);   // usado pelo render
     // Furos, para o guia de montagem (web/guia.js), nas coordenadas do canto inferior-traseiro:
     // [base [x, y à frente, y atrás], por fora [y à frente, y atrás, z], por dentro [x, y à frente, y atrás, z],
@@ -732,10 +796,11 @@ module tab_relatorio() {
     echo(str("IMPRESSÃO: canto=", n_canto, " canto_espelho=", n_canto_e,
              " canto_frente=", n_canto, " canto_frente_espelho=", n_canto_e,
              " duplo=", n_duplo, " duplo_frente=", n_duplo, " clip=", n_clip, " calco=", n_calco,
-             pes ? str(" pe_simples=", 2*len(PES1), " pe_duplo=", 2*len(PES2)) : ""));
+             pes ? str(" pe_simples=", 2*len(PES1), " pe_duplo=", 2*len(PES2)) : "", parede ? str(" esquadro=", len(ESQ)) : ""));
     f_pes = furos ? 2*len(PES1) + 4*len(PES2) : 0;     // os furos dos pés servem também para a base
     echo(str("PARAFUSOS 3,5 x ", screw_len, " (máx.): ", FUROS[0] - f_pes));
     if (pes) echo(str("PARAFUSOS 3,5 x ", pe_screw, " (nos pés): ", f_pes));
+    esq_relatorio();
     echo(str("CAPAS (máx.): ", capas && furos ? FUROS[1] : 0));
     echo(str("Estante: ", LARG, " x ", D, " x ", ALT, " mm"));
 }
@@ -764,7 +829,7 @@ module cil_relatorio() {
     for (q = CIL_MEIO)
         echo(str("AVISO: módulo ", q[0], ": o ", ap_nome, " em x=", arred(q[1]),
                  " assenta a meio de uma prateleira, que verga com o peso de cima; alinha-o com um da linha de baixo"));
-    echo(str("IMPRESSÃO: ", bar ? "encaixe" : "flange", "=", n_fl, pe_madeira ? str(" ponteira=", n_pt) : str(pes ? " pe_baixo=" : " pe=", n_pe)));
+    echo(str("IMPRESSÃO: ", bar ? "encaixe" : "flange", "=", n_fl, pe_madeira ? str(" ponteira=", n_pt) : str(pes ? " pe_baixo=" : " pe=", n_pe), parede ? str(" esquadro=", len(ESQ)) : ""));
     // o parafuso do copo não pode furar o apoio do outro lado
     copo_len = max([for (L = screw_lens) if (L <= screw_len && L - w <= ap_ly - 5) L]);
     if (copo_len == screw_len)
@@ -777,6 +842,7 @@ module cil_relatorio() {
             bar ? (pe_madeira ? " (1 por encaixe e por ponteira): " : " (1 por encaixe): ")
                 : (pe_madeira ? " (1 por copo e por ponteira): " : " (1 por copo): "), furos ? n_fl + n_pt : 0));
     }
+    esq_relatorio();
     echo(str("Estante: ", LARG, " x ", D, " x ", ALT, " mm"));
 }
 
@@ -790,6 +856,7 @@ else if (bar && part == "encaixe")       encaixe();
 else if (cil && part == "pe")            { if (bar) placa_encaixe(); else placa_flange(); }
 else if (cil && part == "ponteira")      ponteira();
 else if (cil && part == "pe_baixo")      pe_baixo();
+else if (part == "esquadro")             rotate([0, -90, 0]) translate([esq_l/2, 0, 0]) esquadro();
 else if (part == "conectores")           conectores();
 else if (part == "tabuas")               tabuas();
 else if (cil)                            { assert(part == "montagem", str("a peça ", part, " não existe na versão com ", ap_nome, "s")); montagem(); }

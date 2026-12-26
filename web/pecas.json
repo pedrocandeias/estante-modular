@@ -77,6 +77,11 @@
       "descricao_en": "Foot tip, between the wood and the floor"
     },
     {
+      "part": "esquadro",
+      "descricao": "Fixação à parede, por baixo das prateleiras. Imprime com 6 perímetros",
+      "descricao_en": "Wall fixing, under the shelves. Print with 6 perimeters"
+    },
+    {
       "part": "capa",
       "descricao": "Tampa de um parafuso, entra à pressão no caixilho",
       "descricao_en": "Cover for one screw, press-fits into the recess",

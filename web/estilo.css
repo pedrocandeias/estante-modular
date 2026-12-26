@@ -242,7 +242,8 @@ body:not([data-passo="modulos"], [data-passo="madeira"], [data-passo="levar"]) .
 .entrada { display: flex; align-items: center; border: 1px solid var(--linha); border-radius: var(--raio); background: var(--papel); }
 .entrada:focus-within { border-color: var(--acao); box-shadow: 0 0 0 1px var(--acao); }
 .entrada input { width: 100%; min-width: 0; border: 0; background: transparent; color: inherit; font: 500 1.05rem/1 var(--letra); font-variant-numeric: tabular-nums; padding: 0.65rem 0.7rem; }
-.entrada input:focus { outline: none; }
+.entrada input:focus, .entrada select:focus { outline: none; }
+.entrada select { width: 100%; min-width: 0; border: 0; background: transparent; color: inherit; font: 500 1.05rem/1.2 var(--letra); padding: 0.6rem 0.5rem; cursor: pointer; }
 .unidade { color: var(--suave); font-size: 0.85rem; padding-right: 0.7rem; }
 .limites { margin-top: 0.3rem; font-size: 0.8rem; line-height: 1.35; color: var(--suave); }
 .campo.invalido .entrada { border-color: var(--erro); }
@@ -386,6 +387,42 @@ button:disabled { opacity: 0.5; cursor: progress; }
 .parafusos { list-style: none; margin: 0; padding: 0; }
 .parafusos li { padding: 0.65rem 0; border-top: 1px solid var(--linha); font-variant-numeric: tabular-nums; font-weight: 500; }
 .relatorio { white-space: pre-wrap; font-size: 0.8rem; color: var(--suave); background: var(--leve); padding: 1rem; margin: 0; }
+
+.tabela .letra { font-weight: 600; width: 1.8rem; }
+
+/* Plano de corte */
+.plano { margin: 0 var(--margem) 4rem; padding-top: 3rem; border-top: 1px solid var(--linha); display: grid; grid-template-columns: minmax(280px, 420px) minmax(0, 1fr); gap: 2.5rem clamp(2rem, 5vw, 5rem); align-items: start; }
+.plano[hidden] { display: none; }
+.plano.obsoleto, .comprar.obsoleto { opacity: 0.4; pointer-events: none; }
+.plano h3 { font: 600 1.9rem/1.15 var(--letra); letter-spacing: -0.03em; margin: 0 0 1rem; }
+.plano h3:focus { outline: none; }
+.plano h4 { font: 600 1.05rem/1.2 var(--letra); margin: 2rem 0 0.9rem; }
+.compras, .comprar ul { list-style: none; margin: 0 0 1.25rem; padding: 0; }
+.compras li { display: grid; grid-template-columns: auto 1fr; gap: 0.9rem; align-items: center; padding: 0.7rem 0; border-top: 1px solid var(--linha); line-height: 1.35; }
+.compras strong { font: 600 2.9rem/1 var(--letra); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; min-width: 1.2em; }
+.campo-largo { grid-column: 1 / -1; }
+.plano-desenhos { display: grid; gap: 1.5rem; }
+.tabua { margin: 0; display: grid; grid-template-columns: 2.6rem minmax(0, 1fr); align-items: center; }
+.tabua figcaption { font-weight: 600; font-size: 1.15rem; font-variant-numeric: tabular-nums; margin: 0; }
+.tabua svg { display: block; width: 100%; height: auto; }
+.tabua .sobra { fill: var(--leve); stroke: var(--suave); stroke-dasharray: 7 5; }
+.tabua .peca { fill: var(--pinho); stroke: var(--pinho-aresta); stroke-width: 1.5; }
+.tabua text { text-anchor: middle; fill: var(--tinta); font-family: var(--letra); font-weight: 500; }
+.tabua .letra { font-weight: 700; }
+.comprar { margin: 1.25rem 0 0; padding: 1rem; background: var(--leve); border-radius: var(--raio); }
+.comprar[hidden] { display: none; }
+.comprar ul { margin: 0.5rem 0; }
+.comprar li { padding: 0.15rem 0; }
+@media (max-width: 1000px) { .plano { grid-template-columns: minmax(0, 1fr); } }
+
+/* Partilhar */
+.partilha { width: min(30rem, calc(100vw - 2rem)); margin: auto; padding: 1.5rem; border: 1px solid var(--tinta); border-radius: var(--raio); color: var(--tinta); background: var(--papel); }
+.partilha::backdrop { background: rgb(18 33 30 / 0.45); }
+.partilha h3 { font: 600 1.6rem/1.2 var(--letra); letter-spacing: -0.03em; margin: 0 0 0.4rem; }
+.ligacao { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem; }
+.ligacao input { min-width: 0; font: inherit; font-size: 0.9rem; padding: 0.6rem 0.7rem; border: 1px solid var(--linha); border-radius: var(--raio); color: var(--suave); }
+.redes { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0; }
+.redes a { text-decoration: none; }
 
 /* Só na versão certa */
 body[data-versao="tabuas"] [data-so]:not([data-so~="tabuas"]),

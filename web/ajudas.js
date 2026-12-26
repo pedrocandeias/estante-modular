@@ -24,6 +24,13 @@ function cota(x1, y1, x2, y2, nome = "", lado = 1) {
 }
 const guia = (x1, y1, x2, y2) => lin("guia", x1, y1, x2, y2);
 
+// Esquadro de parede, em corte: a parede à esquerda, a prateleira por cima
+function esquadro(g) {
+  const x = 70, b = x + g;
+  return ret("mesa", 20, 8, 50, 154) + ret("m", b, 40, 270 - b, 34) + pol("p d", [x, 74], [b + 74, 74], [b + 74, 85], [x + 34, 85], [x + 11, 108], [x + 11, 156], [x, 156])
+    + ret("metal", 30, 122, 52, 6) + ret("metal", b + 48, 52, 5, 34) + txt(45, 30, T("parede", "wall")) + txt(200, 62, T("prateleira", "shelf"))
+    + (g ? guia(x, 40, x, 14) + guia(b, 40, b, 14) + cota(x, 22, b, 22) : "");
+}
 // Um módulo visto de frente e um pouco de cima, com a profundidade para a direita
 const FX = 30, FY = 20;
 function modulo(x, y, l, a, { e = 5, fundo = "" } = {}) {
@@ -94,7 +101,7 @@ const DESENHOS = {
   peso: () => ret("m", 30, 112, 240, 10) + ret("m2", 30, 122, 9, 40) + ret("m2", 261, 122, 9, 40)
     + [40, 62, 80, 104, 122, 146, 166, 186, 210, 232].map((x, i) => ret(i % 3 ? "livro" : "livro d2", x, 112 - 50 - (i * 7) % 18, i % 2 ? 16 : 20, 50 + (i * 7) % 18)).join("")
     + cota(30, 26, 270, 26, "1 m", -1),
-  // --- Madeira e pés
+  // --- Madeira, pés e parede
   t: () => pol("m", [40, 70], [100, 30], [270, 30], [210, 70]) + ret("m", 40, 70, 170, 32) + pol("m2", [210, 70], [270, 30], [270, 62], [210, 102])
     + guia(20, 70, 40, 70) + guia(20, 102, 40, 102) + cota(26, 70, 26, 102),
   costas: () => modulo(24, 42, 100, 92) + modulo(164, 42, 100, 92, { fundo: "m2 forte" }) + txt(74, 158, T("sem fundo", "without")) + txt(214, 158, T("com fundo", "with")),
@@ -107,6 +114,11 @@ const DESENHOS = {
   bar_x: () => barroteDeCima("x"),
   bar_y: () => barroteDeCima("y"),
   bar_g: () => copo(true),
+  parede: () => esquadro(0),
+  parede_g: () => esquadro(26),
+  // --- Plano de corte
+  placa: () => ret("m", 24, 30, 252, 110) + ret("m2", 24, 30, 120, 50) + ret("m2", 147, 30, 90, 50) + ret("m2", 24, 83, 120, 50) + cota(24, 18, 276, 18) + cota(12, 140, 12, 30) + txt(150, 160, T("o veio ao comprido", "grain lengthwise")),
+  serra: () => ret("m", 30, 50, 112, 70) + ret("m", 158, 50, 112, 70) + ret("metal", 146, 14, 8, 122) + guia(142, 50, 142, 158) + guia(158, 50, 158, 158) + cota(142, 150, 158, 150),
   // --- Conectores
   c: () => ret("p", 60, 20, 26, 130) + ret("p", 214, 20, 26, 130) + ret("p", 60, 124, 180, 26) + ret("m", 98, 8, 104, 104)
     + cota(86, 60, 98, 60) + cota(202, 60, 214, 60) + txt(150, 64, T("tábua", "board")) + txt(150, 142, T("conector", "connector")),
@@ -130,6 +142,8 @@ const DESENHOS = {
 };
 
 const TEXTOS = {
+  placa: [T("A tábua que vais comprar", "The board you will buy"), T("O tamanho em que a loja vende a madeira. Escolhe uma medida ou escreve outra. A primeira medida é a do veio, e as peças ficam ao comprido com ele.", "The size your shop sells. Choose one or type another. The first number is along the grain, and the parts run lengthwise with it.")],
+  serra: [T("Espessura da serra", "Saw cut"), T("A madeira que o disco come em cada corte. Uma serra circular leva cerca de 3 mm; pergunta na loja se forem eles a cortar.", "The wood the blade removes with each cut. A circular saw takes about 3 mm; ask the shop if they do the cutting.")],
   tipo: [T("O que segura as prateleiras", "What holds up the shelves"), T("Nas caixas, cada módulo tem laterais em tábua. Nas outras duas versões, as prateleiras são tábuas pousadas em apoios à frente e atrás, redondos ou retangulares.", "In the boxes, each module has sides made of board. In the other two versions the shelves are boards resting on posts at the front and back, round or rectangular.")],
   cor: [T("O que é um conector", "What a connector is"), T("É a peça impressa em 3D, aqui a cores, que segura as tábuas no sítio. O peso passa de madeira para madeira; o conector só as posiciona e trava.", "It is the 3D-printed part, shown in colour, that keeps the boards in place. The weight goes from wood to wood; the connector only positions and locks them.")],
   largura_total: [T("Largura total", "Total width"), T("De uma ponta à outra da estante, por fora. Deixa uns milímetros livres se ficar entre duas paredes.", "From one end of the shelf to the other, on the outside. Leave a few millimetres free if it goes between two walls.")],

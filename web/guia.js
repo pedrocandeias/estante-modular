@@ -4,6 +4,8 @@
 import { T, LOCAL, doModelo } from "./idioma.js";
 import { argumentos, lerEchos, lerErros, mensagemErro, CHAVES_COMPOSICAO } from "./modelo.js";
 import { Desenhador, MADEIRA, PLASTICO, METAL, APAGADO, caixa, cilindro, parafuso, porParafuso, mover, lerStl, geometria, separar } from "./desenho.js";
+import { comLetras, planoDeCorte, lerMedidas, ORIGEM } from "./corte.js";
+import { compras, desenhos, grandes } from "./plano.js";
 import * as THREE from "three";
 
 const $ = (s) => document.querySelector(s);
@@ -35,13 +37,14 @@ const stl = async (v, part) => lerStl(await correr(v, part, `/${part}.stl`));
 
 function lerEndereco() {
   const v = {};
-  let cor = "#ea8570";
+  let cor = "#ea8570", loja = ORIGEM;
   for (const [k, x] of new URLSearchParams(location.hash.slice(1))) {
     if (k === "cor") { if (/^[0-9a-f]{6}$/i.test(x)) cor = `#${x}`; }
+    else if (k === "corte") loja = lerMedidas(x) || ORIGEM;
     else if (k === "linhas") { try { v.linhas = JSON.parse(x); } catch { /* fica a do modelo */ } }
     else if (/^\w+$/.test(k)) v[k] = x === "true" ? true : x === "false" ? false : x !== "" && Number.isFinite(Number(x)) ? Number(x) : x;
   }
-  return { v, cor };
+  return { v, cor, loja };
 }
 
 // ---- Folhas e figuras ------------------------------------------
@@ -106,7 +109,7 @@ const medida = (d, c) => `${n1(d)} × ${c} mm`;
 // ---- Passos: caixas ---------------------------------------------
 async function passosCaixas(v, e, dados) {
   const M = e.impressao.some((x) => /^duplo/.test(x.part) && x.qtd) ? 2 : 1;   // sem conectores duplos, um só módulo
-  const L = 440, H = 360, W = M * L, mini = { ...v, linhas: [[H, Array(M).fill(L)]], largura_total: W, altura_total: H };
+  const L = 440, H = 360, W = M * L, mini = { ...v, linhas: [[H, Array(M).fill(L)]], largura_total: W, altura_total: H, parede: false };
   const em = await echos({ ...mini, pes: false });
   const pecas = separar(await stl({ ...mini, pes: false }, "conectores"));
   const [D, t, w, p] = em.etiquetas.PARAMS[0], [fb, ff, fi, fc, desvio, comp, compPe] = e.etiquetas.GUIA[0];
@@ -240,7 +243,7 @@ async function passosCaixas(v, e, dados) {
 // ---- Passos: cilindros e barrotes --------------------------------
 async function passosPrumos(v, e) {
   const M = Math.max(...e.etiquetas.COMPOSICAO[0][2].map((l) => l[1].length)) > 1 ? 2 : 1;
-  const L = 440, H = 320, W = M * L, bar = v.estilo === "barrotes", mini = { ...v, linhas: [[H, Array(M).fill(L)], [H, Array(M).fill(L)]], largura_total: W, altura_total: 2 * H };
+  const L = 440, H = 320, W = M * L, bar = v.estilo === "barrotes", mini = { ...v, linhas: [[H, Array(M).fill(L)], [H, Array(M).fill(L)]], largura_total: W, altura_total: 2 * H, parede: false };
   const em = await echos(mini), pecas = separar(await stl(mini, "conectores"));
   const [D, t] = em.etiquetas.PARAMS[0], [, , zb] = em.etiquetas.APOIOS[0], [fb, fc, raio, hb, hc, hp, comp] = em.etiquetas.GUIA[0];
   const prego = parafuso(comp), ap = bar ? em.barrotes.map((b) => ({ geo: caixa(b), z: b[0][2] })) : em.cilindros.map((c) => ({ geo: cilindro(c), z: c[0][2] }));
@@ -332,7 +335,7 @@ function icone(d, alt, txt) {
 }
 
 async function guia() {
-  const { v, cor } = lerEndereco();
+  const { v, cor, loja } = lerEndereco();
   D3 = new Desenhador(cor);
   const fonte = await (async () => { for (const u of ["estante.scad", "../estante.scad"]) { const r = await fetch(u).catch(() => null); if (r?.ok) return r.text(); } throw new Error("estante.scad"); })();
   await pedir({ tipo: "scad", texto: fonte });
@@ -345,12 +348,7 @@ async function guia() {
   const larg = Math.max(...mods.map((m) => m[0] + m[2])), alt = Math.max(...mods.map((m) => m[1] + m[3])) + hpes;
   const madeira = [...e.tabuas.map((b) => ({ geo: caixa(b), o: b[0], s: b[1] })), ...e.barrotes.map((b) => ({ geo: caixa(b), o: b[0], s: b[1], apoio: true })),
     ...e.cilindros.map((c) => ({ geo: cilindro(c), o: [c[0][0] - c[1] / 2, c[0][1] - c[1] / 2, c[0][2]], s: [c[1], c[1], c[2]], apoio: true }))];
-  // tábuas com as mesmas medidas são a mesma peça, mesmo que uma seja base e a outra lateral
-  const letras = [], familia = (c) => /^(cilindro|barrote)/.exec(c.nome)?.[0] || "";
-  for (const c of e.corte.pecas) {
-    const igual = letras.find((x) => x.a === c.a && x.b === c.b && familia(x) === familia(c));
-    if (igual) igual.qtd += c.qtd; else letras.push({ ...c, letra: String.fromCharCode(65 + letras.length) });
-  }
+  const letras = comLetras(e.corte.pecas);
   const letraDe = ({ s, apoio }) => {
     const medidas = [...s].sort((a, b) => b - a);
     return letras.find((c) => apoio === /^(cilindro|barrote)/.test(c.nome) && medidas.some((m) => Math.abs(m - c.a) < 0.06) && s.some((m) => Math.abs(m - c.b) < 0.06) &&
@@ -381,6 +379,22 @@ async function guia() {
   const lf = el("div", "lista ferramentas", ...FERRAMENTAS.map(([a, d, x]) => icone(d, a, x && T(x, x.replace(",", ".")))));
   g.append(lm, lp, ls, lf);
 
+  // O que comprar e como cortar
+  {
+    const p = planoDeCorte(e.corte.pecas, loja), medidas = { t, cil_d: 28, bar_x: 30, bar_y: 50, ...v }, falta = grandes(p);
+    let pg = folha(), resta = 235;                      // mm de altura livres na folha
+    pg.append(el("ul", "compras", ...compras(p, medidas).map((x) => el("li", "", el("strong", "", `${x.n}×`), el("span", "", x.texto)))));
+    if (falta) pg.append(el("p", "", falta));
+    resta -= 18 * compras(p, medidas).length + (falta ? 12 : 0);
+    for (const d of desenhos(p, medidas)) {
+      const f = el("figure", "tabua");
+      f.innerHTML = d.svg; f.prepend(el("figcaption", "", `${d.qtd}×`));
+      const [, , l, a] = f.querySelector("svg").getAttribute("viewBox").split(" ").map(Number), alto = (172 * a) / l + 5;
+      if (alto > resta) { pg = folha(); resta = 250; }
+      pg.append(f); resta -= alto;
+    }
+  }
+
   // Passos
   if (cx) await passosCaixas(v, e, { linhas: linhas.length }); else await passosPrumos(v, e);
   meia = null;
@@ -405,9 +419,24 @@ async function guia() {
 
   // Parede
   const w = folha(), par = el("div", "parede");
+  if (e.etiquetas.ESQUADRO?.[0][0].length) {
+    const [onde, furo, fs, comp, bucha, y0, esp] = e.etiquetas.ESQUADRO[0], fundo = cx && v.costas, gp = v.parede_g || 0;
+    const geo = partes.find((x) => x.part === "esquadro").geo, yp = fundo ? -(t + 4 + gp) : 0, baixa = mover(0, 0, -75);
+    meia = w;
+    passo({
+      alt: T(`Prender à parede: aparafusar cada esquadro por baixo da prateleira e depois à parede, com bucha. ${onde.length} ao todo.`, `Fix to the wall: screw each bracket to the underside of the shelf, then to the wall with a plug. ${onde.length} in all.`),
+      de: [0.75, 1, -0.55], margem: 0.08,
+      objetos: [{ geo: caixa([[-150, yp - 14, -210], [300, 14, 290]]), tipo: APAGADO }, ...(fundo ? [{ geo: caixa([[-120, -t, -170], [240, t, 169]]), tipo: MADEIRA }] : []),
+        { geo: caixa([[-120, fundo ? -t : y0, 0], [240, 170, t]]), tipo: MADEIRA }, { geo, tipo: PLASTICO, m: baixa },
+        ...fs.map(([x, y]) => ({ geo: parafuso(comp), tipo: METAL, m: porParafuso([x, y, -75 - esp - 45 - comp], [0, 0, 1]) })),
+        { geo: parafuso(bucha, 5, 10), tipo: METAL, m: porParafuso([furo[0], esp + 60 + bucha, furo[1] - 75], [0, -1, 0]) }],
+      marcas: [...fs.map(([x, y]) => ({ traco: [[x, y, -75 - esp - 42], [x, y, 0]] })), { traco: [[furo[0], esp + 58, furo[1] - 75], [furo[0], esp, furo[1] - 75]] }],
+    }, { vezes: onde.length, leva: [medida(3.5, comp), medida(5, bucha)] });
+    meia = null;
+  }
   const des = (certo) => {
     const s = svgEl("svg", { viewBox: "0 0 300 420", role: "img", "aria-label": certo ? T("Certo: presa à parede em todos os níveis.", "Right: fixed to the wall at every level.") : T("Errado: sem estar presa, a estante pode tombar.", "Wrong: if not fixed, the shelf can fall over."), fill: "none", stroke: PRETO, "stroke-width": 4, "stroke-linejoin": "round" });
-    const niveis = [90, 160, 230, 300, 370], movel = `<g${certo ? "" : ' transform="rotate(17 170 374)"'}>${niveis.map((y) => `<path fill="#fff" d="M74 ${y}h96v9H74z"/>`).join("")}<path d="M80 99v271M164 99v271"/>${certo ? niveis.map((y) => `<path stroke-width="7" d="M62 ${y - 22}V${y - 3}H92"/><path d="M44 ${y - 14}h18"/>`).join("") : ""}</g>`;
+    const niveis = [90, 160, 230, 300, 370], movel = `<g${certo ? "" : ' transform="rotate(17 170 374)"'}>${niveis.map((y) => `<path fill="#fff" d="M74 ${y}h96v9H74z"/>`).join("")}<path d="M80 99v271M164 99v271"/>${certo ? niveis.slice(0, -1).map((y) => `<path stroke-width="7" d="M62 ${y + 34}V${y + 13}H98"/><path d="M44 ${y + 25}h18"/>`).join("") : ""}</g>`;
     s.innerHTML = `<path d="M56 30v349h224"/>${[...Array(12)].map((_, i) => `<path stroke-width="2" d="M56 ${50 + i * 28}l-18 16"/>`).join("")}${movel}${certo ? '<path stroke-width="9" d="M212 52l18 20 36-44"/>' : '<path stroke-width="9" d="M222 30l40 40M262 30l-40 40"/><path d="M205 120q36 20 46 62"/><path fill="#121212" d="M255 194l-13-14 18-4z"/>'}`;
     return el("figure", "fig", s);
   };
@@ -428,6 +457,7 @@ async function pecasDaEstante(v, e) {
     if (/^(canto|duplo)/.test(p.part)) {
       if (/frente/.test(p.part) || !v.costas) m.makeRotationX(-Math.PI / 2); else m.makeRotationX(-Math.PI / 4);
     }
+    if (p.part === "esquadro") m.makeRotationY(Math.PI / 2);   // deitado, na impressora
     geo = geometria(pos);
     geo.applyMatrix4(m);
     r.push({ ...p, geo });

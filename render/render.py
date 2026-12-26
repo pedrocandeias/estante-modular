@@ -14,7 +14,7 @@ from mathutils import Vector
 
 HERE = Path(__file__).resolve().parent
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-opt = {"--samples": "128", "--res": "1600x1000", "--out": str(HERE / "estante.png"), "--cam": "46", "--view": "geral", "--dados": "", "--cena": "sala", "--ocupa": "0.78", "--sobe": "-0.012"}
+opt = {"--samples": "128", "--res": "1600x1000", "--out": str(HERE / "estante.png"), "--cam": "46", "--view": "geral", "--dados": "", "--cena": "sala", "--ocupa": "0.78", "--sobe": "-0.012", "--passe": ""}
 for k, v in zip(args[::2], args[1::2]):
     opt[k] = v
 SUF = f"_{opt['--dados']}" if opt["--dados"] else ""
@@ -432,5 +432,44 @@ scene.view_settings.view_transform = "AgX"
 scene.view_settings.look = "AgX - Medium High Contrast"
 r.filepath = opt["--out"]
 r.image_settings.file_format = "PNG"
+
+# ---------------------------------------------------------------- espaços entre módulos
+# As caixas ficam a uns milímetros umas das outras, mas com 300 mm de fundo a vista bate no
+# interior escuro e o espaço parece uma risca preta. No estúdio vê-se o fundo através dele:
+# um primeiro passe grava só o fundo (com a sombra da estante) e, no segundo, essa imagem tapa
+# cada espaço: --passe fundo, depois --passe espacos.
+def espacos():
+    """[(x0, x1, z0, z1)] entre tábuas paralelas a menos de 12 mm."""
+    r = []
+    for o, s, ax in panels:
+        for q, u, bx in panels:
+            if ax != bx: continue
+            e, c = (2, 0) if ax == "x" else (0, 2)      # eixo do espaço e eixo do comprimento
+            f = q[e] - o[e] - s[e]
+            c0, c1 = max(o[c], q[c]), min(o[c] + s[c], q[c] + u[c])
+            if 0 < f < 12 and c1 - c0 > 1:
+                v = {e: (o[e] + s[e], q[e]), c: (c0 - 4.5, c1 + 4.5)}   # até ao espaço vizinho, atrás do conector
+                r.append((*v[0], *v[2]))
+    return r
+
+FUNDO = HERE / f"fundo{SUF}.png"
+if opt["--passe"] == "fundo":           # só o fundo: o resto faz sombra, mas não se vê
+    for ob in scene.objects:
+        if ob.type == "MESH" and ob.name != "fundo": ob.visible_camera = False
+    scene.view_settings.view_transform = "Raw"; scene.view_settings.look = "None"
+    r.image_settings.color_depth = "16"; r.filepath = str(FUNDO)
+elif opt["--passe"] == "espacos":
+    m = bpy.data.materials.new("espaco"); m.use_nodes = True
+    N, Lk = m.node_tree.nodes, m.node_tree.links
+    N.clear()
+    tc, im, em, out = (N.new(f"ShaderNode{t}") for t in ("TexCoord", "TexImage", "Emission", "OutputMaterial"))
+    im.image = bpy.data.images.load(str(FUNDO)); im.image.colorspace_settings.name = "Non-Color"
+    Lk.new(tc.outputs["Window"], im.inputs["Vector"]); Lk.new(im.outputs["Color"], em.inputs["Color"])
+    Lk.new(em.outputs["Emission"], out.inputs["Surface"])
+    for x0, x1, z0, z1 in espacos():
+        ob = box("espaco", (x0, D - 2, z0), (x1 - x0, 0.5, z1 - z0), m, bevel=0)
+        # só a câmara o vê: não faz sombra nem dá luz
+        ob.visible_shadow = ob.visible_diffuse = ob.visible_glossy = ob.visible_transmission = False
+
 bpy.ops.render.render(write_still=True)
 print("RENDER OK ->", opt["--out"])

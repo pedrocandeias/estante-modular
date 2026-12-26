@@ -131,6 +131,18 @@ The minimum height is 8 mm in every version.
 The weight simulation counts wooden feet, but not the printed ones.
 With feet the shelf tips over more easily: one more reason to fix it to the wall.
 
+### Wall fixing
+
+With `parede = true` (the default) there are two printed brackets per level (`esquadro.stl`), under
+the shelf and near its ends: two 3.5 mm screws into the shelf and one 5 mm screw into the wall, with
+an 8 mm plug suited to your type of wall. `parede_g` is the gap to the wall, for example the
+thickness of the skirting board, and the bracket grows to reach it. With `costas = true` they sit
+inside and the screw goes through the back panel. If a level has no room, the model says so.
+
+The bracket only stops the shelf from tipping and racking: it does not carry its weight. **It has not
+been load-tested.** For heavy loads or a home with children, use metal brackets (`parede = false`).
+Print it on its side with 6 perimeters.
+
 ## Weight
 
 The configurator simulates weight: choose how many kilos go on each metre of shelf, see the
@@ -167,11 +179,19 @@ The configurator goes step by step, and you can jump to any step at any time:
    (the arithmetic is in `web/ajustes.js`).
 5. **Wood and feet**: thickness, back panels, posts and feet. Connector settings are tucked away.
 6. **Weight**: how much it holds.
-7. **Build**: the summary, the cut list (also as CSV), the parts to print (STL files one by one
+7. **Build**: the summary, how many boards and posts to buy, the cutting plan, the cut list (also as CSV), the parts to print (STL files one by one
    or all in a ZIP), the screws and the assembly guide.
 
 At any step, **Save the shelf** downloads the complete configuration as JSON and **Import a shelf**
 continues from it (`web/configuracao.js`). The ZIP of parts includes it too.
+
+The cutting plan (`web/corte.js`) uses the sizes sold at your shop and the saw thickness. The grain
+runs lengthwise and every cut goes from edge to edge. It aims to use few boards but does not
+guarantee the absolute minimum. The sizes travel in the address, the saved file and the guide.
+
+**Share** opens a link that carries the whole shelf, to copy or send by WhatsApp, email, Telegram,
+Facebook, LinkedIn, X or your device's own menu (`web/partilhar.js`). They are plain links: no
+network is contacted until you press a button.
 
 Every option has a **?** with a drawing and an explanation. The parameter texts are in
 `web/parametros.json` (`ajuda_en`) and the drawings in `web/ajudas.js`.
@@ -223,6 +243,7 @@ That is 88 boards, 13.3 m² not counting waste.
 | 34 | `duplo.stl` | rear corner between two side-by-side modules |
 | 34 | `duplo_frente.stl` | front corner between two side-by-side modules |
 | 216 | `capa.stl` (or `capas.stl`, a plate of 24) | caps for the wall screws |
+| 10 | `esquadro.stl` | wall bracket |
 
 Every foot rests on another connector, so there is no `calco` (shim); other layouts may need
 some. Without back panels there is no `clip`. With `costas = true` you also get `clip.stl`

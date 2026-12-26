@@ -135,6 +135,7 @@
       <p class="ficheiro">
         <button type="button" class="botao-leve" id="guardar" disabled data-en="Save the shelf">Guardar a estante</button>
         <button type="button" class="botao-leve" id="abrir" disabled data-en="Import a shelf">Importar uma estante</button>
+        <button type="button" class="botao-leve" id="partilhar" disabled aria-haspopup="dialog" data-en="Share">Partilhar</button>
         <input type="file" id="ficheiro" accept=".json,application/json" hidden>
         <span id="ficheiro-estado" role="status"></span>
       </p>
@@ -316,6 +317,7 @@
         <h3 id="t-levar" tabindex="-1" data-en="Your shelf is ready">A tua estante está pronta</h3>
         <p class="sub" data-en="Check your choices and take everything you need to build it.">Confirma as escolhas e leva tudo o que precisas para a construir.</p>
         <dl id="resumo" class="resumo"></dl>
+        <div class="comprar" id="comprar" hidden></div>
         <div class="levar">
           <button type="button" id="zip" class="botao" disabled data-en="Download the parts to print (ZIP)">Descarregar as peças a imprimir (ZIP)</button>
           <p class="sub" id="zip-estado" role="status"></p>
@@ -332,13 +334,40 @@
     </form>
     </div>
 
+    <section class="plano" id="plano" data-passo="levar" aria-labelledby="t-plano" hidden>
+      <div class="plano-dados">
+        <h3 id="t-plano" tabindex="-1" data-en="What to buy and how to cut it">O que comprar e como cortar</h3>
+        <ul class="compras" id="compras"></ul>
+        <p class="sub" id="plano-nota"></p>
+        <div class="erro" id="plano-erro" role="alert" hidden></div>
+        <h4 data-en="Sizes sold at your shop">Medidas à venda na tua loja</h4>
+        <div class="campos" id="plano-campos">
+          <div class="campo campo-largo"><div class="rotulo"><label for="plano-placa" data-en="Board">Tábua</label><button type="button" class="ajuda-botao" data-ajuda="placa"></button></div>
+            <div class="entrada"><select id="plano-placa">
+              <option value="2440x1220">2440 × 1220 mm</option>
+              <option value="2500x1250">2500 × 1250 mm</option>
+              <option value="2000x600">2000 × 600 mm</option>
+              <option value="2000x400">2000 × 400 mm</option>
+              <option value="2400x300">2400 × 300 mm</option>
+              <option value="" data-en="Another size">Outra medida</option>
+            </select></div></div>
+          <div class="campo" data-medida><label for="plano-c" data-en="Length">Comprimento</label><div class="entrada"><input type="number" id="plano-c" min="300" max="6000" step="1" inputmode="decimal" required><span class="unidade">mm</span></div></div>
+          <div class="campo" data-medida><label for="plano-l" data-en="Width">Largura</label><div class="entrada"><input type="number" id="plano-l" min="100" max="3000" step="1" inputmode="decimal" required><span class="unidade">mm</span></div></div>
+          <div class="campo" data-so="cilindros barrotes"><label for="plano-apoio" data-en="Post length">Comprimento dos apoios</label><div class="entrada"><input type="number" id="plano-apoio" min="300" max="6000" step="1" inputmode="decimal" required><span class="unidade">mm</span></div></div>
+          <div class="campo"><div class="rotulo"><label for="plano-serra" data-en="Saw cut">Espessura da serra</label><button type="button" class="ajuda-botao" data-ajuda="serra"></button></div><div class="entrada"><input type="number" id="plano-serra" min="0" max="10" step="0.1" inputmode="decimal" required><span class="unidade">mm</span></div></div>
+        </div>
+      </div>
+      <div class="plano-desenhos" id="plano-desenhos"></div>
+    </section>
+
     <section class="listas" data-passo="levar" aria-label="Listas" data-en-aria-label="Lists" hidden>
       <div class="bloco">
         <h3 data-en='Cut list'>Lista de corte</h3>
         <p class="sub" id="corte-titulo"></p>
         <table class="tabela" id="corte">
-          <thead><tr><th data-en="Part">Peça</th><th class="num" data-en='Length × width (mm)'>Comprimento × largura (mm)</th><th class="num" data-en="Qty">Qtd</th></tr></thead>
+          <thead><tr><th><span class="sr" data-en="Letter">Letra</span></th><th data-en="Part">Peça</th><th class="num" data-en='Length × width (mm)'>Comprimento × largura (mm)</th><th class="num" data-en="Qty">Qtd</th></tr></thead>
           <tbody></tbody>
+          <tfoot><tr><th></th><th>Total</th><th></th><th class="num" id="total-corte"></th></tr></tfoot>
         </table>
         <p class="sub" id="corte-notas"></p>
       </div>
@@ -363,6 +392,15 @@
       </div>
     </section>
   </main>
+
+  <dialog id="partilha" class="partilha" aria-labelledby="t-partilha">
+    <h3 id="t-partilha" data-en="Share this shelf">Partilhar esta estante</h3>
+    <p class="sub" data-en="Whoever opens the link sees your shelf and can change their own copy.">Quem abrir a ligação vê a tua estante e pode mudar a sua cópia.</p>
+    <div class="ligacao"><input type="text" id="partilha-url" readonly aria-label="Ligação" data-en-aria-label="Link"><button type="button" class="botao" id="partilha-copiar" data-en="Copy">Copiar</button></div>
+    <div class="redes" id="redes"></div>
+    <p id="partilha-estado" class="sub" role="status"></p>
+    <button type="button" class="mini" id="partilha-fechar" data-en="Close">Fechar</button>
+  </dialog>
 
   <footer class="rodape">
     <img src="logo.svg" alt="" width="44" height="44">

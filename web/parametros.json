@@ -3,7 +3,7 @@
   "ocultos": ["part", "$fn", "BIG", "W", "H", "N", "R", "largura_total", "altura_total", "linhas", "modulos"],
   "passos": {
     "tamanho": ["D"],
-    "madeira": ["t", "cil_d", "bar_x", "bar_y", "costas", "pes", "pes_h"]
+    "madeira": ["t", "cil_d", "bar_x", "bar_y", "costas", "pes", "pes_h", "parede", "parede_g"]
   },
   "primeiros": ["c", "furos", "capas"],
   "campos": {
@@ -285,6 +285,23 @@
       "rotulo_en": "Feet",
       "ajuda": "Levantam a estante do chão, para limpar por baixo ou passar por cima do rodapé. Nas caixas são impressos; nas outras versões, se tiverem altura para isso, são os próprios apoios que continuam até ao chão.",
       "ajuda_en": "They lift the shelf off the floor, to clean underneath or clear a skirting board. For boxes they are printed; in the other versions, if tall enough, the posts themselves continue to the floor."
+    },
+    "parede": {
+      "rotulo": "Esquadros para a parede",
+      "rotulo_en": "Wall brackets",
+      "ajuda": "Peças impressas que prendem a estante à parede, por baixo de cada prateleira, uma perto de cada ponta. Sem fundo a estante tem de ficar presa. Tira-os só se fores usar esquadros de metal.",
+      "ajuda_en": "Printed parts that fix the shelf to the wall, under each shelf, one near each end. Without back panels the shelf must be fixed. Leave them out only if you are using metal brackets."
+    },
+    "parede_g": {
+      "rotulo": "Distância à parede",
+      "rotulo_en": "Gap to the wall",
+      "unidade": "mm",
+      "min": 0,
+      "max": 60,
+      "passo": 1,
+      "se": "parede",
+      "ajuda": "O espaço que fica entre a estante e a parede. Se houver rodapé, é a espessura dele: o esquadro fica mais comprido para lá chegar.",
+      "ajuda_en": "The space left between the shelf and the wall. If there is a skirting board, use its thickness: the bracket gets longer to reach the wall."
     },
     "pes_h": {
       "rotulo": "Altura dos pés",

@@ -201,15 +201,15 @@ for (const estilo of ["cilindros", "barrotes"]) {
   const ec = await listas(cil, estilo);
   // [x, z, largura, altura] de cada apoio, visto de frente
   const prumos = bar ? ec.barrotes.map(([o, s]) => [o[0], o[2], s[0], s[2]]) : ec.cilindros.map(([o, d, h]) => [o[0] - d / 2, o[2], d, h]);
-  ok(ec.impressao.map((x) => x.part).join() === `${peca},pe`, `${estilo}: só ${peca} e pé`);
+  ok(ec.impressao.map((x) => x.part).join() === `${peca},pe,esquadro`, `${estilo}: só ${peca}, pé e esquadro`);
   const pc = listaPecas(ec.impressao, cfgPecas, scad, ec.contagens, cil);
-  ok(pc.length === 2, `${estilo}: sem capas na lista de peças (${pc.map((x) => x.part).join(" ")})`);
+  ok(pc.length === 3, `${estilo}: sem capas na lista de peças (${pc.map((x) => x.part).join(" ")})`);
   ok(ec.avisos.length === 0, `composição por omissão sem avisos ${ec.avisos.join("; ")}`);
   for (const { part } of pc) {
     const r = await correr(cil, part, `/${part}.stl`);
     const s = r.ficheiro ? verStl(r.ficheiro) : { valido: false };
     ok(!r.falhou && s.valido && s.zmin === 0, `${part}.stl: ${s.tamanho?.join(" × ")} mm`);
-    ok(Math.abs(s.tamanho[0] - ladoFlange(k)) < 0.02, `${part}: lado igual ao calculado em JS (${ladoFlange(k).toFixed(2)})`);
+    if (part !== "esquadro") ok(Math.abs(s.tamanho[0] - ladoFlange(k)) < 0.02, `${part}: lado igual ao calculado em JS (${ladoFlange(k).toFixed(2)})`);
   }
   const con = await correr(cil, "conectores", "/conectores.stl");
   const sc = verStl(con.ficheiro);
@@ -370,6 +370,18 @@ await Promise.all(["cilindros", "barrotes"].map(async (estilo) => {
     ok(furos.length === 4 && furos.every(([x, y]) => !bate(c.ficheiro, x, y, -1, v.p + 1)) && furos.every(([x, y]) => bate(c.ficheiro, x - Math.sign(x) * 4, y, -1, v.p + 1)), `guia, ${estilo}: parafusos da placa nos furos`);
   }
 }
+
+// 11b. Esquadros de parede: dois por nível, encostados à parede, com os parafusos nos furos
+await Promise.all([["tabuas", false], ["tabuas", true], ["cilindros", false], ["barrotes", false]].map(async ([estilo, costas]) => {
+  const v = { ...omissao, estilo, costas, parede: true, parede_g: 12, largura_total: 1600, altura_total: 800, linhas: [[400, [800, 800]], [400, [800, 800]]] };
+  const [r, p, com, sem] = await Promise.all([correr(v, "tabuas", "/estante.echo"), correr(v, "esquadro", "/esquadro.stl"), correr(v, "conectores", "/conectores.stl"), correr({ ...v, parede: false }, "conectores", "/conectores.stl")]);
+  const e = lerEchos(r.log), [onde, , , comp, bucha] = e.etiquetas.ESQUADRO[0], s = verStl(p.ficheiro), nome = `esquadro, ${estilo}${costas ? " com fundo" : ""}`;
+  ok(!r.falhou && onde.length === 4 && e.impressao.find((x) => x.part === "esquadro").qtd === 4, `${nome}: dois por nível`);
+  ok(!p.falhou && s.valido && s.zmin === 0, `${nome}: ${s.tamanho?.join(" × ")} mm`);
+  ok(verStl(com.ficheiro).valido && verStl(sem.ficheiro).valido, `${nome}: conectores válidos com e sem`);
+  ok(costas ? onde.every((q) => q[1] === v.w + v.t) : onde.every((q) => q[1] === -12), `${nome}: ${costas ? "por dentro do fundo" : "encostado à parede"}`);
+  ok(comp - 6 <= v.t - 2.5 && bucha >= 6 + 50 + (costas ? v.t + v.w + 12 : 0), `${nome}: parafusos de ${comp} e ${bucha} mm`);
+}));
 
 // 12. Um assert do modelo tem de chegar como erro legível
 const mau = await correr({ ...omissao, p: 1 }, "tabuas", "/estante.echo");

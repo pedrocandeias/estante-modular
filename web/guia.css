@@ -46,6 +46,19 @@ a { color: inherit; text-underline-offset: 0.2em; }
 .ferramentas { grid-template-columns: repeat(5, 1fr); }
 .parede { position: relative; flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 5cqw; align-items: center; }
 .erro { width: min(100%, 210mm); margin: 2rem auto; padding: 1.5rem; background: #fff; }
+.compras { list-style: none; margin-bottom: 3%; }
+.compras + p { font-size: 1.9cqw; line-height: 1.4; margin-bottom: 3%; }
+.compras li { display: flex; align-items: baseline; gap: 2cqw; padding: 1.2cqw 0; border-bottom: 0.25cqw solid var(--tinta); font-size: 2.1cqw; }
+.compras strong { font-size: 5cqw; line-height: 1; letter-spacing: -0.04em; min-width: 7cqw; }
+.tabua { display: grid; grid-template-columns: 6cqw minmax(0, 1fr); align-items: center; margin-bottom: 2cqw; }
+.tabua figcaption { font-size: 2.6cqw; font-weight: 700; }
+.tabua svg { display: block; width: 100%; height: auto; }
+.tabua .sobra { fill: #e4e9e7; stroke: var(--tinta); stroke-dasharray: 7 5; }
+.tabua .peca { fill: #fff; stroke: var(--tinta); stroke-width: 2.5; }
+.tabua text { text-anchor: middle; fill: var(--tinta); font-family: var(--letra); font-weight: 600; }
+.folha .parede { flex: 1 1 0; min-height: 0; }
+.folha > .passo + .parede { border-top: 0.25cqw solid var(--tinta); }
+.folha > .passo + .parede .fig svg { max-height: 40cqw; }
 @media (max-width: 640px) { .barra #estado { order: 5; flex-basis: 100%; } }
 @page { size: A4 portrait; margin: 0; }
 @media print {

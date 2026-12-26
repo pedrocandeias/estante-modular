@@ -7,7 +7,12 @@ import { EditorComposicao, miniatura, grelha, EXEMPLO, IMAGENS } from "./composi
 import { Peso } from "./peso.js";
 import { Simulador, resumoPeso } from "./simulador.js";
 import { botaoAjuda, definirAjuda } from "./ajudas.js";
+import { planoDeCorte, comLetras, eApoio, lerMedidas, escreverMedidas, ORIGEM } from "./corte.js";
+import { compras, desenhos, grandes } from "./plano.js";
+import { receber, montarPartilha } from "./partilhar.js";
 import { EN, LOCAL, T, doModelo } from "./idioma.js";
+
+const partilhada = receber();   // tem de ser antes de se ler o endereço
 
 const $ = (s) => document.querySelector(s);
 const fmt = (n) => Number(n).toLocaleString(LOCAL, { useGrouping: "min2", maximumFractionDigits: 2 });
@@ -158,7 +163,7 @@ function resumir() {
     cor: nomeCor(),
     tamanho: `${fmt(v.largura_total)} × ${fmt(v.D)} × ${m(v.altura_total + (v.pes ? v.pes_h : 0))}`,
     modulos: T(`${n} ${n === 1 ? "módulo" : "módulos"} em ${r} ${r === 1 ? "linha" : "linhas"}`, `${n} ${n === 1 ? "module" : "modules"} in ${r} ${r === 1 ? "row" : "rows"}`),
-    madeira: T(`Tábua de ${m(v.t)}`, `${m(v.t)} boards`) + apoios + (v.estilo === "tabuas" && v.costas ? T(", com fundo", ", with back panels") : "") + (v.pes ? T(`, pés de ${m(v.pes_h)}`, `, ${m(v.pes_h)} feet`) : T(", sem pés", ", no feet")),
+    madeira: T(`Tábua de ${m(v.t)}`, `${m(v.t)} boards`) + apoios + (v.estilo === "tabuas" && v.costas ? T(", com fundo", ", with back panels") : "") + (v.pes ? T(`, pés de ${m(v.pes_h)}`, `, ${m(v.pes_h)} feet`) : T(", sem pés", ", no feet")) + (v.parede ? T(", com esquadros de parede", ", with wall brackets") : ""),
     peso: p ? $("#peso-max strong")?.textContent || "" : T("Sem resultado", "No result"),
   };
   $("#resumo").replaceChildren(...Object.entries(escolhas).map(([id, texto]) => {
@@ -373,6 +378,7 @@ function guardarNoEndereco(v) {
   const q = new URLSearchParams();
   for (const d of defs) if (d.name in v && v[d.name] !== d.initial) q.set(d.name, v[d.name]);
   q.set("linhas", JSON.stringify(v.linhas));
+  if (escreverMedidas(medidasLoja) !== escreverMedidas(ORIGEM)) q.set("corte", escreverMedidas(medidasLoja));
   if (corAtual !== COR) q.set("cor", corAtual.slice(1));
   if (passo !== PASSOS[0]) q.set("passo", passo);
   history.replaceState(null, "", q.toString() ? `#${q}` : location.pathname + location.search);
@@ -397,7 +403,7 @@ function avisarFora() {
   bloquear();
 }
 function bloquear() {
-  $(".listas").classList.add("obsoleto");
+  for (const e of document.querySelectorAll(".listas, .plano, #comprar")) e.classList.add("obsoleto");
   $("#zip").disabled = $("#csv").disabled = true;
 }
 let temporizador;
@@ -445,7 +451,7 @@ async function atualizar() {
         continue;
       }
       mostrarErro("");
-      $(".listas").classList.remove("obsoleto");
+      for (const e of document.querySelectorAll(".listas, .plano, #comprar")) e.classList.remove("obsoleto");
       const echos = lerEchos(e.texto);
       const pecas = listaPecas(echos.impressao, cfgPecas, scadTexto, echos.contagens, v);
       ultimo = { valores: v, echos, pecas };
@@ -481,8 +487,6 @@ function celula(tr, texto, classe) {
   return td;
 }
 
-const eApoio = (p) => /^(cilindro|barrote)/.test(p.nome);   // a secção já vem no nome
-
 function mostrarListas(echos, pecas) {
   const { corte, parafusos, relatorio, dimensoes } = echos;
   $("#medidas").textContent = dimensoes ? dimensoes.replace(/^Estante:\s*/i, "").replace(/ x /g, " × ") : "";
@@ -490,8 +494,10 @@ function mostrarListas(echos, pecas) {
   $("#corte-titulo").textContent = titulo.charAt(0).toUpperCase() + titulo.slice(1);
   const tb = $("#corte tbody");
   tb.replaceChildren();
+  const letras = comLetras(corte.pecas);
   for (const p of corte.pecas) {
     const tr = document.createElement("tr");
+    celula(tr, letras.find((x) => x.a === p.a && x.b === p.b && eApoio(x) === eApoio(p)).letra, "letra");
     const nome = celula(tr, doModelo(p.nome));
     if (p.nota) { const s = document.createElement("small"); s.textContent = p.nota; nome.append(" ", s); }
     celula(tr, eApoio(p) ? fmt(p.a) : `${fmt(p.a)} × ${fmt(p.b)}`, "num");
@@ -499,6 +505,8 @@ function mostrarListas(echos, pecas) {
     celula(tr, corte.porModulo && corte.modulos ? p.qtd * corte.modulos : p.qtd, "num");
     tb.appendChild(tr);
   }
+  $("#total-corte").textContent = corte.pecas.reduce((s, p) => s + p.qtd, 0);
+  mostrarPlano();
   $("#corte-notas").textContent = corte.notas.map(doModelo).join(" ");
   const av = $("#avisos");
   const todosAvisos = [...corte.avisos, ...echos.avisos];
@@ -548,6 +556,66 @@ function mostrarListas(echos, pecas) {
     return li;
   }));
   $("#relatorio").textContent = relatorio.map(doModelo).join("\n");
+}
+
+// ------------------------------------------------------------
+// Plano de corte: as medidas da loja vão no endereço (corte=2440x1220x3x2400) e no ficheiro
+// ------------------------------------------------------------
+let medidasLoja = lerMedidas(new URLSearchParams(location.hash.slice(1)).get("corte")) || { ...ORIGEM };
+const CAMPOS_PLANO = { c: "#plano-c", l: "#plano-l", serra: "#plano-serra", apoio: "#plano-apoio" };
+function definirMedidasLoja(m) {
+  medidasLoja = m;
+  for (const [k, s] of Object.entries(CAMPOS_PLANO)) $(s).value = m[k];
+  const igual = [...$("#plano-placa").options].find((o) => o.value === `${m.c}x${m.l}`);
+  $("#plano-placa").value = igual ? igual.value : "";
+  for (const e of document.querySelectorAll("#plano [data-medida]")) e.hidden = !!igual;
+}
+definirMedidasLoja(medidasLoja);
+function aoMudarPlano() {
+  const m = Object.fromEntries(Object.entries(CAMPOS_PLANO).map(([k, s]) => {
+    const i = $(s), ok = i.checkValidity();
+    i.closest(".campo").classList.toggle("invalido", !ok);
+    return [k, ok ? Number(i.value) : NaN];
+  }));
+  if (Object.values(m).some(Number.isNaN)) return;
+  medidasLoja = m;
+  if (valores.linhas) guardarNoEndereco(valores);
+  mostrarPlano();
+}
+for (const s of Object.values(CAMPOS_PLANO)) $(s).addEventListener("input", aoMudarPlano);
+$("#plano-placa").onchange = () => {
+  const [c, l] = $("#plano-placa").value.split("x").map(Number), outra = !l;
+  for (const e of document.querySelectorAll("#plano [data-medida]")) e.hidden = !outra;
+  if (outra) { $("#plano-c").focus(); return; }
+  $("#plano-c").value = c; $("#plano-l").value = l;
+  aoMudarPlano();
+};
+function mostrarPlano() {
+  if (!ultimo) return;
+  const v = ultimo.valores, p = planoDeCorte(ultimo.echos.corte.pecas, medidasLoja), itens = compras(p, v), falta = grandes(p);
+  ultimo.plano = p;
+  const linha = (x) => { const li = document.createElement("li"), b = document.createElement("strong"); b.textContent = x.n; li.append(b, ` ${x.texto}`); return li; };
+  $("#compras").replaceChildren(...itens.map(linha));
+  const n = p.tabuas.cortadas + p.apoios.cortadas, total = p.letras.reduce((s, x) => s + x.qtd, 0);
+  const uso = p.tabuas.n ? T(` e aproveitam ${Math.round(100 * p.tabuas.uso)} % das tábuas`, ` and use ${Math.round(100 * p.tabuas.uso)}% of the boards`) : "";
+  $("#plano-nota").textContent = itens.length ? T(`${n === total ? `Dão as ${n} peças` : `Só dão ${n} das ${total} peças`} da lista de corte${uso}. O veio fica ao comprido, e cada letra é uma peça da lista. Compra mais uma se quiseres margem para erros.`,
+    `They give ${n === total ? `the ${n} pieces` : `only ${n} of the ${total} pieces`} in the cut list${uso}. The grain runs lengthwise, and each letter is a part in the list. Buy one extra if you want room for mistakes.`) : "";
+  $("#plano-erro").hidden = !falta;
+  $("#plano-erro").textContent = falta;
+  $("#plano-desenhos").replaceChildren(...desenhos(p, v).map((d) => {
+    const f = document.createElement("figure"), q = document.createElement("figcaption");
+    f.innerHTML = d.svg; q.textContent = `${d.qtd}×`;
+    f.className = d.apoio ? "tabua apoio" : "tabua"; f.prepend(q);
+    return f;
+  }));
+  // o mesmo, resumido, ao lado das escolhas
+  const c = $("#comprar"), t = document.createElement("strong"), ul = document.createElement("ul"), b = document.createElement("button");
+  t.textContent = T("Para comprar", "To buy");
+  ul.append(...itens.map(linha));
+  Object.assign(b, { type: "button", className: "mini mais", textContent: falta ? T("Há peças que não cabem: ver", "Some parts do not fit: see") : T("Ver o plano de corte", "See the cutting plan") });
+  b.onclick = () => { $("#plano").scrollIntoView(); $("#t-plano").focus({ preventScroll: true }); };
+  c.replaceChildren(t, ul, b);
+  c.hidden = false;
 }
 
 // ------------------------------------------------------------
@@ -613,6 +681,11 @@ function textoLeia(r) {
     `${T("Licença CC BY 4.0", "CC BY 4.0 licence")}: https://creativecommons.org/licenses/by/4.0/`,
     "",
     ...r.echos.relatorio.map(doModelo),
+    T("PARA COMPRAR", "TO BUY"),
+    ...compras(r.plano, r.valores).map((x) => `  ${x.n} ${x.texto}`),
+    ...(grandes(r.plano) ? [`  ${grandes(r.plano)}`] : []),
+    T("  O plano de corte está no guia de montagem.", "  The cutting plan is in the assembly guide."),
+    "",
     `${T("Cor dos conectores", "Connector colour")}: ${nomeCor()}${nomeCor() === corAtual ? "" : ` (${corAtual})`}`,
     "",
     `${T("PESO (estimativa)", "WEIGHT (estimate)")}: ${resumoPeso(new Peso(r.valores, r.valores))}`,
@@ -628,7 +701,7 @@ function textoLeia(r) {
 }
 
 // Guardar a configuração num ficheiro e continuar mais tarde, neste ou noutro computador
-const configuracao = (v) => new TextEncoder().encode(escrever({ valores: v, cor: corAtual, passo }));
+const configuracao = (v) => new TextEncoder().encode(escrever({ valores: v, cor: corAtual, passo, corte: escreverMedidas(medidasLoja) }));
 $("#guardar").onclick = () => {
   const f = lerFormulario();
   if (!f) { avisarFora(); $("#ficheiro-estado").textContent = T("Corrige os valores fora dos limites antes de guardar.", "Fix the values out of range before saving."); return; }
@@ -647,6 +720,7 @@ $("#ficheiro").onchange = async (e) => {
   definirEstilo(v.estilo);
   disposicoes();
   definirCor(r.cor || COR);
+  definirMedidasLoja(lerMedidas(r.corte) || { ...ORIGEM });
   preencher(v);
   definirComposicao({ largura_total: v.largura_total, altura_total: v.altura_total, linhas: v.linhas });
   irParaPasso(PASSOS.includes(r.passo) ? r.passo : PASSOS[0]);
@@ -719,7 +793,7 @@ async function arrancar() {
                               : grelha(ini.N ?? 3, ini.R ?? 3, ini.W ?? 400, ini.H ?? 400);
     }
     // Repõe as medidas e a cor, mas não muda de versão
-    $("#repor").onclick = () => { definirCor(COR); preencher(omissao); definirComposicao(compModelo[obterEstilo()]); irParaPasso(PASSOS[0]); };
+    $("#repor").onclick = () => { definirCor(COR); definirMedidasLoja({ ...ORIGEM }); preencher(omissao); definirComposicao(compModelo[obterEstilo()]); irParaPasso(PASSOS[0]); };
     const pedido = escolhido ?? new URLSearchParams(location.hash.slice(1)).get("estilo") ?? ini.estilo;
     definirEstilo(pedido);
     disposicoes();
@@ -728,7 +802,8 @@ async function arrancar() {
     preencher(v0);
     editor.definirApoio(apoio(v0));
     editor.definir({ largura_total: v0.largura_total, altura_total: v0.altura_total, linhas: v0.linhas });
-    $("#guardar").disabled = $("#abrir").disabled = false;
+    $("#guardar").disabled = $("#abrir").disabled = $("#partilhar").disabled = false;
+    montarPartilha(() => T(`Estante STANT de ${$("#medidas").textContent}`, `STANT shelf, ${$("#medidas").textContent}`));
     const f = lerFormulario();
     if (!f) avisarFora();
     else { valores = valoresCompletos(f); atualizar(); }
@@ -745,6 +820,7 @@ function irParaConfigurador() {
   $("#configurador").scrollIntoView();
   $("#configurador").focus({ preventScroll: true });
 }
+if (partilhada) irParaConfigurador();   // quem recebe a ligação vem ver a estante
 $("#comecar").onclick = (e) => { e.preventDefault(); irParaConfigurador(); };
 for (const b of document.querySelectorAll("button[data-ver]")) b.onclick = () => {
   $(`#estilo input[value="${b.dataset.ver}"]`).click();

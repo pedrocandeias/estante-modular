@@ -8,7 +8,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 B="${BLENDER:-blender}"; S="${SAMPLES:-80}"
 # A mesma composição que a disposição "Em degraus" (IMAGENS, em web/composicao.js)
-COMP=(-D 'linhas=[[440,[800,400,400,800]],[400,[800,800]],[360,[800]]]' -D largura_total=2400 -D altura_total=1200 -D pes=true -D pes_h=30)
+COMP=(-D 'linhas=[[440,[800,400,400,800]],[400,[800,800]],[360,[800]]]' -D largura_total=2400 -D altura_total=1200 -D pes=true -D pes_h=30 -D parede=false)
 mkdir -p web/img
 [ $# -gt 0 ] || set -- tabuas cilindros barrotes
 for e in "$@"; do
@@ -17,7 +17,10 @@ for e in "$@"; do
   openscad --backend manifold --export-format binstl -o "render/conectores_img_$e.stl" "${o[@]}" -D 'part="conectores"' estante.scad 2>/dev/null
   r=("$B" -b -P render/render.py -- --cena estudio --dados "img_$e" --samples "$S")
   # --sobe deixa espaço por baixo dos pés para a escolha da versão, na página
-  "${r[@]}" --sobe -0.0435 --res 2560x1440 --out "$PWD/render/prova_$e.png" | grep 'RENDER OK'
+  g=("${r[@]}" --sobe -0.0435 --res "${RES:-2560x1440}" --out "$PWD/render/prova_$e.png")
+  # Nas caixas, os espaços entre módulos deixam ver o fundo (ver render.py)
+  if [ "$e" = tabuas ]; then "${g[@]}" --passe fundo | grep 'RENDER OK'; g+=(--passe espacos); fi
+  "${g[@]}" | grep 'RENDER OK'
   [ "${DETALHE:-1}" = 0 ] || "${r[@]}" --view detalhe --res 1120x1400 --out "$PWD/render/prova_${e}_detalhe.png" | grep 'RENDER OK'
 done
 python3 - "$@" <<'P'

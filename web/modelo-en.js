@@ -12,6 +12,8 @@ const FUROS = {
   "4 por placa, 1 por encaixe": "4 per plate, 1 per socket",
   "4 por flange e por pé, 1 por copo": "4 per flange and per foot, 1 per cup",
   "nos pés": "in the feet",
+  "nos esquadros": "in the brackets",
+  "na parede, com bucha de 8 mm": "into the wall, with an 8 mm plug",
   "4 por placa, 1 por encaixe e por ponteira": "4 per plate, 1 per socket and per tip",
   "4 por flange, 1 por copo e por ponteira": "4 per flange, 1 per cup and per tip",
   "4 por flange": "4 per flange",
@@ -44,7 +46,9 @@ const REGRAS = [
     "module $1: a $2 mm shelf sags under books (max. ~$3 mm at $4 mm thick)"],
   [/^módulo (.+): o (cilindro|barrote) em x=([\d.-]+) assenta a meio de uma prateleira, que verga com o peso de cima; alinha-o com um da linha de baixo$/i,
     (_, m, a, x) => `module ${m}: the ${APOIO[a]} at x=${x} stands mid-span on a shelf, which sags under the weight above; line it up with one in the row below`],
+  [/^prateleira a ([\d.]+) mm de altura: não há espaço para o esquadro; fixa-a à parede de outra forma$/i, "shelf at $1 mm high: no room for the bracket; fix it to the wall some other way"],
   // --- asserts
+  [/^a distância à parede não pode ser negativa$/, "the gap to the wall cannot be negative"],
   [/^estilo desconhecido: usa tabuas, cilindros ou barrotes$/, "unknown estilo: use tabuas, cilindros or barrotes"],
   [/^paredes demasiado finas$/, "walls too thin"],
   [/^braços curtos demais$/, "arms too short"],

@@ -128,6 +128,18 @@ A altura mínima é de 8 mm, em todas as versões.
 A simulação de peso conta os pés de madeira, mas não os impressos.
 Com pés a estante tomba mais facilmente: é mais uma razão para a fixar à parede.
 
+### Fixação à parede
+
+Com `parede = true` (por omissão) há dois esquadros impressos por nível (`esquadro.stl`), por baixo
+da prateleira e perto das pontas: dois parafusos de 3,5 mm na prateleira e um de 5 mm na parede, com
+bucha de 8 mm própria para o tipo de parede. `parede_g` é a distância à parede, por exemplo a
+espessura do rodapé, e o esquadro cresce para lá chegar. Com `costas = true` ficam do lado de dentro
+e o parafuso atravessa o fundo. Se num nível não houver espaço, o modelo avisa.
+
+O esquadro só impede a estante de tombar e de se deformar: não carrega o peso dela. **Não foi
+ensaiado.** Com peso a sério ou crianças em casa, usa esquadros de metal (`parede = false`).
+Imprime-se de lado, com 6 perímetros.
+
 ## Peso
 
 O configurador simula o peso: escolhe-se quantos quilos vão em cada metro de prateleira, vê-se
@@ -162,11 +174,19 @@ O configurador vai passo a passo, e podes saltar para qualquer um a qualquer mom
    em `web/ajustes.js`).
 5. **Madeira e pés**: espessura, fundo, apoios e pés. Os ajustes dos conectores estão recolhidos.
 6. **Peso**: quanto aguenta.
-7. **Construir**: o resumo, a lista de corte (também em CSV), as peças a imprimir (STL um a um
+7. **Construir**: o resumo, quantas tábuas e apoios comprar, o plano de corte, a lista de corte (também em CSV), as peças a imprimir (STL um a um
    ou todos num ZIP), os parafusos e o guia de montagem.
 
 Em qualquer passo, **Guardar a estante** descarrega a configuração completa em JSON, e **Importar
 uma estante** continua a partir dela (`web/configuracao.js`). O ZIP das peças também a leva.
+
+O plano de corte (`web/corte.js`) usa as medidas à venda na loja e a espessura da serra. O veio fica
+ao comprido e os cortes vão de ponta a ponta. Procura gastar poucas tábuas, mas não garante o mínimo
+absoluto. As medidas seguem no endereço, no ficheiro guardado e no guia.
+
+**Partilhar** abre uma ligação que leva a estante toda, para copiar ou enviar por WhatsApp, email,
+Telegram, Facebook, LinkedIn, X ou o menu do próprio aparelho (`web/partilhar.js`). São ligações
+simples: nenhuma rede é contactada antes de se carregar num botão.
 
 Cada opção tem um **?** com um desenho e uma explicação. Os textos dos parâmetros estão em
 `web/parametros.json` (`ajuda`) e os desenhos em `web/ajudas.js`.
@@ -250,6 +270,7 @@ São 88 tábuas, 13,3 m² sem contar com o desperdício.
 | 34 | `duplo.stl` (entre dois módulos lado a lado, atrás) |
 | 34 | `duplo_frente.stl` (entre dois módulos lado a lado, à frente) |
 | 216 | `capa.stl` (ou `capas.stl`, placa de 24): tampas dos parafusos das paredes |
+| 10 | `esquadro.stl` (fixação à parede) |
 
 Como todos os pés assentam noutro conector, não há `calco`; noutra composição pode haver. Sem fundo não há `clip`. Com `costas = true` aparece o `clip.stl` (a meio da aresta de
 trás da base e do tampo) e os cantos traseiros passam a agarrar também as costas.
