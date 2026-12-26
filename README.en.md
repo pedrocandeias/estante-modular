@@ -153,10 +153,23 @@ the wall fixing or the floor.
 
 **https://pedrocandeias.github.io/estante-modular/?lang=en**
 
-Lay out the shelf in rows of modules, choose the wood (thickness, depth, with or without back
-panels), see the front in 2D and the assembly in 3D, read the cut list (also as CSV), the
-print list and the number of screws and caps, and download the STL files one by one or all in
-a ZIP. The page is in Portuguese and English; the shelf you designed stays when you switch.
+The configurator goes step by step, and you can jump to any step at any time:
+
+1. **Type**: boxes, dowels or battens.
+2. **Colour** of the connectors.
+3. **Size**: width, height and depth. The modules stretch or shrink to fit.
+4. **Modules**: one row at a time, picked from the list or the drawing. When you change, add or
+   remove a module, the one next to it makes up the difference so the shelf keeps its size
+   (the arithmetic is in `web/ajustes.js`).
+5. **Wood and feet**: thickness, back panels, posts and feet. Connector settings are tucked away.
+6. **Weight**: how much it holds.
+7. **Build**: the summary, the cut list (also as CSV), the parts to print (STL files one by one
+   or all in a ZIP), the screws and the assembly guide.
+
+Every option has a **?** with a drawing and an explanation. The parameter texts are in
+`web/parametros.json` (`ajuda_en`) and the drawings in `web/ajudas.js`.
+
+The page is in Portuguese and English; the shelf you designed stays when you switch.
 
 The configurator runs `estante.scad` itself in the browser, with OpenSCAD compiled to
 WebAssembly ([openscad-wasm](https://www.npmjs.com/package/openscad-wasm) 0.0.4), so the

@@ -71,7 +71,7 @@ ok(!p.falhou, `exportação .param (${p.ms.toFixed(0)} ms)`);
 const defs = lerParametros(new TextDecoder().decode(p.ficheiro));
 const omissao = Object.fromEntries(defs.filter((d) => !cfgParam.ocultos.includes(d.name)).map((d) => [d.name, d.initial]));
 console.log("     valores do modelo:", JSON.stringify(omissao));
-for (const n of cfgParam.principais) if (!(n in omissao)) console.log(`aviso parâmetro principal ${n} não existe neste .scad (a página ignora-o)`);
+for (const n of [...Object.values(cfgParam.passos).flat(), ...cfgParam.primeiros]) if (!(n in omissao)) console.log(`aviso parâmetro ${n} não existe neste .scad (a página ignora-o)`);
 for (const [n, c] of Object.entries(cfgParam.campos)) {
   if (!defs.some((d) => d.name === n)) { console.log(`aviso parametros.json tem ${n}, que já não existe no .scad`); continue; }
   if (!(n in omissao)) continue;

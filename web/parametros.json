@@ -1,31 +1,11 @@
 {
-  "_leia": "Rótulos e limites dos campos. Os valores por omissão NÃO estão aqui: vêm do estante.scad (exportação .param do OpenSCAD). Um parâmetro novo no .scad aparece sozinho em 'Mais opções', sem limites. Os asserts do modelo continuam a valer: se uma combinação os violar, a página mostra a mensagem do assert. A composição (linhas, largura_total, altura_total) edita-se no editor de linhas; W, H, N e R (a grelha) só servem para a composição inicial. \"estilo\": \"tabuas\", \"cilindros\" ou \"barrotes\" (uma ou várias, separadas por espaços) mostra o campo só nessa versão da estante. \"rotulo_en\" e \"ajuda_en\" são os textos em inglês. \"se\": \"pes\" só mostra o campo quando essa opção está ligada.",
-  "ocultos": [
-    "part",
-    "$fn",
-    "BIG",
-    "W",
-    "H",
-    "N",
-    "R",
-    "largura_total",
-    "altura_total",
-    "linhas",
-    "modulos"
-  ],
-  "principais": [
-    "D",
-    "t",
-    "cil_d",
-    "bar_x",
-    "bar_y",
-    "pes",
-    "pes_h",
-    "costas",
-    "c",
-    "furos",
-    "capas"
-  ],
+  "_leia": "Rótulos e limites dos campos. Os valores por omissão NÃO estão aqui: vêm do estante.scad (exportação .param do OpenSCAD). Um parâmetro novo no .scad aparece sozinho em 'Ajustes dos conectores', sem limites. \"passos\" diz em que passo do configurador fica cada campo; os outros vão para esses ajustes, com os \"primeiros\" à frente. Os asserts do modelo continuam a valer: se uma combinação os violar, a página mostra a mensagem do assert. A composição (linhas, largura_total, altura_total) edita-se no editor de linhas; W, H, N e R (a grelha) só servem para a composição inicial. \"estilo\": \"tabuas\", \"cilindros\" ou \"barrotes\" (uma ou várias, separadas por espaços) mostra o campo só nessa versão da estante. \"rotulo_en\" e \"ajuda_en\" são os textos em inglês. \"se\": \"pes\" só mostra o campo quando essa opção está ligada. \"ajuda\" é o texto do \"?\" ao lado do campo; o desenho está em ajudas.js, com o nome do parâmetro.",
+  "ocultos": ["part", "$fn", "BIG", "W", "H", "N", "R", "largura_total", "altura_total", "linhas", "modulos"],
+  "passos": {
+    "tamanho": ["D"],
+    "madeira": ["t", "cil_d", "bar_x", "bar_y", "costas", "pes", "pes_h"]
+  },
+  "primeiros": ["c", "furos", "capas"],
   "campos": {
     "W": {
       "rotulo": "Largura",
@@ -49,7 +29,9 @@
       "unidade": "mm",
       "min": 150,
       "max": 600,
-      "passo": 1
+      "passo": 1,
+      "ajuda": "Da frente à parede, por fora. Com 300 mm cabem quase todos os livros. Nas caixas com fundo, o espaço útil é uns 2 cm menor.",
+      "ajuda_en": "From the front to the wall, on the outside. 300 mm fits almost any book. In boxes with back panels, the usable space is about 2 cm less."
     },
     "N": {
       "rotulo": "Colunas",
@@ -72,15 +54,15 @@
       "min": 12,
       "max": 30,
       "passo": 0.5,
-      "ajuda": "12 mm ou mais. Nas caixas, o máximo depende do braço A (cerca de 27 mm com A=45).",
-      "ajuda_en": "12 mm or more. For boxes, the maximum depends on the arm length A (about 27 mm with A=45)."
+      "ajuda": "A grossura da tábua. Mede-a com uma craveira: os conectores são feitos para esta medida. Tábuas mais grossas vergam menos. O mínimo é 12 mm; nas caixas, o máximo anda pelos 27 mm, conforme o comprimento dos braços.",
+      "ajuda_en": "How thick the board is. Measure it with a caliper: the connectors are made to this size. Thicker boards sag less. The minimum is 12 mm; for boxes the maximum is about 27 mm, depending on the arm length."
     },
     "costas": {
       "rotulo": "Fundo (costas) em cada módulo",
       "rotulo_en": "Back panel in every module",
-      "ajuda": "Sem fundo, a estante não tem travamento diagonal e tem de ser fixa à parede.",
-      "ajuda_en": "Without back panels the shelf has no diagonal bracing and must be fixed to the wall.",
-      "estilo": "tabuas"
+      "estilo": "tabuas",
+      "ajuda": "Uma tábua a fechar a parte de trás de cada módulo. Impede a estante de abanar para os lados. Sem fundo, tem mesmo de ficar presa à parede.",
+      "ajuda_en": "A board that closes the back of every module. It stops the shelf from swaying sideways. Without it, the shelf must be fixed to the wall."
     },
     "c": {
       "rotulo": "Folga por face",
@@ -89,17 +71,21 @@
       "min": 0,
       "max": 0.8,
       "passo": 0.05,
-      "ajuda": "PETG 0,3; PLA 0,25. Sobe se a peça de teste ficar apertada.",
-      "ajuda_en": "PETG 0.3; PLA 0.25. Increase it if the test part is too tight."
+      "ajuda": "O espaço que fica entre a madeira e o plástico, de cada lado, para a tábua entrar. Usa 0,3 mm em PETG e 0,25 mm em PLA. Aumenta se a peça de teste ficar apertada.",
+      "ajuda_en": "The gap between the wood and the plastic on each side, so the board can slide in. Use 0.3 mm for PETG and 0.25 mm for PLA. Increase it if the test part is tight."
     },
     "furos": {
       "rotulo": "Furos para parafusos",
-      "rotulo_en": "Screw holes"
+      "rotulo_en": "Screw holes",
+      "ajuda": "Os conectores saem com furos para aparafusar as tábuas. Os parafusos não levam o peso: só travam as tábuas no sítio.",
+      "ajuda_en": "The connectors come with holes to screw the boards on. The screws do not carry the weight: they only lock the boards in place."
     },
     "capas": {
       "rotulo": "Capas para esconder os parafusos",
       "rotulo_en": "Caps to hide the screws",
-      "estilo": "tabuas"
+      "estilo": "tabuas",
+      "ajuda": "Tampas redondas, impressas, que entram à pressão por cima da cabeça dos parafusos e ficam à face do conector.",
+      "ajuda_en": "Round printed lids that press in over the screw heads and sit flush with the connector."
     },
     "w": {
       "rotulo": "Parede exterior",
@@ -107,7 +93,9 @@
       "unidade": "mm",
       "min": 2,
       "max": 8,
-      "passo": 0.5
+      "passo": 0.5,
+      "ajuda": "A grossura da parede de fora do conector, a que tapa o topo das tábuas e se vê na estante montada.",
+      "ajuda_en": "How thick the connector's outer wall is, the one that covers the board ends and shows once assembled."
     },
     "p": {
       "rotulo": "Placa entre tábuas",
@@ -115,7 +103,9 @@
       "unidade": "mm",
       "min": 2,
       "max": 6,
-      "passo": 0.5
+      "passo": 0.5,
+      "ajuda": "A placa de plástico que fica entre duas tábuas. É por ela que o peso passa de uma para a outra.",
+      "ajuda_en": "The plastic plate between two boards. The weight passes through it from one board to the next."
     },
     "G": {
       "rotulo": "Altura de agarre",
@@ -124,7 +114,9 @@
       "min": 10,
       "max": 60,
       "passo": 1,
-      "estilo": "tabuas"
+      "estilo": "tabuas",
+      "ajuda": "Quanto o conector sobe pela lateral. Mais alto segura melhor a tábua, mas vê-se mais.",
+      "ajuda_en": "How far the connector climbs up the side board. Taller holds the board better but shows more."
     },
     "A": {
       "rotulo": "Comprimento dos braços",
@@ -133,7 +125,9 @@
       "min": 40,
       "max": 120,
       "passo": 1,
-      "estilo": "tabuas"
+      "estilo": "tabuas",
+      "ajuda": "Quanto o conector avança ao longo da tábua, da frente para trás. Braços mais compridos dão mais firmeza e gastam mais plástico.",
+      "ajuda_en": "How far the connector runs along the board, from front to back. Longer arms are firmer and use more plastic."
     },
     "ch": {
       "rotulo": "Chanfro das arestas",
@@ -142,7 +136,9 @@
       "min": 0,
       "max": 2,
       "passo": 0.1,
-      "estilo": "tabuas"
+      "estilo": "tabuas",
+      "ajuda": "Um chanfro é um corte inclinado que tira a aresta viva a uma peça. Fica mais agradável ao toque e imprime melhor.",
+      "ajuda_en": "A chamfer is a slanted cut that takes the sharp edge off a part. It feels nicer and prints better."
     },
     "clip_len": {
       "rotulo": "Comprimento do clip",
@@ -151,7 +147,9 @@
       "min": 20,
       "max": 100,
       "passo": 1,
-      "estilo": "tabuas"
+      "estilo": "tabuas",
+      "ajuda": "O grampo segura o fundo a meio da aresta, entre dois cantos. Só existe nas estantes com fundo.",
+      "ajuda_en": "The clip holds the back panel halfway along the edge, between two corners. Only shelves with back panels have it."
     },
     "base_cut": {
       "rotulo": "Chanfro de apoio (45°)",
@@ -160,7 +158,9 @@
       "min": 1,
       "max": 10,
       "passo": 0.5,
-      "estilo": "tabuas"
+      "estilo": "tabuas",
+      "ajuda": "Nas estantes com fundo, os cantos de trás imprimem-se inclinados a 45°. Este corte tira-lhes o bico, para assentarem na mesa da impressora.",
+      "ajuda_en": "For shelves with back panels, the rear corners print tilted at 45°. This cut removes the tip so they can sit on the print bed."
     },
     "screw_d": {
       "rotulo": "Furo do parafuso",
@@ -168,7 +168,9 @@
       "unidade": "mm",
       "min": 2,
       "max": 6,
-      "passo": 0.1
+      "passo": 0.1,
+      "ajuda": "O diâmetro do furo por onde passa o parafuso. Deve ser um pouco maior do que ele: 4 mm para um parafuso de 3,5 mm.",
+      "ajuda_en": "The diameter of the hole the screw goes through. It should be slightly larger than the screw: 4 mm for a 3.5 mm screw."
     },
     "head_d": {
       "rotulo": "Cabeça escareada",
@@ -176,7 +178,9 @@
       "unidade": "mm",
       "min": 4,
       "max": 12,
-      "passo": 0.1
+      "passo": 0.1,
+      "ajuda": "O diâmetro da cabeça do parafuso. O furo abre em cone («escareado») para a cabeça ficar enterrada no plástico.",
+      "ajuda_en": "The diameter of the screw head. The hole opens out in a cone (“countersunk”) so the head sits inside the plastic."
     },
     "cap_d": {
       "rotulo": "Diâmetro do caixilho da capa",
@@ -185,7 +189,9 @@
       "min": 6,
       "max": 12,
       "passo": 0.1,
-      "estilo": "tabuas"
+      "estilo": "tabuas",
+      "ajuda": "O diâmetro do rebaixo redondo onde entra a capa que esconde o parafuso. Tem de ser maior do que a cabeça.",
+      "ajuda_en": "The diameter of the round recess that takes the cap hiding the screw. It must be larger than the head."
     },
     "cap_h": {
       "rotulo": "Profundidade do caixilho",
@@ -194,7 +200,9 @@
       "min": 0.4,
       "max": 2,
       "passo": 0.1,
-      "estilo": "tabuas"
+      "estilo": "tabuas",
+      "ajuda": "A profundidade desse rebaixo, da face do conector à cabeça do parafuso. É também a grossura da capa.",
+      "ajuda_en": "How deep that recess is, from the connector's face to the screw head. It is also how thick the cap is."
     },
     "cap_c": {
       "rotulo": "Folga radial da capa",
@@ -203,7 +211,9 @@
       "min": 0,
       "max": 0.3,
       "passo": 0.01,
-      "estilo": "tabuas"
+      "estilo": "tabuas",
+      "ajuda": "O espaço à volta da capa. É muito pequeno para ela entrar à pressão: aumenta se não entrar, diminui se cair.",
+      "ajuda_en": "The gap around the cap. It is very small so the cap presses in: increase it if it won't go in, reduce it if it falls out."
     },
     "cap_n": {
       "rotulo": "Capas por placa",
@@ -211,7 +221,9 @@
       "min": 1,
       "max": 100,
       "passo": 1,
-      "estilo": "tabuas"
+      "estilo": "tabuas",
+      "ajuda": "Quantas capas saem de uma só vez, juntas na mesa da impressora.",
+      "ajuda_en": "How many caps print in one go, together on the print bed."
     },
     "cil_d": {
       "rotulo": "Diâmetro dos cilindros",
@@ -220,9 +232,9 @@
       "min": 18,
       "max": 50,
       "passo": 0.5,
-      "ajuda": "Mede o cilindro antes de imprimir: os de 28 mm costumam variar uns décimos.",
-      "ajuda_en": "Measure the dowel before printing: 28 mm ones often vary by a few tenths.",
-      "estilo": "cilindros"
+      "estilo": "cilindros",
+      "ajuda": "A grossura do cilindro. Mede-o antes de imprimir: os de 28 mm costumam variar uns décimos.",
+      "ajuda_en": "How thick the dowel is. Measure it before printing: 28 mm ones often vary by a few tenths."
     },
     "cil_g": {
       "rotulo": "Profundidade do copo",
@@ -231,7 +243,9 @@
       "min": 20,
       "max": 60,
       "passo": 1,
-      "estilo": "cilindros"
+      "estilo": "cilindros",
+      "ajuda": "Quanto do cilindro entra no copo do conector. Mais fundo segura melhor, mas gasta mais plástico.",
+      "ajuda_en": "How far the dowel goes into the connector's cup. Deeper holds better but uses more plastic."
     },
     "bar_x": {
       "rotulo": "Largura do barrote",
@@ -240,9 +254,9 @@
       "min": 20,
       "max": 100,
       "passo": 0.5,
-      "ajuda": "Vista de frente. Mede o barrote: a medida real costuma ser menor que a da etiqueta.",
-      "ajuda_en": "Seen from the front. Measure the batten: the real size is often smaller than the label says.",
-      "estilo": "barrotes"
+      "estilo": "barrotes",
+      "ajuda": "O lado do barrote que se vê de frente. Mede-o: a medida real costuma ser menor do que a da etiqueta.",
+      "ajuda_en": "The side of the batten you see from the front. Measure it: the real size is often smaller than the label says."
     },
     "bar_y": {
       "rotulo": "Fundo do barrote",
@@ -251,7 +265,9 @@
       "min": 25,
       "max": 120,
       "passo": 0.5,
-      "estilo": "barrotes"
+      "estilo": "barrotes",
+      "ajuda": "O lado do barrote que vai da frente para trás.",
+      "ajuda_en": "The side of the batten that runs from front to back."
     },
     "bar_g": {
       "rotulo": "Profundidade do encaixe",
@@ -260,11 +276,15 @@
       "min": 20,
       "max": 60,
       "passo": 1,
-      "estilo": "barrotes"
+      "estilo": "barrotes",
+      "ajuda": "Quanto do barrote entra no encaixe do conector. Mais fundo segura melhor, mas gasta mais plástico.",
+      "ajuda_en": "How far the batten goes into the connector's socket. Deeper holds better but uses more plastic."
     },
     "pes": {
       "rotulo": "Pés altos",
-      "rotulo_en": "Raised feet"
+      "rotulo_en": "Raised feet",
+      "ajuda": "Levantam a estante do chão, para limpar por baixo ou passar por cima do rodapé. Nas caixas são impressos; nas outras versões, são os próprios apoios que continuam até ao chão.",
+      "ajuda_en": "They lift the shelf off the floor, to clean underneath or clear a skirting board. For boxes they are printed; in the other versions the posts themselves continue to the floor."
     },
     "pes_h": {
       "rotulo": "Altura dos pés",
@@ -273,9 +293,9 @@
       "min": 60,
       "max": 200,
       "passo": 1,
-      "ajuda": "Soma-se à altura total.",
-      "ajuda_en": "Added to the total height.",
-      "se": "pes"
+      "se": "pes",
+      "ajuda": "Do chão ao fundo da estante. Soma-se à altura total.",
+      "ajuda_en": "From the floor to the bottom of the shelf. It is added to the total height."
     }
   }
 }

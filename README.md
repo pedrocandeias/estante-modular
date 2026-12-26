@@ -149,11 +149,21 @@ ensaio: não verifica os conectores, a fixação à parede nem o chão.
 
 **https://pedrocandeias.github.io/estante-modular/**
 
-Compõe a estante em linhas de módulos (por exemplo 2,20 × 2,00 m com uma linha de
-baixo mais alta e, em cima, paralelepípedo + cubo + paralelepípedo), escolhe a
-madeira (espessura, profundidade, com ou sem fundo), vê a frente em 2D e a montagem
-em 3D, lê a lista de corte (também em CSV), a lista de impressão e a contagem de
-parafusos e capas, e descarrega os STL (um a um ou todos num ZIP).
+O configurador vai passo a passo, e podes saltar para qualquer um a qualquer momento:
+
+1. **Tipo**: caixas, cilindros ou barrotes.
+2. **Cor** dos conectores.
+3. **Tamanho**: largura, altura e profundidade. Os módulos esticam ou encolhem para caber.
+4. **Módulos**: uma linha de cada vez, escolhida na lista ou no desenho. Ao mudar, juntar
+   ou tirar um módulo, o do lado compensa para a estante manter o tamanho (as contas estão
+   em `web/ajustes.js`).
+5. **Madeira e pés**: espessura, fundo, apoios e pés. Os ajustes dos conectores estão recolhidos.
+6. **Peso**: quanto aguenta.
+7. **Construir**: o resumo, a lista de corte (também em CSV), as peças a imprimir (STL um a um
+   ou todos num ZIP), os parafusos e o guia de montagem.
+
+Cada opção tem um **?** com um desenho e uma explicação. Os textos dos parâmetros estão em
+`web/parametros.json` (`ajuda`) e os desenhos em `web/ajudas.js`.
 
 A vista de frente desenha-se logo em JavaScript enquanto se edita e assinala os pés
 que cairiam em cima de um conector de baixo; quem decide é o modelo: os módulos vêm
@@ -179,7 +189,7 @@ que se usa em `part`). Para lhe dar uma descrição, acrescenta-a a `web/pecas.j
 aí também se declaram as peças sem quantidade nesse echo (`capa`, `capas`, que tiram
 a quantidade da linha `CAPAS:` e só se geram com `capas = true`). Os rótulos e
 limites dos campos estão em `web/parametros.json`; um parâmetro novo no `.scad`
-aparece sozinho em "Mais opções do conector". Se uma combinação de medidas falhar
+aparece sozinho em "Ajustes dos conectores". Se uma combinação de medidas falhar
 um `assert` do modelo (por exemplo tábuas demasiado grossas para o braço `A`),
 a página mostra a mensagem do assert.
 

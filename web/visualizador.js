@@ -49,7 +49,7 @@ export class Visualizador {
 
     new ResizeObserver(() => this.redimensionar()).observe(contentor);
     this.redimensionar();
-    const ciclo = () => { this.controlos.update(); this.renderer.render(this.cena, this.camara); requestAnimationFrame(ciclo); };
+    const ciclo = () => { if (contentor.clientWidth) { this.controlos.update(); this.renderer.render(this.cena, this.camara); } requestAnimationFrame(ciclo); };
     ciclo();
   }
 
@@ -104,13 +104,20 @@ export class Visualizador {
 
   corConectores(c) { this.plastico.color.set(c); }
 
+  // Aproxima a câmara de um ponto da frente da estante [x, z]; null volta à estante toda
+  focar(ponto) {
+    const mudou = String(ponto) !== String(this.foco || null);
+    this.foco = ponto;
+    if (ponto && mudou) this.enquadrar(true);
+  }
+
   enquadrar(forcar = false) {
     this.estante.updateMatrixWorld(true);
     const caixa = new THREE.Box3().setFromObject(this.grupoTabuas);
     if (caixa.isEmpty()) return;
     const centro = caixa.getCenter(new THREE.Vector3());
     const tamanho = caixa.getSize(new THREE.Vector3()).length();
-    this.controlos.target.copy(centro);
+    if (!this.foco) this.controlos.target.copy(centro);
     this.sol.target.position.copy(centro);
     this.sol.position.set(centro.x + 0.5 * tamanho, centro.y + 0.7 * tamanho, centro.z + 1.3 * tamanho);
     Object.assign(this.sol.shadow.camera, { left: -tamanho, right: tamanho, top: tamanho, bottom: -tamanho, near: 1, far: 4 * tamanho });
@@ -121,6 +128,14 @@ export class Visualizador {
     const mudouMuito = this.tamanho && Math.abs(tamanho / this.tamanho - 1) > 0.15;
     this.tamanho = tamanho;
     if (this.enquadrado && !forcar && !mudouMuito) return;
+    if (this.foco) {
+      const [x, z] = this.foco, p = new THREE.Vector3(-x, caixa.max.y, z);
+      this.controlos.target.copy(p);
+      this.camara.position.set(p.x + 330, p.y + 720, p.z + 260);
+      this.camara.lookAt(p);
+      this.enquadrado = true;
+      return;
+    }
     const d = tamanho * Math.max(1, 1.3 / this.camara.aspect);   // num ecrã estreito, mais longe
     this.camara.position.set(centro.x + 0.5 * d, centro.y + 1.22 * d, centro.z + 0.27 * d);
     this.camara.lookAt(centro);

@@ -76,8 +76,7 @@
   </section>
 
   <section class="produto">
-    <h2 data-en="Three ways to join the wood">Três maneiras de juntar a madeira</h2>
-    <p class="produto-nota" data-en="Figures for the 2.80 × 2.20 m shelf the configurator opens with, in 18 mm pine.">Valores para a estante de 2,80 × 2,20 m com que o configurador abre, em pinho de 18 mm.</p>
+    <h2 data-en="Three versions available">Três versões disponíveis</h2>
     <div class="trio">
       <article>
         <img src="img/tabuas-detalhe.jpg" width="1040" height="1300" loading="lazy" alt="Canto de quatro caixas de pinho unido por conectores salmão" data-en-alt="Corner where pine boxes meet, joined by salmon connectors">
@@ -138,29 +137,85 @@
     </div>
   </div>
 
-  <main class="grelha">
-    <form id="opcoes" class="opcoes" autocomplete="off" aria-label="Composição e opções" data-en-aria-label="Layout and options" onsubmit="return false">
-      <fieldset id="estilo" class="versoes">
-        <legend data-en='Version'>Versão</legend>
-        <label class="versao">
-          <input type="radio" name="estilo" value="tabuas" checked>
-          <img src="img/tabuas-detalhe.jpg" width="1040" height="1300" loading="lazy" alt="">
-          <span><strong data-en='Boxes'>Caixas</strong><small data-en='Board sides'>Laterais em tábua</small></span>
-        </label>
-        <label class="versao">
-          <input type="radio" name="estilo" value="cilindros">
-          <img src="img/cilindros-detalhe.jpg" width="1040" height="1300" loading="lazy" alt="">
-          <span><strong data-en='Dowels'>Cilindros</strong><small data-en='Shelves on round posts'>Prateleiras em apoios redondos</small></span>
-        </label>
-        <label class="versao">
-          <input type="radio" name="estilo" value="barrotes">
-          <img src="img/barrotes-detalhe.jpg" width="1040" height="1300" loading="lazy" alt="">
-          <span><strong data-en='Battens'>Barrotes</strong><small data-en='Shelves on rectangular posts'>Prateleiras em apoios retangulares</small></span>
-        </label>
-      </fieldset>
+  <nav class="etapas" id="etapas" aria-label="Passos" data-en-aria-label="Steps">
+    <ol>
+      <li><button type="button" data-ir-passo="tipo" aria-current="step"><span data-en="Type">Tipo</span></button></li>
+      <li><button type="button" data-ir-passo="cor"><span data-en="Colour">Cor</span></button></li>
+      <li><button type="button" data-ir-passo="tamanho"><span data-en="Size">Tamanho</span></button></li>
+      <li><button type="button" data-ir-passo="modulos"><span data-en="Modules">Módulos</span></button></li>
+      <li><button type="button" data-ir-passo="madeira"><span data-en="Wood and feet">Madeira e pés</span></button></li>
+      <li><button type="button" data-ir-passo="peso"><span data-en="Weight">Peso</span></button></li>
+      <li><button type="button" data-ir-passo="levar"><span data-en="Build">Construir</span></button></li>
+    </ol>
+  </nav>
 
-      <fieldset id="cor" class="cores">
-        <legend><span data-en='Connector colour'>Cor dos conectores</span> <output id="cor-nome"></output></legend>
+  <main class="grelha">
+    <section class="vista" aria-label="Pré-visualização" data-en-aria-label="Preview">
+      <div class="modos" id="modos" role="group" aria-label="Vista" data-en-aria-label="View">
+        <button type="button" data-vista="3d" aria-pressed="true">3D</button>
+        <button type="button" data-vista="frente" aria-pressed="false" data-en="Front">De frente</button>
+        <button type="button" data-vista="peso" aria-pressed="false" data-en="With weight" hidden>Com peso</button>
+      </div>
+      <figure class="painel" data-painel="3d">
+        <div id="tela" class="tela"></div>
+        <figcaption class="legenda legenda-3d">
+          <label class="interruptor-mini"><input type="checkbox" id="ver-conectores" checked> <span data-en="Show connectors">Mostrar conectores</span></label>
+          <span class="dica" data-en='Drag to rotate.'>Arrasta para rodar.</span>
+          <button type="button" id="enquadrar" class="botao-leve" data-en='See the whole shelf'>Ver a estante toda</button>
+        </figcaption>
+      </figure>
+      <figure class="painel" data-painel="frente" hidden>
+        <div id="frente" class="frente"></div>
+          <figcaption class="legenda">
+            <span data-so="tabuas" data-en='<i class="cor pe-alinhado"></i>foot on a connector'><i class="cor pe-alinhado"></i>pé sobre um conector</span>
+            <span data-so="tabuas" data-en='<i class="cor pe-calco"></i>foot on a shim'><i class="cor pe-calco"></i>pé sobre calço</span>
+            <span data-so="tabuas" data-en='<i class="cor pe-conflito"></i>foot clashing with a connector: line up the edge or move it away'><i class="cor pe-conflito"></i>pé em cima de um conector: alinha ou afasta a aresta</span>
+            <span data-so="cilindros barrotes" data-en='<i class="cor pe-alinhado"></i>post on top of another post'><i class="cor pe-alinhado"></i>apoio sobre outro apoio</span>
+            <span data-so="cilindros barrotes" data-en='<i class="cor pe-calco"></i>post in the middle of a shelf: it sags'><i class="cor pe-calco"></i>apoio a meio de uma prateleira: verga</span>
+            <span data-so="cilindros barrotes" data-en='<i class="cor pe-conflito"></i>post next to a joint: line up the edge or move it away'><i class="cor pe-conflito"></i>apoio ao lado de uma junta: alinha ou afasta a aresta</span>
+          </figcaption>
+      </figure>
+      <figure class="painel" data-painel="peso" hidden>
+        <div id="peso-desenho" class="peso-desenho"></div>
+        <figcaption><p class="legenda">
+            <span data-en='<i class="cor uso-bem"></i>holds'><i class="cor uso-bem"></i>aguenta</span>
+            <span data-en='<i class="cor uso-perto"></i>above 80% of the limit'><i class="cor uso-perto"></i>acima de 80 % do limite</span>
+            <span data-en='<i class="cor uso-passa"></i>over the limit'><i class="cor uso-passa"></i>passa o limite</span>
+            <span id="peso-escala"></span>
+          </p></figcaption>
+      </figure>
+      <p id="estado" class="estado" role="status" data-en='Loading OpenSCAD…'>A carregar o OpenSCAD…</p>
+      <div id="erro" class="erro" role="alert" hidden></div>
+      <div id="avisos" class="aviso" role="status" hidden></div>
+    </section>
+
+    <form id="opcoes" class="opcoes" autocomplete="off" aria-label="Escolhas deste passo" data-en-aria-label="Choices for this step" onsubmit="return false">
+      <section class="passo" data-passo="tipo" aria-labelledby="t-tipo">
+        <div class="rotulo"><h3 id="t-tipo" tabindex="-1" data-en="Type of shelf">Tipo de estante</h3><button type="button" class="ajuda-botao" data-ajuda="tipo"></button></div>
+        <p class="sub" data-en="What holds up the shelves. You can change it at any time without losing the rest.">O que segura as prateleiras. Podes mudar a qualquer momento sem perder o resto.</p>
+        <div id="estilo" class="versoes" role="radiogroup" aria-labelledby="t-tipo">
+          <label class="versao">
+            <input type="radio" name="estilo" value="tabuas" checked>
+            <img src="img/tabuas-detalhe.jpg" width="1040" height="1300" loading="lazy" alt="">
+            <span><strong data-en="Boxes">Caixas</strong><small data-en="Each module is a box made of boards. The only one that can have back panels.">Cada módulo é uma caixa de tábuas. A única que pode ter fundo.</small></span>
+          </label>
+          <label class="versao">
+            <input type="radio" name="estilo" value="cilindros">
+            <img src="img/cilindros-detalhe.jpg" width="1040" height="1300" loading="lazy" alt="">
+            <span><strong data-en="Dowels">Cilindros</strong><small data-en="Full-length boards on round posts. The lightest.">Tábuas inteiras sobre apoios redondos. A mais leve.</small></span>
+          </label>
+          <label class="versao">
+            <input type="radio" name="estilo" value="barrotes">
+            <img src="img/barrotes-detalhe.jpg" width="1040" height="1300" loading="lazy" alt="">
+            <span><strong data-en="Battens">Barrotes</strong><small data-en="Full-length boards on sturdier rectangular posts.">Tábuas inteiras sobre apoios retangulares, mais robustos.</small></span>
+          </label>
+        </div>
+      </section>
+
+      <section class="passo" data-passo="cor" aria-labelledby="t-cor" hidden>
+        <div class="rotulo"><h3 id="t-cor" tabindex="-1" data-en="Connector colour">Cor dos conectores</h3><button type="button" class="ajuda-botao" data-ajuda="cor"></button></div>
+        <p class="sub" data-en="Choose the filament colour to see how it looks. It only changes the preview.">Escolhe a cor do filamento para veres como fica. Só muda a pré-visualização.</p>
+        <div id="cor" class="cores" role="group" aria-labelledby="t-cor">
         <div class="amostras">
           <label class="cor" style="--c: #ea8570"><input type="radio" name="cor" value="#ea8570" checked><span class="sr" data-en='Salmon'>Salmão</span></label>
           <label class="cor" style="--c: #f4f2ec"><input type="radio" name="cor" value="#f4f2ec"><span class="sr" data-en='White'>Branco</span></label>
@@ -171,68 +226,52 @@
           <label class="cor" style="--c: #e0ab3a"><input type="radio" name="cor" value="#e0ab3a"><span class="sr" data-en='Mustard'>Mostarda</span></label>
           <label class="cor cor-outra"><input type="color" id="cor-livre" value="#7a4fa3"><span data-en='Other'>Outra</span></label>
         </div>
-        <p class="ajuda" data-en='Only changes the preview: the printed colour comes from the filament.'>Só muda a pré-visualização: a cor da peça é a do filamento.</p>
-      </fieldset>
+        <output id="cor-nome"></output>
+        </div>
+      </section>
 
-      <h2 data-en='Layout'>Composição</h2>
-      <p class="sub" data-en='Rows of modules, from top to bottom as you see them. For each measurement, <em>auto</em> shares out what is left of the total width or height, and <em>cube</em> makes the width equal to the row height.'>Linhas de módulos, de cima para baixo como se veem. Em cada medida, <em>auto</em> reparte o que sobra da largura ou da altura total, <em>cubo</em> faz a largura igual à altura da linha.</p>
-      <div class="campos">
+      <section class="passo" data-passo="tamanho" aria-labelledby="t-tamanho" hidden>
+        <h3 id="t-tamanho" tabindex="-1" data-en="Size">Tamanho</h3>
+        <p class="sub" data-en="Measure the wall and write it here. The modules stretch or shrink to fit.">Mede a parede e escreve aqui. Os módulos esticam ou encolhem para caber.</p>
+        <div class="campos">
         <div class="campo">
-          <label for="largura_total" data-en='Total width'>Largura total</label>
+          <div class="rotulo"><label for="largura_total" data-en='Total width'>Largura total</label><button type="button" class="ajuda-botao" data-ajuda="largura_total"></button></div>
           <div class="entrada"><input type="number" id="largura_total" data-nome="largura_total" data-tipo="number" inputmode="decimal" min="140" max="6000" step="1" required><span class="unidade">mm</span></div>
         </div>
         <div class="campo">
-          <label for="altura_total" data-en='Total height'>Altura total</label>
+          <div class="rotulo"><label for="altura_total" data-en='Total height'>Altura total</label><button type="button" class="ajuda-botao" data-ajuda="altura_total"></button></div>
           <div class="entrada"><input type="number" id="altura_total" data-nome="altura_total" data-tipo="number" inputmode="decimal" min="150" max="3000" step="1" required><span class="unidade">mm</span></div>
         </div>
-      </div>
-      <div class="predefinidas">
-        <span data-en='Start from:'>Começar de:</span>
-        <button type="button" class="botao-leve" id="pre-grelha" data-en='3 × 3 grid'>Grelha 3 × 3</button>
-        <button type="button" class="botao-leve" id="pre-imagens" data-en="The one pictured">A das imagens</button>
-        <button type="button" class="botao-leve" id="pre-exemplo" data-en='2.20 × 2.00 m'>2,20 × 2,00 m</button>
-      </div>
-      <div id="editor" class="editor"></div>
+        </div>
+        <div id="campos-tamanho" class="campos"></div>
+        <div class="predefinidas">
+          <span data-en="Or start from a ready-made shelf:">Ou começa por uma estante pronta:</span>
+          <button type="button" class="botao-leve" id="pre-grelha" data-en="3 × 3 grid">Grelha 3 × 3</button>
+          <button type="button" class="botao-leve" id="pre-imagens" data-en="The one pictured (2.40 × 1.20 m)">A das imagens (2,40 × 1,20 m)</button>
+          <button type="button" class="botao-leve" id="pre-exemplo" data-en="2.20 × 2.00 m">2,20 × 2,00 m</button>
+        </div>
+      </section>
 
-      <h2 class="h2-sep" data-en='Wood and connectors'>Madeira e conectores</h2>
-      <div id="campos-principais" class="campos"></div>
-      <details id="mais">
-        <summary data-en='More connector options'>Mais opções do conector</summary>
-        <div id="campos-mais" class="campos"></div>
-      </details>
-      <div class="acoes">
-        <button type="button" id="repor" class="botao-leve" data-en='Reset to the model&#39;s values'>Repor valores do modelo</button>
-      </div>
-    </form>
+      <section class="passo" data-passo="modulos" aria-labelledby="t-modulos" hidden>
+        <h3 id="t-modulos" tabindex="-1" data-en="Modules">Módulos</h3>
+        <p class="sub" data-en="Pick a row, here or in the drawing, to change its height and its modules. When you change one, the one next to it makes up the difference.">Escolhe uma linha, aqui ou no desenho, para lhe mudares a altura e os módulos. Quando mudas um, o do lado compensa a diferença.</p>
+        <div id="editor" class="editor"></div>
+      </section>
 
-    <section class="vista" aria-label="Pré-visualização" data-en-aria-label="Preview">
-      <div class="vistas">
-        <figure class="painel painel-3d">
-          <div id="tela" class="tela"></div>
-          <figcaption class="legenda legenda-3d">
-            <label class="interruptor-mini"><input type="checkbox" id="ver-conectores" checked> <span data-en="Show connectors">Mostrar conectores</span></label>
-            <span data-en='Drag to rotate.'>Arrasta para rodar.</span>
-            <button type="button" id="enquadrar" class="botao-leve" data-en='Fit to view'>Enquadrar</button>
-          </figcaption>
-        </figure>
-        <figure class="painel">
-          <div id="frente" class="frente"></div>
-          <figcaption class="legenda">
-            <span data-so="tabuas" data-en='<i class="cor pe-alinhado"></i>foot on a connector'><i class="cor pe-alinhado"></i>pé sobre um conector</span>
-            <span data-so="tabuas" data-en='<i class="cor pe-calco"></i>foot on a shim'><i class="cor pe-calco"></i>pé sobre calço</span>
-            <span data-so="tabuas" data-en='<i class="cor pe-conflito"></i>foot clashing with a connector: line up the edge or move it away'><i class="cor pe-conflito"></i>pé em cima de um conector: alinha ou afasta a aresta</span>
-            <span data-so="cilindros barrotes" data-en='<i class="cor pe-alinhado"></i>post on top of another post'><i class="cor pe-alinhado"></i>apoio sobre outro apoio</span>
-            <span data-so="cilindros barrotes" data-en='<i class="cor pe-calco"></i>post in the middle of a shelf: it sags'><i class="cor pe-calco"></i>apoio a meio de uma prateleira: verga</span>
-            <span data-so="cilindros barrotes" data-en='<i class="cor pe-conflito"></i>post next to a joint: line up the edge or move it away'><i class="cor pe-conflito"></i>apoio ao lado de uma junta: alinha ou afasta a aresta</span>
-          </figcaption>
-        </figure>
-      </div>
-      <p id="estado" class="estado" role="status" data-en='Loading OpenSCAD…'>A carregar o OpenSCAD…</p>
-      <div id="erro" class="erro" role="alert" hidden></div>
-      <div id="avisos" class="aviso" role="status" hidden></div>
+      <section class="passo" data-passo="madeira" aria-labelledby="t-madeira" hidden>
+        <h3 id="t-madeira" tabindex="-1" data-en="Wood and feet">Madeira e pés</h3>
+        <p class="sub" data-en="Measure the wood you are going to use: the connectors are made to fit it.">Mede a madeira que vais usar: os conectores são feitos à medida dela.</p>
+        <div id="campos-madeira" class="campos"></div>
+        <details id="mais">
+          <summary data-en="Connector settings">Ajustes dos conectores</summary>
+          <p class="sub" data-en="The usual values work. Change them if the test part comes out tight or loose.">Os valores de origem servem. Muda-os se a peça de teste ficar apertada ou larga.</p>
+          <div id="campos-mais" class="campos"></div>
+        </details>
+      </section>
 
-      <div class="bloco peso" id="peso">
-        <h2 data-en='How much weight it holds'>Quanto peso aguenta</h2>
+      <section class="passo" data-passo="peso" aria-labelledby="t-peso" hidden>
+        <div class="rotulo"><h3 id="t-peso" tabindex="-1" data-en="How much weight it holds">Quanto peso aguenta</h3><button type="button" class="ajuda-botao" data-ajuda="peso"></button></div>
+        <div id="peso" class="peso">
         <p class="peso-max" id="peso-max" aria-live="polite">&nbsp;</p>
         <div id="peso-corpo">
           <div class="peso-carga">
@@ -245,13 +284,6 @@
             </div>
           </div>
           <div class="peso-veredito" id="peso-veredito" role="status"></div>
-          <div id="peso-desenho" class="peso-desenho"></div>
-          <p class="legenda">
-            <span data-en='<i class="cor uso-bem"></i>holds'><i class="cor uso-bem"></i>aguenta</span>
-            <span data-en='<i class="cor uso-perto"></i>above 80% of the limit'><i class="cor uso-perto"></i>acima de 80 % do limite</span>
-            <span data-en='<i class="cor uso-passa"></i>over the limit'><i class="cor uso-passa"></i>passa o limite</span>
-            <span id="peso-escala"></span>
-          </p>
           <details>
             <summary data-en='Shelf by shelf'>Prateleira a prateleira</summary>
             <p class="sub" data-en='With every shelf full, the weakest part sets the limit. A shelf that is full on its own can hold more, because nothing else weighs on the ones below.'>Com a estante toda cheia, o limite é o da peça mais fraca. Uma prateleira cheia sozinha pode aguentar mais, porque só ela pesa nas de baixo.</p>
@@ -266,36 +298,51 @@
             <p data-en='This is an estimate, not a load test or a structural design. It assumes evenly spread weight, wood without large knots or cracks, and a shelf fixed to the wall. It does not check the connectors, the wall fixing or the floor, and it does not cover climbing on the shelves.'>É uma estimativa, não um ensaio nem um projeto de estruturas. Conta com peso espalhado por igual, madeira sem nós grandes nem fendas e a estante fixa à parede. Não verifica os conectores, a fixação à parede nem o chão, e não serve para subir às prateleiras.</p>
           </details>
         </div>
-      </div>
-    </section>
+        </div>
+      </section>
 
-    <section class="listas" aria-label="Listas" data-en-aria-label="Lists">
+      <section class="passo" data-passo="levar" aria-labelledby="t-levar" hidden>
+        <h3 id="t-levar" tabindex="-1" data-en="Your shelf is ready">A tua estante está pronta</h3>
+        <p class="sub" data-en="Check your choices and take everything you need to build it.">Confirma as escolhas e leva tudo o que precisas para a construir.</p>
+        <dl id="resumo" class="resumo"></dl>
+        <div class="levar">
+          <button type="button" id="zip" class="botao" disabled data-en="Download the parts to print (ZIP)">Descarregar as peças a imprimir (ZIP)</button>
+          <p class="sub" id="zip-estado" role="status"></p>
+          <button type="button" id="csv" class="botao botao-leve" disabled data-en="Download the cut list (CSV)">Descarregar a lista de corte (CSV)</button>
+          <a href="guia.html" class="botao botao-leve ir-guia" data-en="Open the assembly guide">Abrir o guia de montagem</a>
+        </div>
+        <button type="button" id="repor" class="mini" data-en="Start over">Começar de novo</button>
+      </section>
+
+      <div class="navegar">
+        <button type="button" id="anterior" class="botao botao-leve" data-en="Back" hidden>Anterior</button>
+        <button type="button" id="seguinte" class="botao"></button>
+      </div>
+    </form>
+
+    <section class="listas" data-passo="levar" aria-label="Listas" data-en-aria-label="Lists" hidden>
       <div class="bloco">
-        <h2 data-en='Cut list'>Lista de corte</h2>
+        <h3 data-en='Cut list'>Lista de corte</h3>
         <p class="sub" id="corte-titulo"></p>
         <table class="tabela" id="corte">
           <thead><tr><th data-en="Part">Peça</th><th class="num" data-en='Length × width (mm)'>Comprimento × largura (mm)</th><th class="num" data-en="Qty">Qtd</th></tr></thead>
           <tbody></tbody>
         </table>
         <p class="sub" id="corte-notas"></p>
-        <button type="button" id="csv" class="botao-leve" disabled data-en='Download cut list (CSV)'>Descarregar lista de corte (CSV)</button>
       </div>
 
       <div class="bloco">
-        <h2 data-en='3D printing'>Impressão</h2>
+        <h3 data-en='3D printing'>Impressão</h3>
         <p class="sub" data-en='Connectors in PETG, already oriented to print without supports.'>Conectores em PETG, já orientados para imprimir sem suportes.</p>
         <table class="tabela" id="impressao">
           <thead><tr><th data-en="Part">Peça</th><th class="num" data-en="Qty">Qtd</th><th class="num"><span class="sr" data-en='Download'>Descarregar</span></th></tr></thead>
           <tbody></tbody>
           <tfoot><tr><th>Total</th><th class="num" id="total-pecas"></th><th></th></tr></tfoot>
         </table>
-        <button type="button" id="zip" class="botao" disabled data-en='Download all STL files (ZIP)'>Descarregar todos os STL (ZIP)</button>
-        <a href="guia.html" class="botao botao-leve ir-guia" data-en='Illustrated assembly guide'>Guia de montagem ilustrado</a>
-        <p class="sub" id="zip-estado" role="status"></p>
       </div>
 
       <div class="bloco">
-        <h2 data-en='Screws<span data-so="tabuas"> and caps</span>'>Parafusos<span data-so="tabuas"> e capas</span></h2>
+        <h3 data-en='Screws<span data-so="tabuas"> and caps</span>'>Parafusos<span data-so="tabuas"> e capas</span></h3>
         <ul id="parafusos" class="parafusos"></ul>
         <details>
           <summary data-en='Full report from the model'>Relatório completo do modelo</summary>

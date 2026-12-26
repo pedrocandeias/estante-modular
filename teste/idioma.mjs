@@ -16,7 +16,7 @@ const ok = (cond, msg) => { console.log(`${cond ? "ok  " : "FALHA"} ${msg}`); if
 // 1. HTML: cada texto está dentro de um elemento com data-en, e cada atributo de texto tem o par em inglês
 for (const pagina of ["web/index.html", "web/guia.html"]) {
   const html = ler(pagina).replace(/<!--[\s\S]*?-->|<(script|style)[\s\S]*?<\/\1>/g, "");
-  const IGUAIS = new Set(["Pedro Candeias", "Português", "English", "mm", "Total", "Shelving Toolkit: Adjust, Nest, Tighten"]);
+  const IGUAIS = new Set(["Pedro Candeias", "Português", "English", "mm", "3D", "Total", "Shelving Toolkit: Adjust, Nest, Tighten"]);
   const VAZIOS = /^(meta|link|img|input|br|path)$/;
   const pilha = [], faltam = [];
   for (const [, fecha, tag, attrs, texto] of html.matchAll(/<(\/?)([\w!-]+)((?:"[^"]*"|'[^']*'|[^>"'])*)>([^<]*)/g)) {

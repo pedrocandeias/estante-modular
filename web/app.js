@@ -1,9 +1,11 @@
 import { zipSync } from "fflate";
 import { Visualizador } from "./visualizador.js";
 import { argumentos, lerParametros, lerEchos, lerErros, mensagemErro, listaPecas, modulosNaMensagem, legivel, CHAVES_COMPOSICAO } from "./modelo.js";
+import { escalar } from "./ajustes.js";
 import { EditorComposicao, grelha, EXEMPLO, IMAGENS } from "./composicao.js";
 import { Peso } from "./peso.js";
 import { Simulador, resumoPeso } from "./simulador.js";
+import { botaoAjuda, definirAjuda } from "./ajudas.js";
 import { EN, LOCAL, T, doModelo } from "./idioma.js";
 
 const $ = (s) => document.querySelector(s);
@@ -61,9 +63,9 @@ try {
   aviso.textContent = T("A pré-visualização 3D não está disponível neste browser (sem WebGL). As listas e os ficheiros funcionam na mesma.",
     "The 3D preview is not available in this browser (no WebGL). The lists and the files still work.");
   $("#tela").appendChild(aviso);
-  vis = { enquadrar() {}, mostrarTabuas() {}, mostrarConectores() {}, corConectores() {} };
+  vis = { enquadrar() {}, mostrarTabuas() {}, mostrarConectores() {}, corConectores() {}, focar() {} };
 }
-$("#enquadrar").onclick = () => vis.enquadrar(true);
+$("#enquadrar").onclick = () => { vis.focar(null); vis.enquadrar(true); };
 const editor = new EditorComposicao({ editor: $("#editor"), vista: $("#frente"), aoMudar: () => aoMudar() });
 
 const simulador = new Simulador();
@@ -93,9 +95,85 @@ function definirCor(c) {
   }
   $("#cor-nome").textContent = nomeCor();
   document.documentElement.style.setProperty("--conector", c);
+  resumir();
   vis.corConectores(c);
 }
 const nomeCor = () => $('#cor input[type="radio"]:checked')?.parentElement.textContent.trim() || corAtual;
+
+// ------------------------------------------------------------
+// Passos: um de cada vez, por qualquer ordem. O atual vai no endereço (passo=modulos)
+// ------------------------------------------------------------
+const PASSOS = [...document.querySelectorAll("#etapas button")].map((b) => b.dataset.irPasso);
+const nomePasso = (id) => $(`#etapas [data-ir-passo="${id}"]`).textContent.trim();
+let passo = PASSOS[0];
+function mostrarVista(v) {
+  for (const f of document.querySelectorAll("[data-painel]")) f.hidden = f.dataset.painel !== v;
+  for (const b of document.querySelectorAll("#modos button")) b.setAttribute("aria-pressed", b.dataset.vista === v);
+}
+for (const b of document.querySelectorAll("#modos button")) b.onclick = () => mostrarVista(b.dataset.vista);
+function irParaPasso(id, focar = true) {
+  if (!PASSOS.includes(id)) return;
+  const antes = passo, i = PASSOS.indexOf(id);
+  passo = id;
+  document.body.dataset.passo = id;
+  for (const s of document.querySelectorAll("section[data-passo]")) s.hidden = s.dataset.passo !== id;
+  for (const b of document.querySelectorAll("#etapas button")) {
+    if (b.dataset.irPasso === id) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
+  }
+  $('#modos [data-vista="peso"]').hidden = id !== "peso";
+  mostrarVista({ modulos: "frente", peso: "peso" }[id] || "3d");
+  $("#anterior").hidden = i === 0;
+  $("#seguinte").hidden = i === PASSOS.length - 1;
+  if (i < PASSOS.length - 1) $("#seguinte").textContent = `${T("Seguinte", "Next")}: ${nomePasso(PASSOS[i + 1]).toLowerCase()}`;
+  // na cor, a câmara aproxima-se de uma junta: com a estante toda, os conectores mal se veem
+  if (id === "cor") focarJunta(); else if (antes === "cor") { vis.focar(null); vis.enquadrar(true); }
+  resumir();
+  if (valores.linhas) guardarNoEndereco(valores);
+  if (!focar) return;
+  $(`#t-${id}`).focus({ preventScroll: true });
+  const y = $("#etapas").getBoundingClientRect().top;
+  if (y < 0 || y > innerHeight * 0.4) $("#etapas").scrollIntoView();
+}
+function focarJunta() {
+  const { mods } = editor.resolver();
+  if (!mods.length) return;
+  const meio = Math.max(...mods.map((m) => m.x + m.l)) / 2;
+  const m = mods.filter((m) => m.x > 1).sort((a, b) => (b.linha === 1) - (a.linha === 1) || Math.abs(a.x - meio) - Math.abs(b.x - meio))[0];
+  vis.focar(m ? [m.x, m.z] : [0, mods[0].z + mods[0].a]);
+}
+for (const b of document.querySelectorAll("#etapas button")) b.onclick = () => irParaPasso(b.dataset.irPasso);
+$("#anterior").onclick = () => irParaPasso(PASSOS[PASSOS.indexOf(passo) - 1]);
+$("#seguinte").onclick = () => irParaPasso(PASSOS[PASSOS.indexOf(passo) + 1]);
+
+// As escolhas, no último passo, cada uma com um atalho para a mudar
+function resumir() {
+  if (passo !== "levar" || !valores.linhas) return;
+  const v = valores, m = (x) => `${fmt(x)} mm`;
+  const apoios = { cilindros: T(`, cilindros de ${m(v.cil_d)}`, `, ${m(v.cil_d)} dowels`), barrotes: T(`, barrotes de ${fmt(v.bar_x)} × ${m(v.bar_y)}`, `, ${fmt(v.bar_x)} × ${m(v.bar_y)} battens`) }[v.estilo] || "";
+  const n = v.linhas.reduce((s, l) => s + l[1].length, 0), r = v.linhas.length;
+  const p = simulador.peso;
+  const escolhas = {
+    tipo: $("#estilo input:checked").parentElement.querySelector("strong").textContent,
+    cor: nomeCor(),
+    tamanho: `${fmt(v.largura_total)} × ${fmt(v.D)} × ${m(v.altura_total + (v.pes ? v.pes_h : 0))}`,
+    modulos: T(`${n} ${n === 1 ? "módulo" : "módulos"} em ${r} ${r === 1 ? "linha" : "linhas"}`, `${n} ${n === 1 ? "module" : "modules"} in ${r} ${r === 1 ? "row" : "rows"}`),
+    madeira: T(`Tábua de ${m(v.t)}`, `${m(v.t)} boards`) + apoios + (v.estilo === "tabuas" && v.costas ? T(", com fundo", ", with back panels") : "") + (v.pes ? T(`, pés de ${m(v.pes_h)}`, `, ${m(v.pes_h)} feet`) : T(", sem pés", ", no feet")),
+    peso: p ? $("#peso-max strong")?.textContent || "" : T("Sem resultado", "No result"),
+  };
+  $("#resumo").replaceChildren(...Object.entries(escolhas).map(([id, texto]) => {
+    const d = document.createElement("div"), dt = document.createElement("dt"), dd = document.createElement("dd"), b = document.createElement("button");
+    dt.textContent = nomePasso(id);
+    b.type = "button";
+    b.className = "mini mais";
+    b.textContent = id === "peso" ? T("Ver", "See") : T("Mudar", "Change");
+    b.setAttribute("aria-label", `${b.textContent}: ${nomePasso(id)}`);
+    b.onclick = () => irParaPasso(id);
+    dd.append(texto);
+    d.append(dt, dd, b);
+    return d;
+  }));
+}
+
 {
   const c = `#${new URLSearchParams(location.hash.slice(1)).get("cor") || ""}`.toLowerCase();
   definirCor(/^#[0-9a-f]{6}$/.test(c) ? c : COR);
@@ -122,7 +200,7 @@ for (const r of document.querySelectorAll("#estilo input")) {
 function rotuloModelo() {
   const c = compModelo[obterEstilo()];
   const m = (x) => (x / 1000).toLocaleString(LOCAL, { minimumFractionDigits: 2 });
-  $("#pre-grelha").textContent = `${T("Do modelo", "Default")} (${m(c.largura_total)} × ${m(c.altura_total)} m)`;
+  $("#pre-grelha").textContent = `${T("Inicial", "Default")} (${m(c.largura_total)} × ${m(c.altura_total)} m)`;
 }
 // O que a vista de frente precisa de saber para desenhar e verificar os apoios
 const apoio = (v) => ({
@@ -141,11 +219,16 @@ function valoresCompletos(form) {
 function valoresPeca(v) {
   return Object.fromEntries(Object.entries(v).filter(([k]) => !CHAVES_COMPOSICAO.includes(k)));
 }
-// A vista de frente acompanha a largura/altura total logo ao escrever
+// Mudar a largura ou a altura total estica os módulos na mesma proporção. Parte-se sempre
+// da composição que havia ao entrar no campo, para não acumular arredondamentos ao escrever.
 for (const id of ["largura_total", "altura_total"]) {
-  $(`#${id}`).addEventListener("input", (e) => {
-    const n = Number(e.target.value);
-    if (Number.isFinite(n) && n > 0) { editor.comp[id] = n; editor.render(); }
+  const campo = $(`#${id}`);
+  let base = null;
+  campo.addEventListener("focus", () => { base = editor.obter(); });
+  campo.addEventListener("blur", () => { base = null; });
+  campo.addEventListener("input", () => {
+    base ??= editor.obter();
+    if (campo.value !== "" && campo.checkValidity()) editor.definir(escalar(base, id, Number(campo.value)), true);
     aoMudar();
   });
 }
@@ -172,6 +255,20 @@ function mostrarErro(t) {
   const el = $("#erro");
   el.hidden = !t;
   el.textContent = t || "";
+  $("#t-levar").textContent = t ? T("A tua estante precisa de um acerto", "Your shelf needs a fix") : T("A tua estante está pronta", "Your shelf is ready");
+}
+
+// O erro aparece em qualquer passo; os módulos corrigem-se no deles
+function ajudarNosModulos(comFundo) {
+  const p = document.createElement("p"), b = document.createElement("button");
+  if (comFundo) p.append(T("O fundo leva grampos a meio dos módulos largos, que também não podem cair em cima de um conector: muda os módulos assinalados ou tira o fundo. ",
+    "Back panels have clips along the wide modules, and those cannot land on a connector either: change the marked modules or remove the back panels. "));
+  b.type = "button";
+  b.className = "botao-leve";
+  b.textContent = T("Ver os módulos assinalados", "See the marked modules");
+  b.onclick = () => irParaPasso("modulos");
+  p.append(b);
+  $("#erro").append(p);
 }
 
 async function buscarTexto(urls) {
@@ -187,17 +284,17 @@ async function buscarTexto(urls) {
 // ------------------------------------------------------------
 function construirFormulario(cfg) {
   const ocultos = new Set([...(cfg.ocultos || []), "estilo"]);   // a versão escolhe-se à parte
-  const principais = cfg.principais || [];
   const visiveis = defs.filter((d) => !ocultos.has(d.name));
-  const ordenados = [
-    ...principais.map((n) => visiveis.find((d) => d.name === n)).filter(Boolean),
-    ...visiveis.filter((d) => !principais.includes(d.name)),
-  ];
-  $("#campos-principais").replaceChildren();
-  $("#campos-mais").replaceChildren();
-  for (const d of ordenados) {
+  const porNome = (nomes) => (nomes || []).map((n) => visiveis.find((d) => d.name === n)).filter(Boolean);
+  const grupos = Object.entries(cfg.passos || {}).map(([p, nomes]) => [$(`#campos-${p}`), porNome(nomes)]);
+  const postos = new Set(grupos.flatMap(([, ds]) => ds));
+  const resto = visiveis.filter((d) => !postos.has(d)), primeiros = porNome(cfg.primeiros);
+  grupos.push([$("#campos-mais"), [...primeiros, ...resto.filter((d) => !primeiros.includes(d))]]);
+  for (const [alvo] of grupos) alvo.replaceChildren();
+  for (const [alvo, d] of grupos.flatMap(([alvo, ds]) => ds.map((d) => [alvo, d]))) {
     const c = cfgCampos[d.name] || {};
-    const alvo = principais.includes(d.name) ? $("#campos-principais") : $("#campos-mais");
+    // o nome no estante.scad só interessa a quem mexe nos ajustes
+    const nome = alvo.id === "campos-mais" ? ` <var>${d.name}</var>` : "";
     const linha = document.createElement("div");
     linha.className = `campo campo-${d.type}`;
     if (c.estilo) linha.dataset.so = c.estilo;
@@ -208,17 +305,23 @@ function construirFormulario(cfg) {
       linha.innerHTML = `<label class="interruptor"><input type="checkbox" id="${id}"><span>${rotulo}</span></label>`;
     } else if (d.type === "number") {
       linha.innerHTML = `
-        <label for="${id}">${rotulo} <var>${d.name}</var></label>
+        <label for="${id}">${rotulo}${nome}</label>
         <div class="entrada">
           <input type="number" id="${id}" inputmode="decimal" step="${c.passo ?? "any"}"
             ${c.min !== undefined ? `min="${c.min}"` : ""} ${c.max !== undefined ? `max="${c.max}"` : ""} required>
           ${c.unidade ? `<span class="unidade">${c.unidade}</span>` : ""}
         </div>
-        ${ajuda ? `<p class="ajuda">${ajuda}</p>` : ""}
         ${c.min !== undefined && c.max !== undefined ? `<p class="limites">${fmt(c.min)} ${T("a", "to")} ${fmt(c.max)}</p>` : ""}`;
     } else {
-      linha.innerHTML = `<label for="${id}">${rotulo} <var>${d.name}</var></label>
+      linha.innerHTML = `<label for="${id}">${rotulo}${nome}</label>
         <div class="entrada"><input type="text" id="${id}"></div>`;
+    }
+    if (ajuda) {
+      definirAjuda(d.name, rotulo, ajuda);
+      const r = document.createElement("div"), l = linha.querySelector("label");
+      r.className = "rotulo";
+      l.replaceWith(r);
+      r.append(l, botaoAjuda(d.name));
     }
     const input = linha.querySelector("input");
     input.dataset.nome = d.name;
@@ -270,6 +373,7 @@ function guardarNoEndereco(v) {
   for (const d of defs) if (d.name in v && v[d.name] !== d.initial) q.set(d.name, v[d.name]);
   q.set("linhas", JSON.stringify(v.linhas));
   if (corAtual !== COR) q.set("cor", corAtual.slice(1));
+  if (passo !== PASSOS[0]) q.set("passo", passo);
   history.replaceState(null, "", q.toString() ? `#${q}` : location.pathname + location.search);
 }
 function lerEndereco(base) {
@@ -283,14 +387,25 @@ function lerEndereco(base) {
   return v;
 }
 
-const FORA = T("Há valores fora dos limites.", "Some values are out of range.");
+// Diz em que passo está a medida errada, que pode não ser o que está à vista
+function avisarFora() {
+  const maus = [...document.querySelectorAll("#opcoes .campo.invalido")];
+  for (const c of maus) { const d = c.closest("details"); if (d) d.open = true; }
+  const onde = [...new Set(maus.map((c) => nomePasso(c.closest("[data-passo]").dataset.passo)))].join(", ");
+  estado(`${T("Há valores fora dos limites em", "Some values are out of range in")}: ${onde}.`);
+  bloquear();
+}
+function bloquear() {
+  $(".listas").classList.add("obsoleto");
+  $("#zip").disabled = $("#csv").disabled = true;
+}
 let temporizador;
 function aoMudar() {
   if (!defs.length) return;   // ainda a arrancar
   clearTimeout(temporizador);
   temporizador = setTimeout(() => {
     const v = lerFormulario();
-    if (!v) { estado(FORA); $(".listas").classList.add("obsoleto"); $("#zip").disabled = true; return; }
+    if (!v) { avisarFora(); return; }
     valores = valoresCompletos(v);
     editor.comp.largura_total = v.largura_total;
     editor.comp.altura_total = v.altura_total;
@@ -306,6 +421,8 @@ function aoMudar() {
 let ocupado = false, deNovo = false;
 async function atualizar() {
   simulador.definir(new Peso(valores, valores));
+  resumir();
+  if (passo === "cor") focarJunta();
   if (ocupado) { deNovo = true; return; }
   ocupado = true;
   try {
@@ -318,9 +435,11 @@ async function atualizar() {
         const brutos = e.erros.filter((l) => l.startsWith("ERROR"));
         mostrarErro(`${T("O modelo recusou esta estante", "The model rejected this shelf")}: ${brutos.map(erroLegivel).join("; ") || T("erro desconhecido", "unknown error")}`);
         editor.definirDestaques({ erro: brutos.flatMap(modulosNaMensagem) });
+        const citados = brutos.some((l) => modulosNaMensagem(l).length);
+        if (citados) ajudarNosModulos(v.costas && v.estilo === "tabuas" && brutos.some((l) => /conector de baixo/.test(l)));
+        $("#avisos").hidden = true;
         estado(T("Corrige as medidas para continuar.", "Fix the measurements to continue."));
-        $("#zip").disabled = true;
-        $(".listas").classList.add("obsoleto");
+        bloquear();
         if (!deNovo) simulador.definir(null);
         continue;
       }
@@ -571,8 +690,8 @@ async function arrancar() {
                               : grelha(ini.N ?? 3, ini.R ?? 3, ini.W ?? 400, ini.H ?? 400);
     }
     $("#pre-grelha").onclick = () => definirComposicao(compModelo[obterEstilo()]);
-    // Repõe as medidas, mas não muda de versão
-    $("#repor").onclick = () => { preencher(omissao); definirComposicao(compModelo[obterEstilo()]); };
+    // Repõe as medidas e a cor, mas não muda de versão
+    $("#repor").onclick = () => { definirCor(COR); preencher(omissao); definirComposicao(compModelo[obterEstilo()]); irParaPasso(PASSOS[0]); };
     const pedido = escolhido ?? new URLSearchParams(location.hash.slice(1)).get("estilo") ?? ini.estilo;
     definirEstilo(pedido);
     rotuloModelo();
@@ -582,13 +701,14 @@ async function arrancar() {
     editor.definirApoio(apoio(v0));
     editor.definir({ largura_total: v0.largura_total, altura_total: v0.altura_total, linhas: v0.linhas });
     const f = lerFormulario();
-    if (!f) estado(FORA);
+    if (!f) avisarFora();
     else { valores = valoresCompletos(f); atualizar(); }
   } catch (e) {
     mostrarErro(`${T("Não foi possível arrancar", "Could not start")}: ${doModelo(String(e.message || e))}`);
     estado(T("Falhou.", "Failed."));
   }
 }
+irParaPasso(new URLSearchParams(location.hash.slice(1)).get("passo") || PASSOS[0], false);
 arrancar();
 
 // O endereço (#...) guarda a estante: os botões descem a página sem o alterar
@@ -599,7 +719,7 @@ function irParaConfigurador() {
 $("#comecar").onclick = (e) => { e.preventDefault(); irParaConfigurador(); };
 for (const b of document.querySelectorAll("button[data-ver]")) b.onclick = () => {
   $(`#estilo input[value="${b.dataset.ver}"]`).click();
-  if ("ir" in b.dataset) irParaConfigurador();
+  if ("ir" in b.dataset) { irParaPasso("cor", false); irParaConfigurador(); }   // o tipo já está escolhido
 };
 // As imagens de abertura das outras versões só se pedem depois de a página estar pronta
 const outrasCenas = () => { for (const i of document.querySelectorAll("img[data-srcset]")) { i.srcset = i.dataset.srcset; i.src = i.dataset.src; } };

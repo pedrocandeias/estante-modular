@@ -49,7 +49,7 @@ export class Simulador {
     this.peso = peso?.valida ? peso : null;
     $("#peso-corpo").hidden = !this.peso;
     const max = $("#peso-max");
-    if (!this.peso) { max.textContent = T("Corrige a composição para ver quanto peso aguenta.", "Fix the layout to see how much weight it holds."); return; }
+    if (!this.peso) { $("#peso-desenho").replaceChildren(); max.textContent = T("Corrige a composição para ver quanto peso aguenta.", "Fix the layout to see how much weight it holds."); return; }
     const p = this.peso, muito = p.maximo > TETO, forte = document.createElement("strong");
     forte.textContent = muito ? T(`Mais de ${TETO} kg por metro`, `Over ${TETO} kg per metre`) : T(`Até ${baixo(p.maximo)} kg por metro`, `Up to ${baixo(p.maximo)} kg per metre`);
     max.replaceChildren(forte, muito
