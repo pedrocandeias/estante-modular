@@ -608,7 +608,7 @@ $("#csv").onclick = () => { if (ultimo) guardar(`${nomeConjunto(ultimo.valores)}
 
 function textoLeia(r) {
   const linhas = [
-    T("STANT, estante modular em pinho: conectores para imprimir", "STANT, modular pine shelf: connectors to print"),
+    T("STANT, estante modular: conectores para imprimir", "STANT, modular shelf: connectors to print"),
     `${T("Um projeto de", "A project by")} Pedro Candeias, https://github.com/pedrocandeias/estante-modular`,
     `${T("Licença CC BY 4.0", "CC BY 4.0 licence")}: https://creativecommons.org/licenses/by/4.0/`,
     "",

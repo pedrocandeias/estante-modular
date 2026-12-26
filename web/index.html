@@ -21,10 +21,10 @@
       }
     })();
   </script>
-  <title data-en='STANT: modular pine shelf configurator'>STANT: configurador de estantes modulares em pinho</title>
+  <title data-en='STANT: modular shelf configurator'>STANT: configurador de estantes modulares</title>
   <meta name="author" content="Pedro Candeias">
   <meta name="theme-color" content="#cbdcd6">
-  <meta name="description" data-en-content="STANT is a modular pine shelf. Design it as boxes or with shelves on wooden dowels or battens, see it in 3D, get the cut list and download the connectors to print." content="STANT é uma estante modular em pinho. Compõe-na em caixas ou com prateleiras sobre cilindros ou barrotes de madeira, vê-a em 3D, tira a lista de corte e descarrega os conectores para imprimir.">
+  <meta name="description" data-en-content="STANT is a modular shelf. Design it as boxes or with shelves on wooden dowels or battens, see it in 3D, get the cut list and download the connectors to print." content="STANT é uma estante modular. Compõe-na em caixas ou com prateleiras sobre cilindros ou barrotes de madeira, vê-a em 3D, tira a lista de corte e descarrega os conectores para imprimir.">
   <link rel="alternate" hreflang="pt" href="https://pedrocandeias.github.io/estante-modular/?lang=pt">
   <link rel="alternate" hreflang="en" href="https://pedrocandeias.github.io/estante-modular/?lang=en">
   <link rel="alternate" hreflang="x-default" href="https://pedrocandeias.github.io/estante-modular/">
@@ -62,7 +62,7 @@
     </header>
     <h1 data-en="A shelf made to fit your wall">Uma estante à medida da tua parede</h1>
     <div class="entrada-texto">
-      <p data-en="STANT is a modular pine shelf: boards with straight cuts and 3D-printed connectors. Design it here and leave with the cut list and the parts to print.">STANT é uma estante modular em pinho, com conectores impressos em 3D. Desenha-a aqui e leva a lista de corte e as peças a imprimir.</p>
+      <p data-en="STANT is a modular shelf with 3D-printed connectors. Design it here and download the cut list and the parts to print.">STANT é uma estante modular, com conectores impressos em 3D. Desenha-a aqui e descarrega a lista de cortes e as peças a imprimir.</p>
       <p class="acoes-abertura">
         <a class="botao" href="#configurador" id="comecar" data-en="Design your shelf">Desenhar a estante</a>
         <a href="guia.html" class="ir-guia" data-en="Assembly guide">Guia de montagem</a>
@@ -123,9 +123,9 @@
       <p data-en="The weight goes from wood to wood, down to the floor. The connectors only position and lock the boards, with 3 mm of plastic between them.">O peso passa de madeira para madeira, até ao chão. Os conectores só posicionam e travam as tábuas, com 3 mm de plástico entre elas.</p>
     </div>
     <ol class="passos">
-      <li data-en="<strong>Design</strong> Choose the version, the size and the modules. You see the shelf from the front and in 3D straight away."><strong>Desenha</strong> Escolhe a versão, as medidas e os módulos. Vês logo a estante de frente e em 3D.</li>
-      <li data-en="<strong>Cut</strong> Take the cut list to the shop or to your saw. Every cut is straight."><strong>Corta</strong> Leva a lista de corte à loja ou à serra. São tudo cortes a direito.</li>
-      <li data-en="<strong>Print and assemble</strong> Download the connectors as STL, screw everything together and fix the shelf to the wall."><strong>Imprime e monta</strong> Descarrega os conectores em STL, aparafusa e fixa a estante à parede.</li>
+      <li data-en="<strong>Design</strong> Choose the version, the size and the modules. You see the shelf in 3D straight away."><strong>Desenha</strong> Escolhe a versão, as medidas e os módulos. Vês logo a estante em 3D.</li>
+      <li data-en="<strong>Cut</strong> Take the cut list to a carpenter or cut it yourself. Every cut is straight."><strong>Corta</strong> Leva a lista de corte ao carpinteiro ou corta tu. São tudo cortes a direito.</li>
+      <li data-en="<strong>Print and assemble</strong> Download the connectors as STL, print them, screw everything together and fix it in place."><strong>Imprime e monta</strong> Descarrega os conectores em STL, imprime, aparafusa e fixa.</li>
     </ol>
   </section>
 
@@ -133,8 +133,8 @@
     <div>
       <h2 data-en='Your shelf'>A tua estante</h2>
       <p class="ficheiro">
-        <button type="button" class="botao-leve" id="guardar" disabled data-en="Save to a file">Guardar num ficheiro</button>
-        <button type="button" class="botao-leve" id="abrir" disabled data-en="Open a file">Abrir um ficheiro</button>
+        <button type="button" class="botao-leve" id="guardar" disabled data-en="Save the shelf">Guardar a estante</button>
+        <button type="button" class="botao-leve" id="abrir" disabled data-en="Import a shelf">Importar uma estante</button>
         <input type="file" id="ficheiro" accept=".json,application/json" hidden>
         <span id="ficheiro-estado" role="status"></span>
       </p>
@@ -157,7 +157,8 @@
     </ol>
   </nav>
 
-  <main class="grelha">
+  <main>
+    <div class="grelha">
     <section class="vista" aria-label="Pré-visualização" data-en-aria-label="Preview">
       <div class="modos" id="modos" role="group" aria-label="Vista" data-en-aria-label="View">
         <button type="button" data-vista="3d" aria-pressed="true">3D</button>
@@ -329,6 +330,7 @@
         <button type="button" id="seguinte" class="botao"></button>
       </div>
     </form>
+    </div>
 
     <section class="listas" data-passo="levar" aria-label="Listas" data-en-aria-label="Lists" hidden>
       <div class="bloco">

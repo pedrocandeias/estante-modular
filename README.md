@@ -2,14 +2,14 @@
 
 **Português** | [English](README.en.md)
 
-# STANT: estante modular em pinho com conectores impressos
+# STANT: estante modular com conectores impressos
 
 *Shelving Toolkit: Adjust, Nest, Tighten* (kit de estantes: ajusta, encaixa, aperta)
 
 Um projeto de **Pedro Candeias**. Configurador online: https://pedrocandeias.github.io/estante-modular/
 
-Estante em módulos de pinho (cubos ou paralelepípedos, de qualquer espessura a partir
-de 12 mm), com cantos impressos em 3D. A composição é livre: cada linha pode ter outra
+Estante em módulos (cubos ou paralelepípedos, em tábua do material que quiseres, de
+qualquer espessura a partir de 12 mm), com cantos impressos em 3D. A composição é livre: cada linha pode ter outra
 altura e módulos de larguras diferentes.
 
 A estante por omissão tem 2800 × 300 × 2200 mm, em pinho de 18 mm e **sem fundo**:
@@ -165,8 +165,8 @@ O configurador vai passo a passo, e podes saltar para qualquer um a qualquer mom
 7. **Construir**: o resumo, a lista de corte (também em CSV), as peças a imprimir (STL um a um
    ou todos num ZIP), os parafusos e o guia de montagem.
 
-Em qualquer passo, **Guardar num ficheiro** descarrega a configuração completa em JSON, e **Abrir um
-ficheiro** continua a partir dela (`web/configuracao.js`). O ZIP das peças também a leva.
+Em qualquer passo, **Guardar a estante** descarrega a configuração completa em JSON, e **Importar
+uma estante** continua a partir dela (`web/configuracao.js`). O ZIP das peças também a leva.
 
 Cada opção tem um **?** com um desenho e uma explicação. Os textos dos parâmetros estão em
 `web/parametros.json` (`ajuda`) e os desenhos em `web/ajudas.js`.

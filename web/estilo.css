@@ -136,12 +136,13 @@ body[data-versao="barrotes"] [data-cena="barrotes"] { opacity: 1; }
 .etapas button[aria-current] { color: var(--tinta); font-weight: 600; border-color: var(--tinta); }
 .grelha {
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 420px);
-  grid-template-areas: "vista opcoes" "listas listas";
-  gap: 4rem clamp(2rem, 4vw, 4rem); padding: 1.5rem var(--margem) var(--seccao); align-items: start;
+  grid-template-areas: "vista opcoes";
+  gap: 4rem clamp(2rem, 4vw, 4rem); padding: 1.5rem var(--margem) 4rem; align-items: start;
 }
 .vista { grid-area: vista; min-width: 0; }
 .opcoes { grid-area: opcoes; min-width: 0; }
-.listas { grid-area: listas; min-width: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 3.5rem clamp(2rem, 4vw, 4rem); padding-top: 3rem; border-top: 1px solid var(--linha); }
+/* fora da .grelha: senão a .vista, presa ao topo, descia por cima delas */
+.listas { margin: 0 var(--margem) var(--seccao); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 3.5rem clamp(2rem, 4vw, 4rem); padding-top: 3rem; border-top: 1px solid var(--linha); }
 .listas.obsoleto { opacity: 0.4; pointer-events: none; }
 .passo h3, .listas h3 { font: 600 1.5rem/1.2 var(--letra); letter-spacing: -0.025em; margin: 0 0 0.6rem; }
 .passo h3 { font-size: 1.9rem; }
@@ -151,7 +152,7 @@ body[data-versao="barrotes"] [data-cena="barrotes"] { opacity: 1; }
 @media (min-width: 1001px) { .vista { position: sticky; top: 1rem; } }
 @media (max-width: 1000px) {
   .medidas-bloco { text-align: left; }
-  .grelha { grid-template-columns: minmax(0, 1fr); grid-template-areas: "vista" "opcoes" "listas"; gap: 2rem; }
+  .grelha { grid-template-columns: minmax(0, 1fr); grid-template-areas: "vista" "opcoes"; gap: 2rem; }
 }
 @media (max-width: 860px) {   /* só o número, e o nome do passo atual */
   .etapas li { flex: 1 1 0; }

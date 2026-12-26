@@ -2,13 +2,13 @@
 
 [Português](README.md) | **English**
 
-# STANT: modular pine shelf with printed connectors
+# STANT: modular shelf with printed connectors
 
 *Shelving Toolkit: Adjust, Nest, Tighten*
 
 A project by **Pedro Candeias**. Online configurator: https://pedrocandeias.github.io/estante-modular/?lang=en
 
-A shelf made of pine modules (cubes or wider boxes, in any thickness from 12 mm up) with
+A shelf made of modules (cubes or wider boxes, in boards of any material, 12 mm or thicker) with
 3D-printed corners. The layout is free: each row can have its own height and modules of
 different widths.
 
@@ -170,7 +170,7 @@ The configurator goes step by step, and you can jump to any step at any time:
 7. **Build**: the summary, the cut list (also as CSV), the parts to print (STL files one by one
    or all in a ZIP), the screws and the assembly guide.
 
-At any step, **Save to a file** downloads the complete configuration as JSON and **Open a file**
+At any step, **Save the shelf** downloads the complete configuration as JSON and **Import a shelf**
 continues from it (`web/configuracao.js`). The ZIP of parts includes it too.
 
 Every option has a **?** with a drawing and an explanation. The parameter texts are in
