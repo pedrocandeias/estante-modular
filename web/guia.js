@@ -41,6 +41,7 @@ function lerEndereco() {
   for (const [k, x] of new URLSearchParams(location.hash.slice(1))) {
     if (k === "cor") { if (/^[0-9a-f]{6}$/i.test(x)) cor = `#${x}`; }
     else if (k === "corte") loja = lerMedidas(x) || ORIGEM;
+    else if (k === "custos") continue;   // só interessa à página
     else if (k === "linhas") { try { v.linhas = JSON.parse(x); } catch { /* fica a do modelo */ } }
     else if (/^\w+$/.test(k)) v[k] = x === "true" ? true : x === "false" ? false : x !== "" && Number.isFinite(Number(x)) ? Number(x) : x;
   }

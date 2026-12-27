@@ -168,11 +168,11 @@ O configurador vai passo a passo, e podes saltar para qualquer um a qualquer mom
 
 1. **Tipo**: caixas, cilindros ou barrotes.
 2. **Cor** dos conectores.
-3. **Medidas**: largura, altura e profundidade. Os módulos esticam ou encolhem para caber.
-4. **Módulos**: uma fila de cada vez, escolhida na lista ou no desenho. Filas e módulos podem
+3. **Madeira e pés**: espessura, fundo, apoios e pés. Os ajustes dos conectores estão recolhidos.
+4. **Medidas**: largura, altura e profundidade, com a altura já somada à dos pés. Os módulos esticam ou encolhem para caber.
+5. **Módulos**: uma fila de cada vez, escolhida na lista ou no desenho. Filas e módulos podem
    duplicar-se e trocar de lugar, e há três disposições prontas. Ao mudar, juntar ou tirar um módulo, o do lado compensa para a estante manter o tamanho (as contas estão
    em `web/ajustes.js`).
-5. **Madeira e pés**: espessura, fundo, apoios e pés. Os ajustes dos conectores estão recolhidos.
 6. **Peso**: quanto aguenta.
 7. **Construir**: o resumo, quantas tábuas e apoios comprar, o plano de corte, a lista de corte (também em CSV), as peças a imprimir (STL um a um
    ou todos num ZIP), os parafusos e o guia de montagem.
@@ -185,6 +185,11 @@ ao comprido e os cortes vão de ponta a ponta. Procura gastar poucas tábuas, ma
 absoluto. As medidas seguem no endereço, no ficheiro guardado e no guia. As medidas de exemplo e os limites
 de corte da loja são só indicativos, a partir do que a Leroy Merlin publica: o projecto não tem
 ligação a nenhuma loja.
+
+**Quanto custa** (`web/custos.js`) soma os preços que a pessoa escreve: tábuas, apoios, filamento e,
+se quiser, cada corte nas tábuas. O peso do filamento é o volume dos STL vezes 1,27 g/cm³, ou seja, com as
+peças maciças: é um máximo, sem contar com desperdícios. Os preços seguem no endereço e no ficheiro
+guardado, e a conta vai no LEIA-ME do ZIP.
 
 **Partilhar** abre uma ligação que leva a estante toda, para copiar ou enviar por WhatsApp, email,
 Telegram, Facebook, LinkedIn, X ou o menu do próprio aparelho (`web/partilhar.js`). São ligações

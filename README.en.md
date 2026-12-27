@@ -172,12 +172,12 @@ The configurator goes step by step, and you can jump to any step at any time:
 
 1. **Type**: boxes, dowels or battens.
 2. **Colour** of the connectors.
-3. **Measurements**: width, height and depth. The modules stretch or shrink to fit.
-4. **Modules**: one row at a time, picked from the list or the drawing. Rows and modules
+3. **Wood and feet**: thickness, back panels, posts and feet. Connector settings are tucked away.
+4. **Measurements**: width, height and depth, with the feet already added to the height. The modules stretch or shrink to fit.
+5. **Modules**: one row at a time, picked from the list or the drawing. Rows and modules
    can be duplicated and moved, and there are three ready-made layouts. When you change, add or
    remove a module, the one next to it makes up the difference so the shelf keeps its size
    (the arithmetic is in `web/ajustes.js`).
-5. **Wood and feet**: thickness, back panels, posts and feet. Connector settings are tucked away.
 6. **Weight**: how much it holds.
 7. **Build**: the summary, how many boards and posts to buy, the cutting plan, the cut list (also as CSV), the parts to print (STL files one by one
    or all in a ZIP), the screws and the assembly guide.
@@ -190,6 +190,11 @@ runs lengthwise and every cut goes from edge to edge. It aims to use few boards 
 guarantee the absolute minimum. The sizes travel in the address, the saved file and the guide.
 The example sizes and shop cutting limits are only a guide, based on what Leroy Merlin Portugal
 publishes: the project has no connection with any shop.
+
+**How much it costs** (`web/custos.js`) adds up the prices you type: boards, posts, filament and,
+if you like, each cut on the boards. The filament weight is the volume of the STL files times
+1.27 g/cm³, that is, with solid parts: it is a maximum, not counting waste. The prices travel in the
+address and the saved file, and the sum goes in the README inside the ZIP.
 
 **Share** opens a link that carries the whole shelf, to copy or send by WhatsApp, email, Telegram,
 Facebook, LinkedIn, X or your device's own menu (`web/partilhar.js`). They are plain links: no

@@ -7,11 +7,12 @@ import { EditorComposicao, miniatura, grelha, EXEMPLO, IMAGENS } from "./composi
 import { Peso } from "./peso.js";
 import { Simulador, resumoPeso } from "./simulador.js";
 import { botaoAjuda, definirAjuda } from "./ajudas.js";
-import { planoDeCorte, comLetras, eApoio, lerMedidas, escreverMedidas, ORIGEM } from "./corte.js";
+import { planoDeCorte, comLetras, eApoio, lerMedidas, escreverMedidas, cortesNaLoja, ORIGEM } from "./corte.js";
 import { compras, desenhos, grandes, naLoja } from "./plano.js";
 import { receber, montarPartilha } from "./partilhar.js";
 import { EN, LOCAL, T, doModelo } from "./idioma.js";
 import { validar } from "./validar.js";
+import { PRECOS, SEM_PRECOS, DENSIDADE, lerPreco, lerPrecos, escreverPrecos, volumeStl, custos } from "./custos.js";
 
 const partilhada = receber();   // tem de ser antes de se ler o endereço
 
@@ -142,6 +143,7 @@ function irParaPasso(id, focar = true) {
   // na cor, a câmara aproxima-se de uma junta: com a estante toda, os conectores mal se veem
   if (id === "cor") focarJunta(); else if (antes === "cor") { vis.focar(null); vis.enquadrar(true); }
   resumir();
+  pesarFilamento();
   if (valores.linhas) guardarNoEndereco(valores);
   if (!focar) return;
   $(`#t-${id}`).focus({ preventScroll: true });
@@ -177,9 +179,9 @@ function resumir() {
   const escolhas = {
     tipo: $("#estilo input:checked").parentElement.querySelector("strong").textContent,
     cor: nomeCor(),
+    madeira: T(`Tábua de ${m(v.t)}`, `${m(v.t)} boards`) + apoios + (v.estilo === "tabuas" && v.costas ? T(", com fundo", ", with back panels") : "") + (v.pes ? T(`, pés de ${m(v.pes_h)}`, `, ${m(v.pes_h)} feet`) : T(", sem pés", ", no feet")) + (v.parede ? T(", com esquadros de parede", ", with wall brackets") : ""),
     tamanho: `${fmt(v.largura_total)} × ${fmt(v.D)} × ${m(v.altura_total + (v.pes ? v.pes_h : 0))}`,
     modulos: T(`${n} ${n === 1 ? "módulo" : "módulos"} em ${r} ${r === 1 ? "fila" : "filas"}`, `${n} ${n === 1 ? "module" : "modules"} in ${r} ${r === 1 ? "row" : "rows"}`),
-    madeira: T(`Tábua de ${m(v.t)}`, `${m(v.t)} boards`) + apoios + (v.estilo === "tabuas" && v.costas ? T(", com fundo", ", with back panels") : "") + (v.pes ? T(`, pés de ${m(v.pes_h)}`, `, ${m(v.pes_h)} feet`) : T(", sem pés", ", no feet")) + (v.parede ? T(", com esquadros de parede", ", with wall brackets") : ""),
     peso: p ? $("#peso-max strong")?.textContent || "" : T("Sem resultado", "No result"),
   };
   $("#resumo").replaceChildren(...Object.entries(escolhas).map(([id, texto]) => {
@@ -392,6 +394,7 @@ function guardarNoEndereco(v) {
   for (const d of defs) if (d.name in v && v[d.name] !== d.initial) q.set(d.name, v[d.name]);
   q.set("linhas", JSON.stringify(v.linhas));
   if (escreverMedidas(medidasLoja) !== escreverMedidas(ORIGEM)) q.set("corte", escreverMedidas(medidasLoja));
+  if (escreverPrecos(precos)) q.set("custos", escreverPrecos(precos));
   if (corAtual !== COR) q.set("cor", corAtual.slice(1));
   if (passo !== PASSOS[0]) q.set("passo", passo);
   history.replaceState(null, "", q.toString() ? `#${q}` : location.pathname + location.search);
@@ -417,7 +420,7 @@ function avisarFora() {
   bloquear();
 }
 function bloquear() {
-  for (const e of document.querySelectorAll(".listas, .plano, #comprar")) e.classList.add("obsoleto");
+  for (const e of document.querySelectorAll(".listas, .plano, .custos, #comprar")) e.classList.add("obsoleto");
   $("#zip").disabled = $("#csv").disabled = true;
 }
 let temporizador;
@@ -448,7 +451,14 @@ function mostrarMedidas() {
   const alt = Math.max(...mods.map((m) => m.z + m.a)) + (v.pes ? v.pes_h : 0);
   $("#medidas").textContent = `${fmt(larg)} × ${fmt(v.D)} × ${fmt(alt)} mm`;
   $("#medidas").classList.remove("antigas");
+  // os pés somam-se à altura que se escreve nas Medidas
+  $("#rotulo-altura").textContent = v.pes ? T("Altura sem os pés", "Height without feet") : T("Altura total", "Total height");
+  $("#nota-pes").textContent = v.pes
+    ? T(`Com os pés de ${fmt(v.pes_h)} mm, a estante fica com ${fmt(alt)} mm de altura.`, `With the ${fmt(v.pes_h)} mm feet, the shelf is ${fmt(alt)} mm tall.`)
+    : T("A estante não tem pés. Se os escolheres, a altura deles soma-se a esta.", "The shelf has no feet. If you choose them, their height is added to this.");
+  $("#mudar-pes").textContent = v.pes ? T("Mudar os pés", "Change the feet") : T("Escolher pés", "Choose feet");
 }
+$("#mudar-pes").onclick = () => irParaPasso("madeira");
 async function atualizar() {
   fora = false;
   mostrarMedidas();
@@ -477,7 +487,7 @@ async function atualizar() {
         continue;
       }
       mostrarErro("");
-      for (const e of document.querySelectorAll(".listas, .plano, #comprar")) e.classList.remove("obsoleto");
+      for (const e of document.querySelectorAll(".listas, .plano, .custos, #comprar")) e.classList.remove("obsoleto");
       const echos = lerEchos(e.texto);
       const pecas = listaPecas(echos.impressao, cfgPecas, scadTexto, echos.contagens, v);
       ultimo = { valores: v, echos, pecas };
@@ -642,6 +652,77 @@ function mostrarPlano() {
   b.onclick = () => { $("#plano").scrollIntoView(); $("#t-plano").focus({ preventScroll: true }); };
   c.replaceChildren(t, ul, b);
   c.hidden = false;
+  mostrarCustos();
+  pesarFilamento();
+}
+
+// ------------------------------------------------------------
+// Custos: os preços vão no endereço (custos=25x5.5x20x0.5) e no ficheiro
+// ------------------------------------------------------------
+let precos = lerPrecos(new URLSearchParams(location.hash.slice(1)).get("custos"));
+const euros = (x) => x.toLocaleString(LOCAL, { style: "currency", currency: "EUR" });
+const quilos = (g) => `${(g / 1000).toLocaleString(LOCAL, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} kg`;
+function definirPrecos(p) {
+  precos = p;
+  for (const k of PRECOS) {
+    const i = $(`#preco-${k}`);
+    i.value = p[k] === null ? "" : p[k].toLocaleString(LOCAL, { useGrouping: false, minimumFractionDigits: Number.isInteger(p[k]) ? 0 : 2 });
+    i.setCustomValidity("");
+    validar(i);
+  }
+}
+definirPrecos(precos);
+for (const k of PRECOS) $(`#preco-${k}`).addEventListener("input", (e) => {
+  const x = lerPreco(e.target.value);
+  e.target.setCustomValidity(Number.isNaN(x) ? T("Escreve só o preço, por exemplo 12,50. Para milhares, não uses ponto.", "Type just the price, for example 12.50, with no thousands separator.") : "");
+  precos = { ...precos, [k]: validar(e.target) ? x : null };   // um preço errado não entra no total
+  if (valores.linhas) guardarNoEndereco(valores);
+  mostrarCustos();
+});
+// Peso do filamento: o volume de cada peça vezes a quantidade. Usa os mesmos STL do ZIP
+async function pesar(r) {
+  if (r.gramas !== undefined) return;
+  let cm3 = 0;
+  for (const p of r.pecas) if (p.qtd > 0) cm3 += p.qtd * volumeStl((await gerarStl(r.valores, p.part)).bytes);
+  r.gramas = cm3 * DENSIDADE;
+}
+function pesarFilamento() {
+  const r = ultimo;
+  if (passo !== "levar" || !r || r.gramas !== undefined) return;
+  pesar(r).catch(() => { r.semPeso = true; }).finally(() => { if (r === ultimo) mostrarCustos(); });
+}
+const contaCustos = (r) => custos({ tabuas: r.plano.tabuas.n, apoios: r.plano.apoios.n, cortes: cortesNaLoja(r.plano).n, gramas: r.gramas ?? null }, precos);
+// "4 tábuas", "2 cilindros", "18 cortes", "1,83 kg de filamento"
+function quantia(k, n, v) {
+  const um = n === 1;
+  return k === "kg" ? T(`${quilos(n * 1000)} de filamento`, `${quilos(n * 1000)} of filament`)
+    : `${n} ${{ tabua: T(um ? "tábua" : "tábuas", um ? "board" : "boards"), corte: T(um ? "corte" : "cortes", um ? "cut" : "cuts"),
+      apoio: v.estilo === "barrotes" ? T(um ? "barrote" : "barrotes", um ? "batten" : "battens") : T(um ? "cilindro" : "cilindros", um ? "dowel" : "dowels") }[k]}`;
+}
+function linhasCusto(r) {
+  return contaCustos(r).parcelas.filter((x) => x.valor !== null).map((x) => [`${quantia(x.k, x.qtd, r.valores)} × ${euros(x.preco)}`, euros(x.valor)]);
+}
+function notaCusto(r) {
+  const c = contaCustos(r), nomes = { tabua: T("das tábuas", "the boards"), apoio: T("dos apoios", "the posts"), kg: T("do filamento", "the filament") };
+  const lista = new Intl.ListFormat(LOCAL, { type: "conjunction" }).format(c.falta.map((k) => nomes[k]));
+  return [
+    c.falta.length && c.parcelas.length ? T(`O total ainda não conta com o preço ${lista}.`, `The total does not include the price of ${lista} yet.`) : "",
+    c.aCalcular ? (r.semPeso ? T("Não consegui calcular o peso do filamento.", "The filament weight could not be worked out.") : T("A calcular o peso do filamento…", "Working out the filament weight…")) : "",
+    grandes(r.plano) ? T("Há peças que não cabem nas tábuas escolhidas e não entram nesta conta.", "Some parts do not fit the chosen boards and are not counted here.") : "",
+  ].filter(Boolean).join(" ");
+}
+function mostrarCustos() {
+  const r = ultimo;
+  if (!r?.plano) return;
+  const { tabuas, apoios } = r.plano, m = medidasLoja, v = r.valores, c = contaCustos(r);
+  $("#preco-tabua-qtd").textContent = `${quantia("tabua", tabuas.n, v)}, ${fmt(m.c)} × ${fmt(m.l)} mm`;
+  $("#preco-apoio-qtd").textContent = `${quantia("apoio", apoios.n, v)}, ${fmt(m.apoio)} mm`;
+  $("#preco-corte-qtd").textContent = T(`${quantia("corte", cortesNaLoja(r.plano).n, v)} nas tábuas`, `${quantia("corte", cortesNaLoja(r.plano).n, v)} on the boards`);
+  $("#preco-kg-qtd").textContent = r.gramas !== undefined ? T(`Até ${quilos(r.gramas)}`, `Up to ${quilos(r.gramas)}`) : r.semPeso ? "" : T("A calcular o peso…", "Working out the weight…");
+  $("#conta").hidden = !c.parcelas.length;
+  $("#conta tbody").replaceChildren(...linhasCusto(r).map(([a, b]) => { const tr = document.createElement("tr"); celula(tr, a); celula(tr, b, "num"); return tr; }));
+  $("#custo-total").textContent = euros(c.total);
+  $("#custo-nota").textContent = c.parcelas.length ? notaCusto(r) : T("Escreve um preço para veres a conta.", "Type a price to see the cost.");
 }
 
 // ------------------------------------------------------------
@@ -714,6 +795,8 @@ function textoLeia(r) {
     ...naLoja(r.plano, r.valores).map((x) => `  ${x}`),
     T("  O plano de corte está no guia de montagem.", "  The cutting plan is in the assembly guide."),
     "",
+    ...(linhasCusto(r).length ? [T("CUSTO (estimativa, com os preços que escreveste)", "COST (estimate, with the prices you typed)"),
+      ...linhasCusto(r).map(([a, b]) => `  ${a} = ${b}`), `  ${T("Total", "Total")}: ${euros(contaCustos(r).total)}`, ...(notaCusto(r) ? [`  ${notaCusto(r)}`] : []), ""] : []),
     `${T("Cor dos conectores", "Connector colour")}: ${nomeCor()}${nomeCor() === corAtual ? "" : ` (${corAtual})`}`,
     "",
     `${T("PESO (estimativa)", "WEIGHT (estimate)")}: ${resumoPeso(new Peso(r.valores, r.valores))}`,
@@ -729,7 +812,7 @@ function textoLeia(r) {
 }
 
 // Guardar a configuração num ficheiro e continuar mais tarde, neste ou noutro computador
-const configuracao = (v) => new TextEncoder().encode(escrever({ valores: v, cor: corAtual, passo, corte: escreverMedidas(medidasLoja) }));
+const configuracao = (v) => new TextEncoder().encode(escrever({ valores: v, cor: corAtual, passo, corte: escreverMedidas(medidasLoja), custos: escreverPrecos(precos) }));
 $("#guardar").onclick = () => {
   const f = lerFormulario();
   if (!f) { avisarFora(); $("#ficheiro-estado").textContent = T("Corrige os valores fora dos limites antes de guardar.", "Fix the values out of range before saving."); return; }
@@ -749,6 +832,7 @@ $("#ficheiro").onchange = async (e) => {
   disposicoes();
   definirCor(r.cor || COR);
   definirMedidasLoja(lerMedidas(r.corte) || { ...ORIGEM });
+  definirPrecos(lerPrecos(r.custos));
   preencher(v);
   definirComposicao({ largura_total: v.largura_total, altura_total: v.altura_total, linhas: v.linhas });
   irParaPasso(PASSOS.includes(r.passo) ? r.passo : PASSOS[0]);
@@ -768,6 +852,7 @@ $("#zip").onclick = async () => {
       $("#zip-estado").textContent = `${T("A gerar", "Generating")} ${p.part}.stl (${i + 1} ${T("de", "of")} ${pecas.length})…`;
       ficheiros[`${p.part}.stl`] = (await gerarStl(r.valores, p.part)).bytes;
     }
+    await pesar(r);
     ficheiros[T("LEIA-ME.txt", "README.txt")] = new TextEncoder().encode(textoLeia(r));
     ficheiros[T("lista-de-corte.csv", "cut-list.csv")] = new TextEncoder().encode(csvCorte(r));
     ficheiros[T("configuracao.json", "configuration.json")] = configuracao(r.valores);
@@ -823,7 +908,7 @@ async function arrancar() {
     // Repõe as medidas e a cor, mas não muda de versão
     $("#repor").onclick = () => {
       if (!confirm(T("Começar de novo? As medidas, os módulos e a cor voltam ao início. Se quiseres ficar com esta estante, guarda-a primeiro.", "Start over? The measurements, modules and colour go back to the beginning. To keep this shelf, save it first."))) return;
-      definirCor(COR); definirMedidasLoja({ ...ORIGEM }); preencher(omissao); definirComposicao(compModelo[obterEstilo()]); irParaPasso(PASSOS[0]);
+      definirCor(COR); definirMedidasLoja({ ...ORIGEM }); definirPrecos({ ...SEM_PRECOS }); preencher(omissao); definirComposicao(compModelo[obterEstilo()]); irParaPasso(PASSOS[0]);
     };
     const pedido = escolhido ?? new URLSearchParams(location.hash.slice(1)).get("estilo") ?? ini.estilo;
     definirEstilo(pedido);

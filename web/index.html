@@ -151,9 +151,9 @@
     <ol>
       <li><button type="button" data-ir-passo="tipo" aria-current="step"><span data-en="Type">Tipo</span></button></li>
       <li><button type="button" data-ir-passo="cor"><span data-en="Colour">Cor</span></button></li>
+      <li><button type="button" data-ir-passo="madeira"><span data-en="Wood and feet">Madeira e pés</span></button></li>
       <li><button type="button" data-ir-passo="tamanho"><span data-en="Measurements">Medidas</span></button></li>
       <li><button type="button" data-ir-passo="modulos"><span data-en="Modules">Módulos</span></button></li>
-      <li><button type="button" data-ir-passo="madeira"><span data-en="Wood and feet">Madeira e pés</span></button></li>
       <li><button type="button" data-ir-passo="peso"><span data-en="Weight">Peso</span></button></li>
       <li><button type="button" data-ir-passo="levar"><span data-en="Build">Construir</span></button></li>
     </ol>
@@ -241,6 +241,17 @@
         </div>
       </section>
 
+      <section class="passo" data-passo="madeira" aria-labelledby="t-madeira" hidden>
+        <h3 id="t-madeira" tabindex="-1" data-en="Wood and feet">Madeira e pés</h3>
+        <p class="sub" data-en="Measure the pieces of wood you are going to use. The configurator uses those measurements to make connectors that fit them.">Mede as peças de madeira que vais usar. O configurador usa essas medidas para criar os conectores que encaixam nas peças.</p>
+        <div id="campos-madeira" class="campos"></div>
+        <details id="mais">
+          <summary data-en="Adjust the fit">Ajustar o encaixe</summary>
+          <p class="sub" data-en="First print a test part with the values shown here. Try fitting it onto the wood. You only need to change these values if the part is too tight or too loose.">Imprime primeiro uma peça de teste com os valores que aparecem aqui. Experimenta encaixá-la na madeira. Só precisas de alterar estes valores se a peça ficar demasiado apertada ou com folga.</p>
+          <div id="campos-mais" class="campos"></div>
+        </details>
+      </section>
+
       <section class="passo" data-passo="tamanho" aria-labelledby="t-tamanho" hidden>
         <h3 id="t-tamanho" tabindex="-1" data-en="Shelf measurements">Medidas da estante</h3>
         <p class="sub" data-en="Measure the width and height of the space you have. Enter the shelf measurements in millimetres. For example, for a width of 1.5 m, type 1500.">Mede a largura e a altura do espaço disponível. Introduz as medidas da estante em milímetros. Por exemplo, para uma largura de 1,5 m, escreve 1500.</p>
@@ -250,11 +261,12 @@
           <div class="entrada"><input type="number" id="largura_total" data-nome="largura_total" data-tipo="number" inputmode="decimal" min="140" max="6000" step="1" required><span class="unidade">mm</span></div>
         </div>
         <div class="campo">
-          <div class="rotulo"><label for="altura_total" data-en='Total height'>Altura total</label><button type="button" class="ajuda-botao" data-ajuda="altura_total"></button></div>
+          <div class="rotulo"><label for="altura_total" id="rotulo-altura" data-en='Total height'>Altura total</label><button type="button" class="ajuda-botao" data-ajuda="altura_total"></button></div>
           <div class="entrada"><input type="number" id="altura_total" data-nome="altura_total" data-tipo="number" inputmode="decimal" min="150" max="3000" step="1" required><span class="unidade">mm</span></div>
         </div>
         </div>
         <div id="campos-tamanho" class="campos"></div>
+        <div class="nota-pes"><p id="nota-pes" aria-live="polite"></p><button type="button" class="mini mais" id="mudar-pes"></button></div>
       </section>
 
       <section class="passo" data-passo="modulos" aria-labelledby="t-modulos" hidden>
@@ -269,17 +281,6 @@
           </div>
         </div>
         <div id="editor" class="editor"></div>
-      </section>
-
-      <section class="passo" data-passo="madeira" aria-labelledby="t-madeira" hidden>
-        <h3 id="t-madeira" tabindex="-1" data-en="Wood and feet">Madeira e pés</h3>
-        <p class="sub" data-en="Measure the pieces of wood you are going to use. The configurator uses those measurements to make connectors that fit them.">Mede as peças de madeira que vais usar. O configurador usa essas medidas para criar os conectores que encaixam nas peças.</p>
-        <div id="campos-madeira" class="campos"></div>
-        <details id="mais">
-          <summary data-en="Adjust the fit">Ajustar o encaixe</summary>
-          <p class="sub" data-en="First print a test part with the values shown here. Try fitting it onto the wood. You only need to change these values if the part is too tight or too loose.">Imprime primeiro uma peça de teste com os valores que aparecem aqui. Experimenta encaixá-la na madeira. Só precisas de alterar estes valores se a peça ficar demasiado apertada ou com folga.</p>
-          <div id="campos-mais" class="campos"></div>
-        </details>
       </section>
 
       <section class="passo" data-passo="peso" aria-labelledby="t-peso" hidden>
@@ -366,6 +367,28 @@
         <p class="sub" data-en="The sizes and limits are only a guide, based on what Leroy Merlin Portugal publishes. This project has no connection with the shop, and others may have different rules.">As medidas e os limites são só uma indicação, a partir do que a Leroy Merlin publica. Este projecto não tem ligação à loja, e outras podem ter regras diferentes.</p>
       </div>
       <div class="plano-desenhos" id="plano-desenhos"></div>
+    </section>
+
+    <section class="custos" id="custos" data-passo="levar" aria-labelledby="t-custos" hidden>
+      <div>
+        <h3 id="t-custos" tabindex="-1" data-en="How much it costs">Quanto custa</h3>
+        <p class="sub" data-en="Type the prices you find to get an idea of the total. You can leave any of them blank.">Escreve os preços que encontrares para teres uma noção do total. Podes deixar qualquer um em branco.</p>
+        <div class="campos">
+        <div class="campo"><label for="preco-tabua" data-en="Price of each board">Preço de cada tábua</label><div class="entrada"><input type="text" id="preco-tabua" inputmode="decimal" autocomplete="off"><span class="unidade" data-en="€">€</span></div><p class="limites" id="preco-tabua-qtd"></p></div>
+        <div class="campo" data-so="cilindros barrotes"><label for="preco-apoio" data-en="Price of each post">Preço de cada apoio</label><div class="entrada"><input type="text" id="preco-apoio" inputmode="decimal" autocomplete="off"><span class="unidade" data-en="€">€</span></div><p class="limites" id="preco-apoio-qtd"></p></div>
+        <div class="campo"><label for="preco-kg" data-en="Filament price">Preço do filamento</label><div class="entrada"><input type="text" id="preco-kg" inputmode="decimal" autocomplete="off"><span class="unidade" data-en="€/kg">€/kg</span></div><p class="limites" id="preco-kg-qtd"></p></div>
+        <div class="campo"><label for="preco-corte" data-en="Price per cut (optional)">Preço por corte (facultativo)</label><div class="entrada"><input type="text" id="preco-corte" inputmode="decimal" autocomplete="off"><span class="unidade" data-en="€">€</span></div><p class="limites" id="preco-corte-qtd"></p></div>
+        </div>
+      </div>
+      <div class="custos-conta">
+        <table class="tabela" id="conta" hidden>
+          <thead><tr><th data-en="Item">Parcela</th><th class="num" data-en="Cost">Custo</th></tr></thead>
+          <tbody></tbody>
+          <tfoot><tr><th data-en="Estimated total">Total estimado</th><th class="num" id="custo-total"></th></tr></tfoot>
+        </table>
+        <p id="custo-nota" role="status"></p>
+        <p class="sub" data-en="The filament weight assumes solid PETG parts. With partial infill you use less: your slicer shows the exact figure. Screws, delivery and electricity are not included.">O peso do filamento é o das peças maciças, em PETG. Com enchimento parcial gastas menos: o programa que prepara a impressão mostra o valor certo. Não inclui parafusos, transporte nem electricidade.</p>
+      </div>
     </section>
 
     <section class="listas" data-passo="levar" aria-label="Listas" data-en-aria-label="Lists" hidden>
