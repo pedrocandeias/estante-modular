@@ -1,6 +1,6 @@
 // Testa o plano de corte (web/corte.js): nenhuma peça se perde, sai da tábua ou se sobrepõe.
 import assert from "node:assert/strict";
-import { planoDeCorte, comLetras, lerMedidas, escreverMedidas, cortesNaLoja, ORIGEM } from "../web/corte.js";
+import { areaTabuas, planoDeCorte, comLetras, lerMedidas, escreverMedidas, cortesNaLoja, ORIGEM } from "../web/corte.js";
 
 const ok = (nome, f) => { f(); console.log("ok  ", nome); };
 function conferir(pecas, m) {
@@ -58,6 +58,7 @@ ok("cortes na loja, contados à mão", () => {
   assert.equal(n([t(4, 799, 300)], m(2000, 300)).n, 4);             // duas tábuas iguais
   assert.deepEqual(n([t(1, 800, 229), t(1, 800, 230), t(1, 200, 400), t(4, 400, 28, "cilindro Ø28"), t(1, 9000, 100)], ORIGEM).pequenas.map((p) => p.letra), ["A", "C"]);
 });
+ok("área das tábuas, sem os apoios", () => assert.ok(Math.abs(areaTabuas(planoDeCorte([t(3, 1000, 300), t(2, 500, 296), t(9, 400, 28, "cilindro Ø28")], ORIGEM)) - 1.196) < 1e-9));
 ok("medidas no endereço", () => {
   assert.deepEqual(lerMedidas(escreverMedidas(ORIGEM)), ORIGEM);
   for (const mau of ["", null, "2440", "2440x1220x3", "axbxcxd", "0x1220x3x2400", "2440x1220x99x2400"]) assert.equal(lerMedidas(mau), null);

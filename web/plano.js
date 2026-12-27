@@ -1,6 +1,6 @@
 // O plano de corte em palavras e em desenho (SVG), para a página e para o guia.
 import { T, LOCAL } from "./idioma.js";
-import { cortesNaLoja, LOJA } from "./corte.js";
+import { areaTabuas, cortesNaLoja, LOJA } from "./corte.js";
 
 const n1 = (x) => Number(x).toLocaleString(LOCAL, { maximumFractionDigits: 1, useGrouping: false });
 const r1 = (x) => Math.round(x * 10) / 10;
@@ -14,6 +14,13 @@ export function compras(plano, v) {
     ? T(`${a.n === 1 ? "barrote" : "barrotes"} de ${n1(v.bar_x)} × ${n1(v.bar_y)} mm, com ${n1(apoio)} mm de comprimento`, `${a.n === 1 ? "batten" : "battens"}, ${n1(v.bar_x)} × ${n1(v.bar_y)} mm, ${n1(apoio)} mm long`)
     : T(`${a.n === 1 ? "cilindro" : "cilindros"} de Ø ${n1(v.cil_d)} mm, com ${n1(apoio)} mm de comprimento`, `${a.n === 1 ? "dowel" : "dowels"}, Ø ${n1(v.cil_d)} mm, ${n1(apoio)} mm long`) });
   return r;
+}
+
+export const m2 = (x) => `${x.toLocaleString(LOCAL, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m²`;
+// Para as lojas que vendem ao m²
+export function area(plano, v) {
+  return T(`Se a loja vender ao m², são ${m2(areaTabuas(plano))} de tábua com ${n1(v.t)} mm de espessura, sem contar com o desperdício.`,
+    `If the shop sells by the m², you need ${m2(areaTabuas(plano))} of ${n1(v.t)} mm board, not counting waste.`);
 }
 
 // Uma tábua (ou apoio) e os seus cortes. As medidas do comprimento vão em cada peça.

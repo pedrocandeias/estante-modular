@@ -52,6 +52,16 @@
       "descricao_en": "Foot between two side-by-side modules"
     },
     {
+      "part": "pe_simples_tras",
+      "descricao": "Pé de trás da ponta, recuado por causa do rodapé (aparafusa-se só à base)",
+      "descricao_en": "Back foot for the ends, set forward to clear the skirting board (screwed to the base only)"
+    },
+    {
+      "part": "pe_duplo_tras",
+      "descricao": "Pé de trás entre dois módulos, recuado por causa do rodapé",
+      "descricao_en": "Back foot between two modules, set forward to clear the skirting board"
+    },
+    {
       "part": "flange",
       "descricao": "Copo do cilindro, aparafusado por cima ou por baixo da prateleira",
       "descricao_en": "Dowel cup, screwed to the top or underside of a shelf"

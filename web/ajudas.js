@@ -31,6 +31,12 @@ function esquadro(g) {
     + ret("metal", 30, 122, 52, 6) + ret("metal", b + 48, 52, 5, 34) + txt(45, 30, T("parede", "wall")) + txt(200, 62, T("prateleira", "shelf"))
     + (g ? guia(x, 40, x, 14) + guia(b, 40, b, 14) + cota(x, 22, b, 22) : "");
 }
+function rodape(cotas) {
+  const x = 78, y = 146;
+  return ret("mesa", 28, 8, 50, y - 8) + ret(cotas ? "m2 forte" : "m2", x, y - 58, 16, 58) + ret("m", x, 66, 176, 10) + ret("vazio", x, 8, 176, 58) + ret("m", x, 8, 10, 58) + ret("m", x + 166, 8, 10, 58)
+    + pol("p d", [x + 34, 76], [x + 60, 76], [x + 57, y], [x + 37, y]) + pol("p", [x + 150, 76], [x + 176, 76], [x + 173, y], [x + 153, y]) + lin("chao", 28, y, 280, y)
+    + (cotas === "g" ? guia(x, y, x, 166) + guia(x + 16, y, x + 16, 166) + cota(x, 159, x + 16, 159) : cotas === "h" ? guia(16, y - 58, x, y - 58) + guia(16, y, 28, y) + cota(18, y - 58, 18, y) : txt(53, 40, T("parede", "wall")));
+}
 // Um módulo visto de frente e um pouco de cima, com a profundidade para a direita
 const FX = 30, FY = 20;
 function modulo(x, y, l, a, { e = 5, fundo = "" } = {}) {
@@ -114,6 +120,10 @@ const DESENHOS = {
   bar_x: () => barroteDeCima("x"),
   bar_y: () => barroteDeCima("y"),
   bar_g: () => copo(true),
+  // de lado: a parede à esquerda, o rodapé e a estante encostada por cima dele
+  rodape: () => rodape(),
+  rodape_h: () => rodape("h"),
+  rodape_g: () => rodape("g"),
   parede: () => esquadro(0),
   parede_g: () => esquadro(26),
   // --- Plano de corte

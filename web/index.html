@@ -340,6 +340,7 @@
         <h3 id="t-plano" tabindex="-1" data-en="What wood to buy and how to cut it">Que madeira comprar e como cortá-la</h3>
         <ul class="compras" id="compras"></ul>
         <p class="sub" id="plano-nota"></p>
+        <p id="plano-area"></p>
         <div class="erro" id="plano-erro" role="alert" hidden></div>
         <h4 data-en="Choose the size of wood available at your shop">Escolhe as medidas da madeira disponível na loja</h4>
         <div class="campos" id="plano-campos">
@@ -374,7 +375,7 @@
         <h3 id="t-custos" tabindex="-1" data-en="How much it costs">Quanto custa</h3>
         <p class="sub" data-en="Type the prices you find to get an idea of the total. You can leave any of them blank.">Escreve os preços que encontrares para teres uma noção do total. Podes deixar qualquer um em branco.</p>
         <div class="campos">
-        <div class="campo"><label for="preco-tabua" data-en="Price of each board">Preço de cada tábua</label><div class="entrada"><input type="text" id="preco-tabua" inputmode="decimal" autocomplete="off"><span class="unidade" data-en="€">€</span></div><p class="limites" id="preco-tabua-qtd"></p></div>
+        <div class="campo"><label for="preco-tabua" data-en="Price of the boards">Preço das tábuas</label><div class="entrada"><input type="text" id="preco-tabua" inputmode="decimal" autocomplete="off"><select id="preco-por" aria-label="Como se vende a madeira" data-en-aria-label="How the wood is sold"><option value="tabua" data-en="€/board">€/tábua</option><option value="m2" data-en="€/m²">€/m²</option></select></div><p class="limites" id="preco-tabua-qtd"></p></div>
         <div class="campo" data-so="cilindros barrotes"><label for="preco-apoio" data-en="Price of each post">Preço de cada apoio</label><div class="entrada"><input type="text" id="preco-apoio" inputmode="decimal" autocomplete="off"><span class="unidade" data-en="€">€</span></div><p class="limites" id="preco-apoio-qtd"></p></div>
         <div class="campo"><label for="preco-kg" data-en="Filament price">Preço do filamento</label><div class="entrada"><input type="text" id="preco-kg" inputmode="decimal" autocomplete="off"><span class="unidade" data-en="€/kg">€/kg</span></div><p class="limites" id="preco-kg-qtd"></p></div>
         <div class="campo"><label for="preco-corte" data-en="Price per cut (optional)">Preço por corte (facultativo)</label><div class="entrada"><input type="text" id="preco-corte" inputmode="decimal" autocomplete="off"><span class="unidade" data-en="€">€</span></div><p class="limites" id="preco-corte-qtd"></p></div>

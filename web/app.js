@@ -7,8 +7,8 @@ import { EditorComposicao, miniatura, grelha, EXEMPLO, IMAGENS } from "./composi
 import { Peso } from "./peso.js";
 import { Simulador, resumoPeso } from "./simulador.js";
 import { botaoAjuda, definirAjuda } from "./ajudas.js";
-import { planoDeCorte, comLetras, eApoio, lerMedidas, escreverMedidas, cortesNaLoja, ORIGEM } from "./corte.js";
-import { compras, desenhos, grandes, naLoja } from "./plano.js";
+import { planoDeCorte, comLetras, eApoio, lerMedidas, escreverMedidas, areaTabuas, cortesNaLoja, ORIGEM } from "./corte.js";
+import { area, compras, desenhos, grandes, m2, naLoja } from "./plano.js";
 import { receber, montarPartilha } from "./partilhar.js";
 import { EN, LOCAL, T, doModelo } from "./idioma.js";
 import { validar } from "./validar.js";
@@ -179,7 +179,7 @@ function resumir() {
   const escolhas = {
     tipo: $("#estilo input:checked").parentElement.querySelector("strong").textContent,
     cor: nomeCor(),
-    madeira: T(`Tábua de ${m(v.t)}`, `${m(v.t)} boards`) + apoios + (v.estilo === "tabuas" && v.costas ? T(", com fundo", ", with back panels") : "") + (v.pes ? T(`, pés de ${m(v.pes_h)}`, `, ${m(v.pes_h)} feet`) : T(", sem pés", ", no feet")) + (v.parede ? T(", com esquadros de parede", ", with wall brackets") : ""),
+    madeira: T(`Tábua de ${m(v.t)}`, `${m(v.t)} boards`) + apoios + (v.estilo === "tabuas" && v.costas ? T(", com fundo", ", with back panels") : "") + (v.pes ? T(`, pés de ${m(v.pes_h)}`, `, ${m(v.pes_h)} feet`) : T(", sem pés", ", no feet")) + (v.rodape ? T(`, rodapé de ${fmt(v.rodape_h)} × ${m(v.rodape_g)}`, `, ${fmt(v.rodape_h)} × ${m(v.rodape_g)} skirting board`) : "") + (v.parede ? T(", com esquadros de parede", ", with wall brackets") : ""),
     tamanho: `${fmt(v.largura_total)} × ${fmt(v.D)} × ${m(v.altura_total + (v.pes ? v.pes_h : 0))}`,
     modulos: T(`${n} ${n === 1 ? "módulo" : "módulos"} em ${r} ${r === 1 ? "fila" : "filas"}`, `${n} ${n === 1 ? "module" : "modules"} in ${r} ${r === 1 ? "row" : "rows"}`),
     peso: p ? $("#peso-max strong")?.textContent || "" : T("Sem resultado", "No result"),
@@ -239,7 +239,7 @@ function disposicoes() {
 const apoio = (v) => ({
   A: v.A ?? 45, w: v.w ?? 4, costas: v.costas ?? true, estilo: v.estilo, t: v.t ?? 18, p: v.p ?? 3,
   c: v.c ?? 0.3, head_d: v.head_d ?? 7.2, cil_d: v.cil_d ?? 28, bar_x: v.bar_x ?? 30, cil_g: v.cil_g, bar_g: v.bar_g,
-  pes: !!v.pes, pes_h: v.pes_h ?? 80,
+  pes: !!v.pes, pes_h: v.pes_h ?? 80, rodape: !!v.rodape, rodape_g: v.rodape_g ?? 15,
 });
 
 // Valores para o OpenSCAD: formulário + composição do editor
@@ -350,6 +350,7 @@ function construirFormulario(cfg) {
     const input = linha.querySelector("input");
     input.dataset.nome = d.name;
     input.dataset.tipo = d.type;
+    if (["pes", "rodape", "rodape_h"].includes(d.name)) input.addEventListener("input", () => ajustarRodape(d.name));
     input.addEventListener("input", aoMudar);
     input.addEventListener("change", aoMudar);
     alvo.appendChild(linha);
@@ -365,7 +366,21 @@ function preencher(v) {
   }
 }
 
+// Com rodapé, a estante precisa de pés mais altos do que ele e encosta à parede
+const campoDe = (nome) => $(`#opcoes input[data-nome="${nome}"]`);
+const FOLGA_RODAPE = 5;
+function ajustarRodape(quem) {
+  const r = campoDe("rodape"), h = campoDe("rodape_h"), pes = campoDe("pes"), ph = campoDe("pes_h");
+  if (!r) return;
+  if (quem === "pes" && !pes.checked) r.checked = false;
+  if (quem === "rodape" && r.checked) { pes.checked = true; campoDe("parede_g").value = 0; }
+  const min = r.checked && h.checkValidity() ? Number(h.value) + FOLGA_RODAPE : cfgCampos.pes_h.min;
+  if ((quem === "rodape" || quem === "rodape_h") && r.checked && Number(ph.value) < min) ph.value = Math.min(min + 5, cfgCampos.pes_h.max);
+  ph.min = min;
+  ph.closest(".campo").querySelector(".limites").textContent = `${fmt(min)} ${T("a", "to")} ${fmt(cfgCampos.pes_h.max)}`;
+}
 function lerFormulario() {
+  ajustarRodape();
   const v = { estilo: obterEstilo() };
   let valido = true;
   for (const input of document.querySelectorAll("#opcoes input[data-nome]")) {
@@ -494,6 +509,7 @@ async function atualizar() {
       mostrarListas(echos, pecas);
       editor.definirDestaques({ aviso: echos.avisos.flatMap(modulosNaMensagem) });
       vis.mostrarTabuas([...echos.tabuas, ...echos.barrotes], echos.cilindros, echos.etiquetas.PES?.[0] || 0);
+      vis.mostrarRodape(v.rodape ? { largura: v.largura_total, altura: v.rodape_h, espessura: v.rodape_g, y: v.parede ? -v.parede_g : 0, pes: v.pes_h } : null);
       if (deNovo) continue;
       if (!$("#ver-conectores").checked) { vis.mostrarConectores(null); estado(T("Pronto.", "Ready.")); continue; }
       estado(T("A gerar os conectores para o 3D…", "Generating the connectors for the 3D view…"));
@@ -631,6 +647,7 @@ function mostrarPlano() {
   ultimo.plano = p;
   const linha = (x) => { const li = document.createElement("li"), b = document.createElement("strong"); b.textContent = x.n; li.append(b, ` ${x.texto}`); return li; };
   $("#compras").replaceChildren(...itens.map(linha));
+  $("#plano-area").textContent = area(p, v);
   const n = p.tabuas.cortadas + p.apoios.cortadas, total = p.letras.reduce((s, x) => s + x.qtd, 0);
   const uso = p.tabuas.n ? T(` e aproveitam ${Math.round(100 * p.tabuas.uso)} % das tábuas`, ` and use ${Math.round(100 * p.tabuas.uso)}% of the boards`) : "";
   $("#plano-nota").textContent = itens.length ? T(`${n === total ? `Dão as ${n} peças` : `Só dão ${n} das ${total} peças`} da lista de cortes${uso}. O veio fica ao comprido, e cada letra é uma peça da lista. Compra mais uma se quiseres margem para erros.`,
@@ -670,8 +687,14 @@ function definirPrecos(p) {
     i.setCustomValidity("");
     validar(i);
   }
+  $("#preco-por").value = p.porM2 ? "m2" : "tabua";
 }
 definirPrecos(precos);
+$("#preco-por").onchange = (e) => {
+  precos = { ...precos, porM2: e.target.value === "m2" };
+  if (valores.linhas) guardarNoEndereco(valores);
+  mostrarCustos();
+};
 for (const k of PRECOS) $(`#preco-${k}`).addEventListener("input", (e) => {
   const x = lerPreco(e.target.value);
   e.target.setCustomValidity(Number.isNaN(x) ? T("Escreve só o preço, por exemplo 12,50. Para milhares, não uses ponto.", "Type just the price, for example 12.50, with no thousands separator.") : "");
@@ -691,10 +714,11 @@ function pesarFilamento() {
   if (passo !== "levar" || !r || r.gramas !== undefined) return;
   pesar(r).catch(() => { r.semPeso = true; }).finally(() => { if (r === ultimo) mostrarCustos(); });
 }
-const contaCustos = (r) => custos({ tabuas: r.plano.tabuas.n, apoios: r.plano.apoios.n, cortes: cortesNaLoja(r.plano).n, gramas: r.gramas ?? null }, precos);
+const contaCustos = (r) => custos({ tabuas: r.plano.tabuas.n, m2: Math.round(100 * areaTabuas(r.plano)) / 100, apoios: r.plano.apoios.n, cortes: cortesNaLoja(r.plano).n, gramas: r.gramas ?? null }, precos);
 // "4 tábuas", "2 cilindros", "18 cortes", "1,83 kg de filamento"
 function quantia(k, n, v) {
   const um = n === 1;
+  if (k === "tabua" && precos.porM2) return T(`${m2(n)} de tábua`, `${m2(n)} of board`);
   return k === "kg" ? T(`${quilos(n * 1000)} de filamento`, `${quilos(n * 1000)} of filament`)
     : `${n} ${{ tabua: T(um ? "tábua" : "tábuas", um ? "board" : "boards"), corte: T(um ? "corte" : "cortes", um ? "cut" : "cuts"),
       apoio: v.estilo === "barrotes" ? T(um ? "barrote" : "barrotes", um ? "batten" : "battens") : T(um ? "cilindro" : "cilindros", um ? "dowel" : "dowels") }[k]}`;
@@ -708,14 +732,14 @@ function notaCusto(r) {
   return [
     c.falta.length && c.parcelas.length ? T(`O total ainda não conta com o preço ${lista}.`, `The total does not include the price of ${lista} yet.`) : "",
     c.aCalcular ? (r.semPeso ? T("Não consegui calcular o peso do filamento.", "The filament weight could not be worked out.") : T("A calcular o peso do filamento…", "Working out the filament weight…")) : "",
-    grandes(r.plano) ? T("Há peças que não cabem nas tábuas escolhidas e não entram nesta conta.", "Some parts do not fit the chosen boards and are not counted here.") : "",
+    (precos.porM2 ? r.plano.apoios.grandes.length : grandes(r.plano)) ? T("Há peças que não cabem nas tábuas escolhidas e não entram nesta conta.", "Some parts do not fit the chosen boards and are not counted here.") : "",
   ].filter(Boolean).join(" ");
 }
 function mostrarCustos() {
   const r = ultimo;
   if (!r?.plano) return;
   const { tabuas, apoios } = r.plano, m = medidasLoja, v = r.valores, c = contaCustos(r);
-  $("#preco-tabua-qtd").textContent = `${quantia("tabua", tabuas.n, v)}, ${fmt(m.c)} × ${fmt(m.l)} mm`;
+  $("#preco-tabua-qtd").textContent = precos.porM2 ? T(`${m2(areaTabuas(r.plano))}, sem desperdício`, `${m2(areaTabuas(r.plano))}, without waste`) : `${quantia("tabua", tabuas.n, v)}, ${fmt(m.c)} × ${fmt(m.l)} mm`;
   $("#preco-apoio-qtd").textContent = `${quantia("apoio", apoios.n, v)}, ${fmt(m.apoio)} mm`;
   $("#preco-corte-qtd").textContent = T(`${quantia("corte", cortesNaLoja(r.plano).n, v)} nas tábuas`, `${quantia("corte", cortesNaLoja(r.plano).n, v)} on the boards`);
   $("#preco-kg-qtd").textContent = r.gramas !== undefined ? T(`Até ${quilos(r.gramas)}`, `Up to ${quilos(r.gramas)}`) : r.semPeso ? "" : T("A calcular o peso…", "Working out the weight…");
@@ -791,6 +815,7 @@ function textoLeia(r) {
     T("PARA COMPRAR", "TO BUY"),
     ...compras(r.plano, r.valores).map((x) => `  ${x.n} ${x.texto}`),
     ...(grandes(r.plano) ? [`  ${grandes(r.plano)}`] : []),
+    `  ${area(r.plano, r.valores)}`,
     T("  Se pedires o corte à loja:", "  If you ask the shop to cut it:"),
     ...naLoja(r.plano, r.valores).map((x) => `  ${x}`),
     T("  O plano de corte está no guia de montagem.", "  The cutting plan is in the assembly guide."),

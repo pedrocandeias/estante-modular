@@ -93,6 +93,9 @@ export function planoDeCorte(pecas, medidas) {
   return { letras, medidas, tabuas: uma(letras.filter((p) => !eApoio(p)), c, l), apoios: uma(letras.filter(eApoio), apoio, null) };
 }
 
+// Área das tábuas da lista de corte, em m² e sem desperdício, para quem compra ao m²
+export const areaTabuas = ({ letras }) => letras.filter((p) => !eApoio(p)).reduce((s, p) => s + p.qtd * p.a * p.b, 0) / 1e6;
+
 // Limites de corte de uma loja, só como indicação (exemplo publicado pela Leroy Merlin, sem
 // ligação a este projecto): nenhum lado com menos de 23 cm e marcação acima de 10 cortes
 export const LOJA = { lado: 230, cortes: 10 };

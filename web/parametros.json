@@ -3,7 +3,7 @@
   "ocultos": ["part", "$fn", "BIG", "W", "H", "N", "R", "largura_total", "altura_total", "linhas", "modulos"],
   "passos": {
     "tamanho": ["D"],
-    "madeira": ["t", "cil_d", "bar_x", "bar_y", "costas", "pes", "pes_h", "parede", "parede_g"]
+    "madeira": ["t", "cil_d", "bar_x", "bar_y", "costas", "rodape", "rodape_h", "rodape_g", "pes", "pes_h", "parede", "parede_g"]
   },
   "primeiros": ["c", "furos", "capas"],
   "campos": {
@@ -280,6 +280,34 @@
       "ajuda": "Quanto do barrote entra no encaixe do conector. Mais fundo segura melhor, mas gasta mais plástico.",
       "ajuda_en": "How far the batten goes into the connector's socket. Deeper holds better but uses more plastic."
     },
+    "rodape": {
+      "rotulo": "Tenho rodapé",
+      "rotulo_en": "I have a skirting board",
+      "ajuda": "A estante levanta-se acima do rodapé e os pés de trás ficam recuados, para as prateleiras encostarem à parede. Nas caixas só recuam os pés; nas outras versões recua toda a fila de apoios de trás. As tábuas são as mesmas.",
+      "ajuda_en": "The shelf is raised above the skirting board and the back feet are set forward, so the shelves touch the wall. For boxes only the feet move; in the other versions the whole back row of posts does. The boards stay the same."
+    },
+    "rodape_h": {
+      "rotulo": "Altura do rodapé",
+      "rotulo_en": "Skirting board height",
+      "unidade": "mm",
+      "min": 10,
+      "max": 190,
+      "passo": 1,
+      "se": "rodape",
+      "ajuda": "Do chão ao topo do rodapé. Se não for igual em toda a parede, usa a medida maior. Os pés ficam pelo menos 5 mm mais altos.",
+      "ajuda_en": "From the floor to the top of the skirting board. If it varies along the wall, use the largest measurement. The feet are at least 5 mm taller."
+    },
+    "rodape_g": {
+      "rotulo": "Espessura do rodapé",
+      "rotulo_en": "Skirting board thickness",
+      "unidade": "mm",
+      "min": 3,
+      "max": 40,
+      "passo": 1,
+      "se": "rodape",
+      "ajuda": "Quanto o rodapé sai da parede, na parte mais grossa. Conta também com os cabos ou calhas que passem por cima dele.",
+      "ajuda_en": "How far the skirting board sticks out from the wall, at its thickest. Allow for any cables or trunking that run along it."
+    },
     "pes": {
       "rotulo": "Pés",
       "rotulo_en": "Feet",
@@ -300,8 +328,8 @@
       "max": 60,
       "passo": 1,
       "se": "parede",
-      "ajuda": "O espaço que fica entre a estante e a parede. Se houver rodapé, é a espessura dele: o esquadro fica mais comprido para lá chegar.",
-      "ajuda_en": "The space left between the shelf and the wall. If there is a skirting board, use its thickness: the bracket gets longer to reach the wall."
+      "ajuda": "O espaço que fica entre a estante e a parede: o esquadro fica mais comprido para lá chegar. Se for por causa do rodapé, escolhe antes \"Tenho rodapé\" e a estante encosta.",
+      "ajuda_en": "The space left between the shelf and the wall: the bracket gets longer to reach it. If it is because of a skirting board, choose \"I have a skirting board\" instead and the shelf sits against the wall."
     },
     "pes_h": {
       "rotulo": "Altura dos pés",

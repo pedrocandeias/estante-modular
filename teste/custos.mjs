@@ -5,9 +5,12 @@ import { lerPreco, lerPrecos, escreverPrecos, volumeStl, custos, SEM_PRECOS } fr
 for (const [t, n] of [["12,50", 12.5], ["12.5", 12.5], [" 24,99 € ", 24.99], ["0", 0], ["", null], [null, null], ["1250", 1250]]) assert.equal(lerPreco(t), n);
 for (const t of ["1.250", "abc", "-3", "1,2,3", "12,345", "99999"]) assert.ok(Number.isNaN(lerPreco(t)), t);
 
-const p = { tabua: 24.9, apoio: null, kg: 20, corte: 0.5 };
+const p = { tabua: 24.9, apoio: null, kg: 20, corte: 0.5, porM2: false };
 assert.equal(escreverPrecos(p), "24.9xx20x0.5"); assert.deepEqual(lerPrecos("24.9xx20x0.5"), p);
 assert.equal(escreverPrecos(SEM_PRECOS), "");
+const ao = { ...p, porM2: true };
+assert.equal(escreverPrecos(ao), "24.9xx20x0.5xm2"); assert.deepEqual(lerPrecos("24.9xx20x0.5xm2"), ao);
+assert.ok(Math.abs(custos({ tabuas: 4, m2: 7.92, apoios: 0, cortes: 0, gramas: 0 }, ao).total - 197.21) < 1e-9);   // 7,92 × 24,90 = 197,208
 for (const t of ["", null, "1x2", "axbxcxd", "1x2x3x4x5"]) assert.deepEqual(lerPrecos(t), SEM_PRECOS);
 
 // à mão: 4 × 24,90 + 18 × 0,50 + 1,5 × 20 = 99,60 + 9 + 30

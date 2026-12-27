@@ -5,7 +5,7 @@ import { T, LOCAL, doModelo } from "./idioma.js";
 import { argumentos, lerEchos, lerErros, mensagemErro, CHAVES_COMPOSICAO } from "./modelo.js";
 import { Desenhador, MADEIRA, PLASTICO, METAL, APAGADO, caixa, cilindro, parafuso, porParafuso, mover, lerStl, geometria, separar } from "./desenho.js";
 import { comLetras, planoDeCorte, lerMedidas, ORIGEM } from "./corte.js";
-import { compras, desenhos, grandes, naLoja } from "./plano.js";
+import { area, compras, desenhos, grandes, naLoja } from "./plano.js";
 import * as THREE from "three";
 
 const $ = (s) => document.querySelector(s);
@@ -111,8 +111,8 @@ const medida = (d, c) => `${n1(d)} × ${c} mm`;
 async function passosCaixas(v, e, dados) {
   const M = e.impressao.some((x) => /^duplo/.test(x.part) && x.qtd) ? 2 : 1;   // sem conectores duplos, um só módulo
   const L = 440, H = 360, W = M * L, mini = { ...v, linhas: [[H, Array(M).fill(L)]], largura_total: W, altura_total: H, parede: false };
-  const em = await echos({ ...mini, pes: false });
-  const pecas = separar(await stl({ ...mini, pes: false }, "conectores"));
+  const em = await echos({ ...mini, pes: false, rodape: false });
+  const pecas = separar(await stl({ ...mini, pes: false, rodape: false }, "conectores"));
   const [D, t, w, p] = em.etiquetas.PARAMS[0], [fb, ff, fi, fc, desvio, comp, compPe] = e.etiquetas.GUIA[0];
   const ZP = 2 * p + t, prego = parafuso(comp), costas = em.tabuas.filter(([, s]) => s[1] === t);
   const tab = em.tabuas.filter(([, s]) => s[1] !== t), base = tab.filter(([o, s]) => s[2] === t && o[2] < H / 2), tampo = tab.filter(([o, s]) => s[2] === t && o[2] > H / 2), lat = tab.filter(([, s]) => s[0] === t);
@@ -153,19 +153,30 @@ async function passosCaixas(v, e, dados) {
   const vira = new THREE.Matrix4().makeRotationY(Math.PI);
   const pes = [];
   if (v.pes) {
-    const h = e.etiquetas.PES[0], g1 = geometria(await stl(v, "pe_simples")), g2 = M === 2 && geometria(await stl(v, "pe_duplo")), pregoPe = parafuso(compPe);
+    const h = e.etiquetas.PES[0], g1 = geometria(await stl(v, "pe_simples")), g2 = M === 2 && geometria(await stl(v, "pe_duplo"));
     for (const y of ys) {
       pes.push({ geo: g1, x: fb[0] + desvio, y, s: 1 }, { geo: g1, x: W - fb[0] - desvio, y, s: -1 });
       if (g2) pes.push({ geo: g2, x: L, y, s: 1 });
     }
-    for (const q of pes) q.m = mover(q.x, q.y, 0).multiply(new THREE.Matrix4().makeScale(q.s, 1, -1));
+    // com rodapé, os pés de trás são outros: recuados, direitos à base e com outro parafuso
+    const tras = e.etiquetas.PES_TRAS?.[0], furos = furosX.flatMap((x) => ys.map((y) => ({ x, y, comp: compPe })));
+    let t1;
+    if (tras) {
+      const [yt, zt, compT] = tras, t2 = M === 2 && geometria(await stl(v, "pe_duplo_tras"));
+      t1 = geometria(await stl(v, "pe_simples_tras"));
+      for (const q of pes) if (q.y === ys[1]) Object.assign(q, { y: yt, z: zt, geo: q.geo === g1 ? t1 : t2 });
+      for (const f of furos) if (f.y === ys[1]) Object.assign(f, { y: yt, comp: compT });
+    }
+    const comps = [...new Set(furos.map((f) => f.comp))];
+    for (const q of pes) q.m = mover(q.x, q.y, q.z || 0).multiply(new THREE.Matrix4().makeScale(q.s, 1, -1));
     const alto = (z) => vira.clone().multiply(mover(0, 0, -z)), V = (x, y, z) => [-x, y, -z];
     passo({
-      alt: T(`Só na fila do chão: virá-la ao contrário e aparafusar os pés por dentro, com parafusos de 3,5 × ${compPe} mm.`, `Floor run only: turn it upside down and screw the feet on from inside, with 3.5 × ${compPe} mm screws.`),
+      alt: T(`Só na fila do chão: virá-la ao contrário e aparafusar os pés por dentro${tras ? `: os da frente com parafusos de 3,5 × ${compPe} mm e os de trás, recuados por causa do rodapé, com parafusos de 3,5 × ${tras[2]} mm` : `, com parafusos de 3,5 × ${compPe} mm`}.`,
+        `Floor run only: turn it upside down and screw the feet on from inside${tras ? `: the front ones with 3.5 × ${compPe} mm screws and the back ones, set forward to clear the skirting board, with 3.5 × ${tras[2]} mm screws` : `, with 3.5 × ${compPe} mm screws`}.`),
       objetos: [...base.map((b) => mad(b, vira)), ...baixoC.map((c) => pl(c, vira)), ...pes.map((q) => ({ geo: q.geo, tipo: PLASTICO, m: alto(70).multiply(q.m) })),
-        ...furosX.flatMap((x) => ys.map((y) => ({ geo: pregoPe, tipo: METAL, m: porParafuso(V(x, y, -(h + 70 + 60 + compPe)), [0, 0, -1]) })))],
-      marcas: [...pes.map((q) => ({ seta: [V(q.x, q.y, -66), V(q.x, q.y, -8)] })), ...furosX.flatMap((x) => ys.map((y) => ({ traco: [V(x, y, -(h + 126)), V(x, y, -(h + 72))] })))],
-    }, { vezes: 1, leva: [medida(3.5, compPe)] });
+        ...furos.map((f) => ({ geo: parafuso(f.comp), tipo: METAL, m: porParafuso(V(f.x, f.y, -(h + 70 + 60 + f.comp)), [0, 0, -1]) }))],
+      marcas: [...(tras ? [[g1, "pe_simples", [34, -30]], [t1, "pe_simples_tras", [-14, -46]]].map(([g, nome, d]) => { const q = pes.find((x) => x.geo === g && x.s === 1); return { nome, q: V(q.x, q.y, -(h + 50)), d }; }) : []), ...pes.map((q) => ({ seta: [V(q.x, q.y, -66), V(q.x, q.y, -8)] })), ...furos.map((f) => ({ traco: [V(f.x, f.y, -(h + 126)), V(f.x, f.y, -(h + 72))] }))],
+    }, { vezes: 1, leva: comps.map((c) => medida(3.5, c)) });
   }
   const chao = [...base.map((b) => mad(b)), ...baixoC.map((c) => pl(c)), ...pes.map((q) => ({ geo: q.geo, tipo: PLASTICO, m: q.m }))];
   // 4. Laterais (e costas) entram por cima
@@ -375,10 +386,13 @@ async function guia() {
     const vizinhos = mods.reduce((s, m) => s + mods.filter((k) => Math.abs(k[0] - m[0] - m[2]) < 0.1 && k[1] === m[1]).length, 0);
     paraf.push([4, 40, 2 * mods.filter((m) => m[1] > 0).length + 2 * vizinhos]);
   }
+  const juntos = [];                                    // o mesmo parafuso em sítios diferentes conta uma vez
+  for (const [d, c, q] of paraf) { const i = juntos.find((x) => x[0] === d && x[1] === c); if (i) i[2] += q; else juntos.push([d, c, q]); }
   const ls = el("div", "lista");
-  for (const [d, c, q] of paraf) if (q) ls.append(el("div", "item", figura({ alt: T("Parafuso para madeira, de cabeça de embeber", "Countersunk wood screw"), razao: 2.6, margem: 0.08, pixeis: 460, de: [0, 1, 0.35], pontos: [[-22, 0, 0], [22, 0, 0]], objetos: [{ geo: parafuso(c, d, 2 * d), tipo: METAL, m: new THREE.Matrix4().makeRotationY(Math.PI / 2).multiply(mover(0, 0, c / 2)) }] }), medida(d, c), el("strong", "", `${q}×`)));
+  for (const [d, c, q] of juntos) if (q) ls.append(el("div", "item", figura({ alt: T("Parafuso para madeira, de cabeça de embeber", "Countersunk wood screw"), razao: 2.6, margem: 0.08, pixeis: 460, de: [0, 1, 0.35], pontos: [[-22, 0, 0], [22, 0, 0]], objetos: [{ geo: parafuso(c, d, 2 * d), tipo: METAL, m: new THREE.Matrix4().makeRotationY(Math.PI / 2).multiply(mover(0, 0, c / 2)) }] }), medida(d, c), el("strong", "", `${q}×`)));
   const lf = el("div", "lista ferramentas", ...FERRAMENTAS.map(([a, d, x]) => icone(d, a, x && T(x, x.replace(",", ".")))));
   g.append(lm, lp, ls, lf);
+  if (g.scrollHeight > g.clientHeight + 1) folha().append(ls, lf);   // muitas peças: o resto vai para outra folha
 
   // O que comprar e como cortar
   {
@@ -386,7 +400,7 @@ async function guia() {
     let pg = folha(), resta = 235;                      // mm de altura livres na folha
     pg.append(el("ul", "compras", ...compras(p, medidas).map((x) => el("li", "", el("strong", "", `${x.n}×`), el("span", "", x.texto)))));
     if (falta) pg.append(el("p", "", falta));
-    const loja2 = [T("Podes cortar a madeira tu ou pedir a uma carpintaria ou à loja. Se pedires à loja, conta com isto:", "You can cut the wood yourself, or ask a carpenter or the shop. If you ask the shop, keep in mind:"), ...naLoja(p, medidas)];
+    const loja2 = [area(p, medidas), T("Podes cortar a madeira tu ou pedir a uma carpintaria ou à loja. Se pedires à loja, conta com isto:", "You can cut the wood yourself, or ask a carpenter or the shop. If you ask the shop, keep in mind:"), ...naLoja(p, medidas)];
     pg.append(el("p", "", loja2.join(" ")));
     resta -= 18 * compras(p, medidas).length + (falta ? 12 : 0) + 8 + 6 * Math.ceil(loja2.join(" ").length / 95);
     for (const d of desenhos(p, medidas)) {

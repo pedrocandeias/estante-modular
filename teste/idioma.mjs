@@ -65,7 +65,7 @@ function ver(texto) {
 
 const linhas = (...l) => ({ linhas: l, largura_total: 1800, altura_total: 900 });
 const meio = linhas([0, [0]], [0, [0, 0]]), torto = linhas([0, [0, 0]], [0, [930, 0]]);
-const listas = [{}, { costas: true }, meio, { t: 15 }, { furos: false }, { pes: true }, { costas: true, ...linhas([0, [140, 140]]), largura_total: 280 }];
+const listas = [{}, { costas: true }, meio, { t: 15 }, { furos: false }, { pes: true }, { pes: true, rodape: true }, { costas: true, ...linhas([0, [140, 140]]), largura_total: 280 }];
 for (const estilo of ["cilindros", "barrotes"]) listas.push({ estilo }, { estilo, ...meio }, { estilo, t: 30, cil_d: 20, bar_y: 25 }, { estilo, pes: true }, { estilo, pes: true, pes_h: 10 }, { estilo, pes: true, t: 30, cil_d: 20, bar_y: 25 });
 for (const v of listas) {
   const texto = await correr(v), e = lerEchos(texto);
@@ -84,7 +84,7 @@ const recusas = [
   [{ modulos: [[0, 0, 400, 400], [200, 0, 400, 400]] }], [linhas([0, [100, 0]])], [linhas([80, [0]], [0, [0]])], [{ D: 100 }], [torto],
   [{ estilo: "cilindros", modulos: [[0, 0, 400, 400]] }], [{ estilo: "cilindros", cil_d: 15 }], [{ estilo: "barrotes", bar_x: 15 }],
   [{ estilo: "cilindros", cil_g: 15 }], [{ estilo: "cilindros", ...linhas([0, [100, 0]]) }], [{ estilo: "barrotes", ...linhas([80, [0]], [0, [0]]) }],
-  [{ pes: true, pes_h: 5 }], [{ parede_g: -1 }], [{ estilo: "cilindros", D: 100 }], [{ estilo: "barrotes", ...torto }], [{ estilo: "cilindros" }, "capa"],
+  [{ pes: true, pes_h: 5 }], [{ rodape: true }], [{ pes: true, rodape: true, rodape_g: 44 }], [{ pes: true, rodape: true, D: 130 }], [{ parede_g: -1 }], [{ estilo: "cilindros", D: 100 }], [{ estilo: "barrotes", ...torto }], [{ estilo: "cilindros" }, "capa"],
 ];
 const disparados = new Set();
 for (const [v, part] of recusas) {

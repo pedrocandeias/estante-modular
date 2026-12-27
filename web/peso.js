@@ -7,7 +7,7 @@
 // baixo. Um pé que assenta a meio de uma tábua carrega-a com tudo o que traz de cima.
 //
 // Cada verificação é linear na carga: valor = peso próprio + carga; o limite é 1.
-import { resolverLinhas, verificarApoio, ladoFlange, comApoios, linhasDeModulos, peDeMadeira } from "./modelo.js";
+import { resolverLinhas, verificarApoio, ladoFlange, comApoios, linhasDeModulos, peDeMadeira, recuoPrumos } from "./modelo.js";
 
 // Pinho sem classificação: classe C18 (EN 338). Carga guardada durante anos, em casa:
 // kmod 0,7, kdef 0,6 (Eurocódigo 5, classe de serviço 1).
@@ -106,6 +106,8 @@ function prumos(mods, k, carga) {
   const giro = bar ? Math.min(k.bar_x, k.bar_y) / Math.sqrt(12) : k.cil_d / 4;
   const larg = bar ? k.bar_x : k.cil_d, eq = bar ? k.bar_x : Math.sqrt(area);
   const contacto = (area / eq) * (eq + 2 * Math.min(30, eq));   // Eurocódigo 5, 6.1.5
+  // dos dois apoios, o de trás leva metade; se avançar por causa do rodapé, leva mais
+  const Fy = bar ? k.bar_y + 2 * k.c + 2 * k.w + 4 : 2 * F, ya = Fy / 2 + recuoPrumos(k), yb = k.D - Fy / 2, parte = (yb - k.D / 2) / (yb - ya);
   const prateleiras = [], elementos = [], chao = [0, 0];
   let deCima = [];                                   // [{X, P}] que os apoios da linha k trazem
   for (let i = n; i >= 0; i--) {
@@ -133,7 +135,7 @@ function prumos(mods, k, carga) {
         const h = k.pes_h - k.p;
         ap.forEach((X, j) => {
           R[j] = mais(R[j], [2 * area * h * rho, 0]);
-          const N = vezes(R[j], 0.5);
+          const N = vezes(R[j], parte);
           elementos.push({ tipo: "apoio", d: { x: X - larg / 2, z: k.p - k.pes_h, l: larg, a: h }, verif: [coluna(N, area, giro, h), esmaga(N, contacto)] });
         });
       }
@@ -142,7 +144,7 @@ function prumos(mods, k, carga) {
     }
     const z = zb(i - 1) + k.t + k.p, h = zb(i) - k.p - z;
     deCima = ap.map((X, j) => {
-      const P = mais(R[j], [2 * area * h * rho, 0]), N = vezes(P, 0.5);   // um à frente e outro atrás
+      const P = mais(R[j], [2 * area * h * rho, 0]), N = vezes(P, parte);   // um à frente e outro atrás
       elementos.push({ tipo: "apoio", d: { x: X - larg / 2, z, l: larg, a: h }, verif: [coluna(N, area, giro, h), esmaga(N, contacto)] });
       return { X, P };
     });

@@ -128,12 +128,23 @@ A altura mínima é de 8 mm, em todas as versões.
 A simulação de peso conta os pés de madeira, mas não os impressos.
 Com pés a estante tomba mais facilmente: é mais uma razão para a fixar à parede.
 
+### Rodapé
+
+Com `rodape = true` a estante encosta à parede por cima do rodapé. Precisa de pés pelo menos 5 mm
+mais altos do que ele (`rodape_h`), e os de trás ficam à frente da espessura (`rodape_g`) com 2 mm
+de folga. As tábuas e a lista de corte não mudam.
+
+- **Caixas:** `pe_simples_tras` e `pe_duplo_tras` ficam à frente da placa do canto, a 45 mm da
+  parede, e aparafusam-se só à base (3,5 × 16 com pinho de 18 mm). Serve para rodapés até 43 mm.
+- **Cilindros e barrotes:** avança toda a fila de apoios de trás, para o peso descer a direito. A
+  simulação de peso conta com a carga a mais que esses apoios levam.
+
 ### Fixação à parede
 
 Com `parede = true` (por omissão) há dois esquadros impressos por nível (`esquadro.stl`), por baixo
 da prateleira e perto das pontas: dois parafusos de 3,5 mm na prateleira e um de 5 mm na parede, com
-bucha de 8 mm própria para o tipo de parede. `parede_g` é a distância à parede, por exemplo a
-espessura do rodapé, e o esquadro cresce para lá chegar. Com `costas = true` ficam do lado de dentro
+bucha de 8 mm própria para o tipo de parede. `parede_g` é a distância à parede, e o
+esquadro cresce para lá chegar. Com `costas = true` ficam do lado de dentro
 e o parafuso atravessa o fundo. Se num nível não houver espaço, o modelo avisa.
 
 O esquadro só impede a estante de tombar e de se deformar: não carrega o peso dela. **Não foi
@@ -168,7 +179,7 @@ O configurador vai passo a passo, e podes saltar para qualquer um a qualquer mom
 
 1. **Tipo**: caixas, cilindros ou barrotes.
 2. **Cor** dos conectores.
-3. **Madeira e pés**: espessura, fundo, apoios e pés. Os ajustes dos conectores estão recolhidos.
+3. **Madeira e pés**: espessura, fundo, rodapé, apoios e pés. Os ajustes dos conectores estão recolhidos.
 4. **Medidas**: largura, altura e profundidade, com a altura já somada à dos pés. Os módulos esticam ou encolhem para caber.
 5. **Módulos**: uma fila de cada vez, escolhida na lista ou no desenho. Filas e módulos podem
    duplicar-se e trocar de lugar, e há três disposições prontas. Ao mudar, juntar ou tirar um módulo, o do lado compensa para a estante manter o tamanho (as contas estão
@@ -182,11 +193,11 @@ uma estante** continua a partir dela (`web/configuracao.js`). O ZIP das peças t
 
 O plano de corte (`web/corte.js`) usa as medidas à venda na loja e a espessura da serra. O veio fica
 ao comprido e os cortes vão de ponta a ponta. Procura gastar poucas tábuas, mas não garante o mínimo
-absoluto. As medidas seguem no endereço, no ficheiro guardado e no guia. As medidas de exemplo e os limites
+absoluto. Diz também quantos m² de tábua são, sem desperdício, para quem compra ao m². As medidas seguem no endereço, no ficheiro guardado e no guia. As medidas de exemplo e os limites
 de corte da loja são só indicativos, a partir do que a Leroy Merlin publica: o projecto não tem
 ligação a nenhuma loja.
 
-**Quanto custa** (`web/custos.js`) soma os preços que a pessoa escreve: tábuas, apoios, filamento e,
+**Quanto custa** (`web/custos.js`) soma os preços que a pessoa escreve: tábuas (à unidade ou ao m²), apoios, filamento e,
 se quiser, cada corte nas tábuas. O peso do filamento é o volume dos STL vezes 1,27 g/cm³, ou seja, com as
 peças maciças: é um máximo, sem contar com desperdícios. Os preços seguem no endereço e no ficheiro
 guardado, e a conta vai no LEIA-ME do ZIP.

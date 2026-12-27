@@ -33,7 +33,8 @@ export class Visualizador {
     // 3D ficar no mesmo sentido da vista de frente. A estante é igual nos dois sentidos.
     this.estante = new THREE.Group();
     this.estante.scale.x = -1;
-    this.estante.add(this.grupoTabuas, this.grupoConectores);
+    this.grupoRodape = new THREE.Group();
+    this.estante.add(this.grupoTabuas, this.grupoConectores, this.grupoRodape);
     this.cena.add(this.estante);
     // sombra no chão
     this.renderer.shadowMap.enabled = true;
@@ -100,6 +101,16 @@ export class Visualizador {
     g.computeVertexNormals();
     const m = new THREE.Mesh(g, this.plastico);
     this.grupoConectores.add(m);
+  }
+
+  // Rodapé encostado à parede (y = 0), ao longo da estante; null tira-o
+  mostrarRodape(r) {
+    Visualizador.limpar(this.grupoRodape);
+    if (!r) return;
+    const m = new THREE.Mesh(new THREE.BoxGeometry(r.largura + 300, r.espessura, r.altura), new THREE.MeshStandardMaterial({ color: 0xf4f3ef, roughness: 0.8 }));
+    m.position.set(r.largura / 2, r.y + r.espessura / 2, r.altura / 2 - r.pes);
+    m.castShadow = true;
+    this.grupoRodape.add(m);
   }
 
   corConectores(c) { this.plastico.color.set(c); }

@@ -9,7 +9,7 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { createOpenSCAD } from "openscad-wasm";
 import { Peso, uso, MADEIRA, FLECHA } from "../web/peso.js";
-import { argumentos, lerParametros, lerEchos, lerErros, mensagemErro, listaPecas, resolverLinhas, verificarApoio, modulosNaMensagem, desenhoPrumos, peDeMadeira, desenhoPes, ladoFlange } from "../web/modelo.js";
+import { argumentos, lerParametros, lerEchos, lerErros, mensagemErro, listaPecas, resolverLinhas, verificarApoio, modulosNaMensagem, desenhoPrumos, peDeMadeira, desenhoPes, ladoFlange, recuoPrumos } from "../web/modelo.js";
 
 const aqui = path.dirname(fileURLToPath(import.meta.url));
 const raiz = path.join(aqui, "..");
@@ -288,6 +288,28 @@ for (const estilo of ["cilindros", "barrotes"]) {
   ok(new Peso(grelha(2, 2, 600, 400), { ...k, estilo: "tabuas", t: 22 }).maximo > new Peso(grelha(2, 2, 600, 400), { ...k, estilo: "tabuas" }).maximo, "peso: tábuas mais grossas aguentam mais");
   ok(!new Peso({ largura_total: 1200, altura_total: 800, linhas: [[0, [0, 0]], [0, [580, 0]]] }, { ...k, estilo: "tabuas" }).valida, "peso: composição em conflito não dá resultado");
 }
+
+// Rodapé: nada da estante toca nele, e as prateleiras continuam encostadas à parede (y = 0)
+const vertices = (b) => { const d = new DataView(b.buffer, b.byteOffset, b.byteLength); return Array.from({ length: 3 * d.getUint32(80, true) }, (_, i) => [0, 4, 8].map((k) => d.getFloat32(96 + 50 * Math.floor(i / 3) + 12 * (i % 3) + k, true))); };
+await Promise.all(["tabuas", "cilindros", "barrotes"].flatMap((estilo) => [[70, 15, 80, false], [90, 30, 95, false], [30, 20, 35, false], [70, 15, 80, true]].map(async ([rodape_h, rodape_g, pes_h, costas]) => {
+  if (costas && estilo !== "tabuas") return;
+  const com = { ...omissao, estilo, costas, pes: true, pes_h, rodape: true, rodape_h, rodape_g }, sem = { ...com, rodape: false }, q = `rodapé ${rodape_h} × ${rodape_g}, ${estilo}${costas ? " com fundo" : ""}`;
+  const [a, b, s] = await Promise.all([correr(sem, "tabuas", "/estante.echo"), correr(com, "tabuas", "/estante.echo"), correr(com, "conectores", "/conectores.stl")]);
+  if (b.falhou || s.falhou) { ok(false, `${q}: ${b.erros} ${s.erros}`); return; }
+  const ea = lerEchos(a.log), eb = lerEchos(b.log), v = vertices(s.ficheiro), pe = v.filter((x) => x[2] < -0.01);
+  const madeira = [...eb.barrotes.map(([o]) => [o[1], o[2]]), ...eb.cilindros.map(([o, d]) => [o[1] - d / 2, o[2]])].filter((x) => x[1] < 0);
+  const y = Math.min(...pe.map((x) => x[1]), ...madeira.map((x) => x[0]));
+  ok(y >= rodape_g + 1.99 && Math.abs(Math.min(...pe.map((x) => x[2])) + pes_h) < 0.01, `${q}: livre até ${y.toFixed(1)} mm da parede, pés no chão`);
+  ok(JSON.stringify(ea.tabuas) === JSON.stringify(eb.tabuas) && JSON.stringify(ea.corte.pecas) === JSON.stringify(eb.corte.pecas), `${q}: as tábuas e a lista de corte não mudam`);
+  if (estilo !== "tabuas") {
+    const ys = (e) => Math.min(...e.barrotes.map(([o]) => o[1]), ...e.cilindros.map(([o]) => o[1]));
+    ok(Math.abs(ys(eb) - ys(ea) - recuoPrumos(com)) < 0.01, `${q}: os apoios de trás avançam ${recuoPrumos(com).toFixed(1)} mm, como na simulação de peso`);
+  } else {
+    const n = Object.fromEntries(eb.impressao.map((x) => [x.part, x.qtd])), m = Object.fromEntries(ea.impressao.map((x) => [x.part, x.qtd]));
+    ok(n.pe_simples + n.pe_simples_tras === m.pe_simples && n.pe_duplo + n.pe_duplo_tras === m.pe_duplo, `${q}: tantos pés como sem rodapé`);
+    for (const part of ["pe_simples_tras", "pe_duplo_tras"]) { const r = await correr(com, part, `/${part}.stl`), t = verStl(r.ficheiro); ok(!r.falhou && t.valido && t.zmin === 0 && t.tamanho[2] === pes_h + com.p, `  ${part}.stl: ${t.tamanho?.join(" × ")} mm`); }
+  }
+})));
 
 // 10. Pés: somam-se à altura, sem mexer no resto da estante
 for (const estilo of ["tabuas", "cilindros", "barrotes"]) {

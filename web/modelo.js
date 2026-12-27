@@ -247,6 +247,12 @@ export function ladoFlange({ estilo, cil_d, bar_x, c, w, head_d }) {   // largur
   const b = (Math.sqrt(2 * rf ** 2 - dif ** 2) - dif) / 2;
   return 2 * (b + dif + head_d / 2 + 2.5);
 }
+// Quanto a fila de apoios de trás avança por causa do rodapé (cil_rec no estante.scad)
+export function recuoPrumos(k) {
+  if (!k.rodape) return 0;
+  const livre = k.estilo === "barrotes" ? 2 : ladoFlange(k) / 2 - (k.cil_d / 2 + k.c + k.w);
+  return Math.max(0, k.rodape_g + 2 - livre);
+}
 export function linhasDeModulos(mods) {
   const ls = [];
   for (const m of mods) {

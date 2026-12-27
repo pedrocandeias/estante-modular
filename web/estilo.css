@@ -434,6 +434,8 @@ button:disabled { opacity: 0.5; cursor: progress; }
 .custos[hidden] { display: none; }
 .custos h3 { font: 600 1.9rem/1.15 var(--letra); letter-spacing: -0.03em; margin: 0 0 1rem; }
 .custos .campos { margin-top: 1.5rem; }
+.custos .entrada select { flex: none; width: auto; font-size: 0.85rem; font-weight: 400; color: var(--suave); padding-inline: 0.2rem 0.4rem; border-left: 1px solid var(--linha); border-radius: 0; }
+#plano-area { margin-top: 0.75rem; }
 .custos .tabela { margin-bottom: 1rem; }
 .custos .tabela tfoot th { font-size: 1.15rem; }
 .custos tfoot .num { font-size: 1.9rem; letter-spacing: -0.03em; white-space: nowrap; }

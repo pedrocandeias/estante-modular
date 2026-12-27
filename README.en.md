@@ -131,12 +131,23 @@ The minimum height is 8 mm in every version.
 The weight simulation counts wooden feet, but not the printed ones.
 With feet the shelf tips over more easily: one more reason to fix it to the wall.
 
+### Skirting board
+
+With `rodape = true` the shelf sits against the wall above the skirting board. It needs feet at least
+5 mm taller than the board (`rodape_h`), and the back ones stand in front of its thickness
+(`rodape_g`) with 2 mm to spare. The boards and the cut list do not change.
+
+- **Boxes:** `pe_simples_tras` and `pe_duplo_tras` stand in front of the corner plate, 45 mm from the
+  wall, and are screwed to the base only (3.5 × 16 with 18 mm pine). Good for boards up to 43 mm thick.
+- **Dowels and battens:** the whole back row of posts moves forward, so the weight still goes straight
+  down. The weight simulation allows for the extra load those posts carry.
+
 ### Wall fixing
 
 With `parede = true` (the default) there are two printed brackets per level (`esquadro.stl`), under
 the shelf and near its ends: two 3.5 mm screws into the shelf and one 5 mm screw into the wall, with
-an 8 mm plug suited to your type of wall. `parede_g` is the gap to the wall, for example the
-thickness of the skirting board, and the bracket grows to reach it. With `costas = true` they sit
+an 8 mm plug suited to your type of wall. `parede_g` is the gap to the wall, and
+the bracket grows to reach it. With `costas = true` they sit
 inside and the screw goes through the back panel. If a level has no room, the model says so.
 
 The bracket only stops the shelf from tipping and racking: it does not carry its weight. **It has not
@@ -172,7 +183,7 @@ The configurator goes step by step, and you can jump to any step at any time:
 
 1. **Type**: boxes, dowels or battens.
 2. **Colour** of the connectors.
-3. **Wood and feet**: thickness, back panels, posts and feet. Connector settings are tucked away.
+3. **Wood and feet**: thickness, back panels, skirting board, posts and feet. Connector settings are tucked away.
 4. **Measurements**: width, height and depth, with the feet already added to the height. The modules stretch or shrink to fit.
 5. **Modules**: one row at a time, picked from the list or the drawing. Rows and modules
    can be duplicated and moved, and there are three ready-made layouts. When you change, add or
@@ -187,11 +198,11 @@ continues from it (`web/configuracao.js`). The ZIP of parts includes it too.
 
 The cutting plan (`web/corte.js`) uses the sizes sold at your shop and the saw thickness. The grain
 runs lengthwise and every cut goes from edge to edge. It aims to use few boards but does not
-guarantee the absolute minimum. The sizes travel in the address, the saved file and the guide.
+guarantee the absolute minimum. It also gives the area of board in m², without waste, for shops that sell that way. The sizes travel in the address, the saved file and the guide.
 The example sizes and shop cutting limits are only a guide, based on what Leroy Merlin Portugal
 publishes: the project has no connection with any shop.
 
-**How much it costs** (`web/custos.js`) adds up the prices you type: boards, posts, filament and,
+**How much it costs** (`web/custos.js`) adds up the prices you type: boards (each or per m²), posts, filament and,
 if you like, each cut on the boards. The filament weight is the volume of the STL files times
 1.27 g/cm³, that is, with solid parts: it is a maximum, not counting waste. The prices travel in the
 address and the saved file, and the sum goes in the README inside the ZIP.
