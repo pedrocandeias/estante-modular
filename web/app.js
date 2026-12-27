@@ -1,6 +1,6 @@
 import { zipSync } from "fflate";
 import { Visualizador } from "./visualizador.js";
-import { argumentos, lerParametros, lerEchos, lerErros, mensagemErro, listaPecas, modulosNaMensagem, legivel, CHAVES_COMPOSICAO } from "./modelo.js";
+import { argumentos, lerParametros, lerEchos, lerErros, mensagemErro, listaPecas, resolverLinhas, modulosNaMensagem, legivel, CHAVES_COMPOSICAO } from "./modelo.js";
 import { escalar } from "./ajustes.js";
 import { escrever, ler } from "./configuracao.js";
 import { EditorComposicao, miniatura, grelha, EXEMPLO, IMAGENS } from "./composicao.js";
@@ -11,6 +11,7 @@ import { planoDeCorte, comLetras, eApoio, lerMedidas, escreverMedidas, ORIGEM } 
 import { compras, desenhos, grandes, naLoja } from "./plano.js";
 import { receber, montarPartilha } from "./partilhar.js";
 import { EN, LOCAL, T, doModelo } from "./idioma.js";
+import { validar } from "./validar.js";
 
 const partilhada = receber();   // tem de ser antes de se ler o endereço
 
@@ -28,7 +29,13 @@ worker.onmessage = ({ data }) => {
   pendentes.delete(data.id);
   data.ok ? p.resolve(data) : p.reject(new Error(data.erro));
 };
-worker.onerror = (e) => mostrarErro(`${T("O worker do OpenSCAD falhou", "The OpenSCAD worker failed")}: ${e.message || e}`);
+// Sem resposta aos pedidos pendentes, a página ficava à espera deles para sempre
+worker.onerror = (e) => {
+  const erro = new Error(`${T("O worker do OpenSCAD falhou", "The OpenSCAD worker failed")}: ${e.message || e}`);
+  mostrarErro(erro.message);
+  for (const p of pendentes.values()) p.reject(erro);
+  pendentes.clear();
+};
 function pedir(msg) {
   return new Promise((resolve, reject) => {
     const id = ++proximoId;
@@ -372,11 +379,8 @@ function lerFormulario() {
     if (so && !so.split(" ").includes(v.estilo) && !input.checkValidity()) { v[nome] = defs.find((d) => d.name === nome).initial; continue; }
     if (input.dataset.tipo === "boolean") v[nome] = input.checked;
     else if (input.dataset.tipo === "number") {
-      const n = Number(input.value);
-      const ok = input.value !== "" && Number.isFinite(n) && input.checkValidity();
-      input.closest(".campo").classList.toggle("invalido", !ok);
-      if (!ok) valido = false;
-      v[nome] = n;
+      if (!validar(input)) valido = false;
+      v[nome] = Number(input.value);
     } else v[nome] = input.value;
   }
   return valido ? v : null;
@@ -403,12 +407,13 @@ function lerEndereco(base) {
   return v;
 }
 
-// Diz em que passo está a medida errada, que pode não ser o que está à vista
+// Diz que campo está errado, em que passo e porquê: pode não ser o que está à vista
 function avisarFora() {
-  const maus = [...document.querySelectorAll("#opcoes .campo.invalido")];
+  fora = true;
+  const maus = [...document.querySelectorAll("#opcoes .campo.invalido")].filter((c) => c.querySelector("input[data-nome]"));
   for (const c of maus) { const d = c.closest("details"); if (d) d.open = true; }
-  const onde = [...new Set(maus.map((c) => nomePasso(c.closest("[data-passo]").dataset.passo)))].join(", ");
-  estado(`${T("Há valores fora dos limites em", "Some values are out of range in")}: ${onde}.`);
+  estado(maus.map((c) => `${nomePasso(c.closest("[data-passo]").dataset.passo)}, ${c.querySelector("label").textContent.trim()}: ${c.querySelector(".motivo").textContent}`).join(" "));
+  $("#medidas").classList.add("antigas");   // são as da última estante válida
   bloquear();
 }
 function bloquear() {
@@ -435,7 +440,19 @@ function aoMudar() {
 // Pré-visualização: só corre a configuração mais recente
 // ------------------------------------------------------------
 let ocupado = false, deNovo = false;
+let fora = false;   // há um campo inválido: as contas em curso não podem tapar a explicação
+// As medidas por fora, como o modelo as escreve, mas sem esperar por ele
+function mostrarMedidas() {
+  const v = valores, { mods } = resolverLinhas(v.linhas, v.largura_total, v.altura_total);
+  const larg = Math.max(...mods.map((m) => m.x + m.l)) - Math.min(...mods.map((m) => m.x));
+  const alt = Math.max(...mods.map((m) => m.z + m.a)) + (v.pes ? v.pes_h : 0);
+  $("#medidas").textContent = `${fmt(larg)} × ${fmt(v.D)} × ${fmt(alt)} mm`;
+  $("#medidas").classList.remove("antigas");
+}
 async function atualizar() {
+  fora = false;
+  mostrarMedidas();
+  estado(T("A calcular as listas…", "Working out the lists…"));
   simulador.definir(new Peso(valores, valores));
   resumir();
   if (passo === "cor") focarJunta();
@@ -445,8 +462,8 @@ async function atualizar() {
     do {
       deNovo = false;
       const v = { ...valores };
-      estado(T("A calcular as listas…", "Working out the lists…"));
       const e = await correr(v, "tabuas", "/estante.echo");
+      if (fora) return;
       if (e.falhou) {
         const brutos = e.erros.filter((l) => l.startsWith("ERROR"));
         mostrarErro(`${T("O modelo recusou esta estante", "The model rejected this shelf")}: ${brutos.map(erroLegivel).join("; ") || T("erro desconhecido", "unknown error")}`);
@@ -471,6 +488,7 @@ async function atualizar() {
       if (!$("#ver-conectores").checked) { vis.mostrarConectores(null); estado(T("Pronto.", "Ready.")); continue; }
       estado(T("A gerar os conectores para o 3D…", "Generating the connectors for the 3D view…"));
       const c = await correr(v, "conectores", "/conectores.stl");
+      if (fora) return;
       if (deNovo) continue;
       if (c.falhou) { mostrarErro(`${T("Os conectores falharam", "The connectors failed")}: ${c.erros.map(erroLegivel).join("; ")}`); continue; }
       vis.mostrarConectores(c.ficheiro);
@@ -497,8 +515,7 @@ function celula(tr, texto, classe) {
 }
 
 function mostrarListas(echos, pecas) {
-  const { corte, parafusos, relatorio, dimensoes } = echos;
-  $("#medidas").textContent = dimensoes ? dimensoes.replace(/^Estante:\s*/i, "").replace(/ x /g, " × ") : "";
+  const { corte, parafusos, relatorio } = echos;
   const titulo = doModelo(corte.titulo || "").replace(/^[^(]*\((.*)\)$/, "$1");   // "LISTA DE CORTE (...)": o título já está na página
   $("#corte-titulo").textContent = titulo.charAt(0).toUpperCase() + titulo.slice(1);
   const tb = $("#corte tbody");
@@ -575,6 +592,7 @@ const CAMPOS_PLANO = { c: "#plano-c", l: "#plano-l", serra: "#plano-serra", apoi
 function definirMedidasLoja(m) {
   medidasLoja = m;
   for (const [k, s] of Object.entries(CAMPOS_PLANO)) $(s).value = m[k];
+  for (const s of Object.values(CAMPOS_PLANO)) validar($(s));
   marcarPlaca();
 }
 function marcarPlaca() {
@@ -583,8 +601,7 @@ function marcarPlaca() {
 definirMedidasLoja(medidasLoja);
 function aoMudarPlano() {
   const m = Object.fromEntries(Object.entries(CAMPOS_PLANO).map(([k, s]) => {
-    const i = $(s), ok = i.checkValidity();
-    i.closest(".campo").classList.toggle("invalido", !ok);
+    const i = $(s), ok = validar(i);
     return [k, ok ? Number(i.value) : NaN];
   }));
   if (Object.values(m).some(Number.isNaN)) return;
@@ -804,7 +821,10 @@ async function arrancar() {
                               : grelha(ini.N ?? 3, ini.R ?? 3, ini.W ?? 400, ini.H ?? 400);
     }
     // Repõe as medidas e a cor, mas não muda de versão
-    $("#repor").onclick = () => { definirCor(COR); definirMedidasLoja({ ...ORIGEM }); preencher(omissao); definirComposicao(compModelo[obterEstilo()]); irParaPasso(PASSOS[0]); };
+    $("#repor").onclick = () => {
+      if (!confirm(T("Começar de novo? As medidas, os módulos e a cor voltam ao início. Se quiseres ficar com esta estante, guarda-a primeiro.", "Start over? The measurements, modules and colour go back to the beginning. To keep this shelf, save it first."))) return;
+      definirCor(COR); definirMedidasLoja({ ...ORIGEM }); preencher(omissao); definirComposicao(compModelo[obterEstilo()]); irParaPasso(PASSOS[0]);
+    };
     const pedido = escolhido ?? new URLSearchParams(location.hash.slice(1)).get("estilo") ?? ini.estilo;
     definirEstilo(pedido);
     disposicoes();
@@ -813,7 +833,7 @@ async function arrancar() {
     preencher(v0);
     editor.definirApoio(apoio(v0));
     editor.definir({ largura_total: v0.largura_total, altura_total: v0.altura_total, linhas: v0.linhas });
-    $("#guardar").disabled = $("#abrir").disabled = $("#partilhar").disabled = false;
+    $("#guardar").disabled = $("#abrir").disabled = $("#partilhar").disabled = $("#repor").disabled = false;
     montarPartilha(() => T(`Estante STANT de ${$("#medidas").textContent}`, `STANT shelf, ${$("#medidas").textContent}`));
     const f = lerFormulario();
     if (!f) avisarFora();
