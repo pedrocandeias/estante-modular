@@ -593,7 +593,12 @@ async function atualizar() {
       vis.mostrarTabuas([...echos.tabuas, ...echos.barrotes], echos.cilindros, echos.etiquetas.PES?.[0] || 0);
       const canto = echos.etiquetas.CANTO?.[0];
       vis.mostrarSegunda(e2 && canto ? { tabuas: [...partes[1].tabuas, ...partes[1].barrotes], cilindros: partes[1].cilindros, lugar: lugarSegunda(canto[1], v.D, canto[0]) } : null);
-      vis.mostrarRodape(v.rodape ? { largura: v.largura_total, altura: v.rodape_h, espessura: v.rodape_g, y: v.parede ? -v.parede_g : 0, pes: v.pes_h } : null);
+      // o rodapé corre pelas duas paredes e acaba no canto delas, atrás das duas estantes
+      const yr = v.parede ? -v.parede_g : 0, rod = (x0, x1) => ({ x0, x1, altura: v.rodape_h, espessura: v.rodape_g, y: yr, pes: v.pes_h });
+      const comCanto = e2 && canto, ac = comCanto ? (canto[0] * Math.PI) / 180 : 0;
+      const rc = comCanto ? (v.D - yr) / Math.tan(ac / 2) - Math.max(0, v.rodape_g / Math.tan(ac)) : 150;
+      vis.mostrarRodape(v.rodape ? rod(-150, (comCanto ? canto[1] : v.largura_total) + rc) : null);
+      vis.mostrarRodape(v.rodape && comCanto ? rod(-rc, v2.largura_total + 150) : null, vis.grupoRodape2);
       if (deNovo) continue;
       if (!$("#ver-conectores").checked) { vis.mostrarConectores(null); estado(T("Pronto.", "Ready.")); continue; }
       estado(T("A gerar os conectores para o 3D…", "Generating the connectors for the 3D view…"));
@@ -1045,7 +1050,7 @@ async function arrancar() {
       let l2 = null;
       try { l2 = JSON.parse(h.get("linhas2")); } catch { /* ignora */ }
       const bom = Array.isArray(l2) && l2.length && l2.every((l) => Array.isArray(l) && Array.isArray(l[1]));
-      if (v0.canto_ang > 0) ligarCanto(true, v0.canto_ang, bom ? { largura_total: Number(h.get("largura2")) || SEGUNDA, altura_total: v0.altura_total, linhas: l2 } : segundaDeOrigem(v0));
+      if (v0.canto_ang > 0) ligarCanto(true, v0.canto_ang, bom ? { largura_total: Number(h.get("largura2")) || SEGUNDA, altura_total: v0.altura_total, linhas: l2 } : segundaDeOrigem(v0, Number(h.get("largura2")) || SEGUNDA));
     }
     $("#guardar").disabled = $("#abrir").disabled = $("#partilhar").disabled = $("#repor").disabled = false;
     montarPartilha(() => T(`Estante STANT de ${$("#medidas").textContent}`, `STANT shelf, ${$("#medidas").textContent}`));

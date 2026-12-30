@@ -38,7 +38,8 @@ export class Visualizador {
     this.segunda = new THREE.Group();
     this.grupoTabuas2 = new THREE.Group();
     this.grupoConectores2 = new THREE.Group();
-    this.segunda.add(this.grupoTabuas2, this.grupoConectores2);
+    this.grupoRodape2 = new THREE.Group();
+    this.segunda.add(this.grupoTabuas2, this.grupoConectores2, this.grupoRodape2);
     this.estante.add(this.grupoTabuas, this.grupoConectores, this.grupoRodape, this.segunda);
     this.cena.add(this.estante);
     // sombra no chão
@@ -117,14 +118,14 @@ export class Visualizador {
     grupo.add(m);
   }
 
-  // Rodapé encostado à parede (y = 0), ao longo da estante; null tira-o
-  mostrarRodape(r) {
-    Visualizador.limpar(this.grupoRodape);
+  // Rodapé encostado à parede (y = 0), de x0 a x1 no referencial da estante; null tira-o
+  mostrarRodape(r, grupo = this.grupoRodape) {
+    Visualizador.limpar(grupo);
     if (!r) return;
-    const m = new THREE.Mesh(new THREE.BoxGeometry(r.largura + 300, r.espessura, r.altura), new THREE.MeshStandardMaterial({ color: 0xf4f3ef, roughness: 0.8 }));
-    m.position.set(r.largura / 2, r.y + r.espessura / 2, r.altura / 2 - r.pes);
+    const m = new THREE.Mesh(new THREE.BoxGeometry(r.x1 - r.x0, r.espessura, r.altura), new THREE.MeshStandardMaterial({ color: 0xf4f3ef, roughness: 0.8 }));
+    m.position.set((r.x0 + r.x1) / 2, r.y + r.espessura / 2, r.altura / 2 - r.pes);
     m.castShadow = true;
-    this.grupoRodape.add(m);
+    grupo.add(m);
   }
 
   corConectores(c) { this.plastico.color.set(c); }
