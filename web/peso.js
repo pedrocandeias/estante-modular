@@ -7,7 +7,7 @@
 // baixo. Um pé que assenta a meio de uma tábua carrega-a com tudo o que traz de cima.
 //
 // Cada verificação é linear na carga: valor = peso próprio + carga; o limite é 1.
-import { resolverLinhas, verificarApoio, ladoFlange, comApoios, linhasDeModulos, peDeMadeira, recuoPrumos } from "./modelo.js";
+import { resolverLinhas, verificarApoio, ladoFlange, linhasComApoios, nivelPrateleira, peDeMadeira, recuoPrumos } from "./modelo.js";
 
 // Pinho sem classificação: classe C18 (EN 338). Carga guardada durante anos, em casa:
 // kmod 0,7, kdef 0,6 (Eurocódigo 5, classe de serviço 1).
@@ -98,16 +98,19 @@ function caixas(mods, k, carga) {
 }
 
 function prumos(mods, k, carga) {
-  const F = ladoFlange(k) / 2, ls = comApoios(linhasDeModulos(mods), F), n = ls.length;
+  // cor: prateleiras corridas. A divisória é uma só tábua, da frente a trás, e a prateleira passa
+  // por cima de várias; a conta trata cada vão como uma viga solta, o que fica do lado seguro.
+  const cor = k.estilo === "corridas", F = cor ? 0 : ladoFlange(k) / 2, ls = linhasComApoios(mods, k), n = ls.length;
   const bar = k.estilo === "barrotes", rho = MADEIRA.rho * 1e-9 * g;
-  const alt = ls[n - 1].z + ls[n - 1].a;
-  const zb = (i) => (i === 0 ? k.p : i === n ? alt - k.t : ls[i].z - k.t / 2);
-  const area = bar ? k.bar_x * k.bar_y : (Math.PI * k.cil_d ** 2) / 4;
-  const giro = bar ? Math.min(k.bar_x, k.bar_y) / Math.sqrt(12) : k.cil_d / 4;
-  const larg = bar ? k.bar_x : k.cil_d, eq = bar ? k.bar_x : Math.sqrt(area);
-  const contacto = (area / eq) * (eq + 2 * Math.min(30, eq));   // Eurocódigo 5, 6.1.5
+  const zb = nivelPrateleira(ls, k), b = cor ? k.D - 2 * k.w : k.D;      // fundo da prateleira
+  const area = cor ? k.t * b : bar ? k.bar_x * k.bar_y : (Math.PI * k.cil_d ** 2) / 4;
+  const giro = cor ? k.t / Math.sqrt(12) : bar ? Math.min(k.bar_x, k.bar_y) / Math.sqrt(12) : k.cil_d / 4;
+  const larg = cor ? k.t : bar ? k.bar_x : k.cil_d, eq = bar ? k.bar_x : Math.sqrt(area);
+  // Eurocódigo 5, 6.1.5. A divisória pousa nas placas de dois conectores, à frente e atrás, como nas caixas
+  const contacto = cor ? 2 * (k.A - k.w) * (k.t + Math.min(30, k.t)) : (area / eq) * (eq + 2 * Math.min(30, eq));
   // dos dois apoios, o de trás leva metade; se avançar por causa do rodapé, leva mais
-  const Fy = bar ? k.bar_y + 2 * k.c + 2 * k.w + 4 : 2 * F, ya = Fy / 2 + recuoPrumos(k), yb = k.D - Fy / 2, parte = (yb - k.D / 2) / (yb - ya);
+  const Fy = bar ? k.bar_y + 2 * k.c + 2 * k.w + 4 : 2 * F, ya = Fy / 2 + recuoPrumos(k), yb = k.D - Fy / 2, parte = cor ? 1 : (yb - k.D / 2) / (yb - ya);
+  const nap = cor ? 1 : 2;                             // apoios por eixo: um à frente e outro atrás
   const prateleiras = [], elementos = [], chao = [0, 0];
   let deCima = [];                                   // [{X, P}] que os apoios da linha k trazem
   for (let i = n; i >= 0; i--) {
@@ -118,13 +121,15 @@ function prumos(mods, k, carga) {
     }
     const soltos = deCima.filter((c) => !ap.some((x) => Math.abs(x - c.X) < 0.01));
     for (let j = 0; j < e.length - 1; j++) {
-      const l = e[j + 1] - e[j] - 1, x0 = ap[j], L = ap[j + 1] - x0;
-      const d = { x: e[j] + 0.5, z: zb(i) + k.t, l, x0, L, topo: i === n, livre: i < n ? zb(i + 1) - zb(i) - k.t : 0 };
+      // corridas: o troço da tábua entre dois eixos (nas pontas, até ao fim dela)
+      const xa = cor ? (j === 0 ? e[0] + k.w : ap[j]) : e[j] + 0.5, xb = cor ? (j === e.length - 2 ? e[j + 1] - k.w : ap[j + 1]) : e[j + 1] - 0.5;
+      const l = xb - xa, x0 = ap[j], L = ap[j + 1] - x0;
+      const d = { x: xa, z: zb(i) + k.t, l, x0, L, topo: i === n, livre: i < n ? zb(i + 1) - zb(i) - k.t : 0 };
       const id = prateleiras.push({ ...d, i: prateleiras.length }) - 1;
-      const q = [k.D * k.t * rho, (carga(id) * g) / 1000];
+      const q = [b * k.t * rho, (carga(id) * g) / 1000];
       const pes = soltos.filter((c) => c.X > x0 && c.X < x0 + L);
-      elementos.push({ tipo: "prateleira", d, prateleira: id, ...viga(L, k.D, k.t, q, pes.map((c) => ({ x: c.X - x0, P: c.P }))) });
-      const por = [[vezes(q, l), e[j] + 0.5 + l / 2], ...pes.map((c) => [c.P, c.X])];
+      elementos.push({ tipo: "prateleira", d, prateleira: id, ...viga(L, b, k.t, q, pes.map((c) => ({ x: c.X - x0, P: c.P }))) });
+      const por = [[vezes(q, l), xa + l / 2], ...pes.map((c) => [c.P, c.X])];
       for (const [P, X] of por) {
         const r = (X - x0) / L;
         R[j] = mais(R[j], vezes(P, 1 - r)); R[j + 1] = mais(R[j + 1], vezes(P, r));
@@ -144,7 +149,7 @@ function prumos(mods, k, carga) {
     }
     const z = zb(i - 1) + k.t + k.p, h = zb(i) - k.p - z;
     deCima = ap.map((X, j) => {
-      const P = mais(R[j], [2 * area * h * rho, 0]), N = vezes(P, parte);   // um à frente e outro atrás
+      const P = mais(R[j], [nap * area * h * rho, 0]), N = vezes(P, parte);
       elementos.push({ tipo: "apoio", d: { x: X - larg / 2, z, l: larg, a: h }, verif: [coluna(N, area, giro, h), esmaga(N, contacto)] });
       return { X, P };
     });

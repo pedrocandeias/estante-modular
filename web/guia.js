@@ -332,6 +332,103 @@ async function passosPrumos(v, e) {
   }, { leva: mPar });
 }
 
+// ---- Passos: prateleiras corridas ---------------------------------
+async function passosCorridas(v, e) {
+  const M = Math.max(...e.etiquetas.COMPOSICAO[0][2].map((l) => l[1].length)) > 1 ? 2 : 1;
+  const L = 440, H = 320, W = M * L, mini = { ...v, linhas: [[H, Array(M).fill(L)], [H, Array(M).fill(L)]], largura_total: W, altura_total: 2 * H, parede: false, pes: false, rodape: false };
+  const em = await echos(mini), pecas = separar(await stl(mini, "conectores"));
+  const [D, t, , p] = em.etiquetas.PARAMS[0], [, , zb] = em.etiquetas.APOIOS[0], [fp, fa, [fy, zf, zi], mg, comp, compPe] = em.etiquetas.GUIA[0];
+  const prego = parafuso(comp), mad = (b, m) => ({ geo: caixa(b), tipo: MADEIRA, m }), pl = (c, m) => ({ geo: c.geo, tipo: PLASTICO, m });
+  const tab = (k) => em.tabuas.filter(([o, q]) => q[2] === t && Math.abs(o[2] - zb[k]) < 0.1);
+  const div = (j) => em.tabuas.filter(([o, q]) => q[0] === t && o[2] > zb[j] && o[2] < zb[j + 1]);
+  const con = (k) => pecas.filter((c) => c.min[2] < zb[k] + t / 2 && c.max[2] > zb[k] + t / 2);
+  const prat = (k, m) => [...tab(k).map((b) => mad(b, m)), ...con(k).map((c) => pl(c, m))];
+  const eixos = M === 2 ? [mg, L, W - mg] : [mg, W - mg], ys = [fy, D - fy], ponta = (i) => i === 0 || i === eixos.length - 1;
+  // que peça é cada conector: as da ponta têm espelho, as do meio servem à frente e atrás
+  const nome = (c, k) => {
+    const sx = c.meio[0] > W - L / 4 ? 1 : 0, meio = !sx && c.meio[0] > L / 4, sy = c.meio[1] > D / 2 ? 1 : 0, dupla = k > 0 && k < 2;
+    return meio ? (dupla ? "cruz" : "te") : (dupla ? "lado" : "ponta") + ((sx + sy + (dupla ? 0 : k ? 1 : 0)) % 2 ? "_espelho" : "");
+  };
+  const solto = (f, r = 45, g = prego, c = comp) => ({ geo: g, tipo: METAL, m: porParafuso(f.q.map((x, k) => x - f.d[k] * (r + c)), f.d) });
+  const risca = (f, r = 45) => ({ traco: [f.q.map((x, k) => x - f.d[k] * r), f.q] });
+  const mPar = [medida(3.5, comp)];
+
+  // 1. Os conectores entram pela aresta da prateleira, por trás e pela frente
+  const abre = (c) => (c.meio[1] > D / 2 ? 160 : -160);
+  passo({
+    alt: T("Empurrar os conectores para a aresta da prateleira, por trás e pela frente. Nas prateleiras do meio têm uma manga para cima e outra para baixo.", "Push the connectors onto the edge of the shelf, from behind and from the front. On the middle shelves they have a sleeve pointing up and another pointing down."),
+    objetos: [...tab(1).map((b) => mad(b)), ...con(1).map((c) => pl(c, mover(0, abre(c), 0)))],
+    marcas: [...eixos.flatMap((x) => [{ seta: [[x, D + 104, zb[1] + t / 2], [x, D + 14, zb[1] + t / 2]] }, { seta: [[x, -104, zb[1] + t / 2], [x, -14, zb[1] + t / 2]] }]),
+      ...con(1).filter((c) => c.meio[1] > D / 2).map((c) => ({ nome: nome(c, 1), q: [c.meio[0], c.max[1] + 160, c.max[2]], d: [c.meio[0] > W / 2 ? -30 : 30, -55] }))],
+    margem: 0.1,
+  });
+  // 2. Aparafusar por baixo: pela placa do pé na prateleira do chão, pelas abas nas outras
+  const k2 = v.pes ? 1 : 0;
+  const porBaixo = (k) => eixos.flatMap((x, i) => (k === 0 ? (ponta(i) ? [x + (i ? -1 : 1) * (fp[0] - mg)] : [x - fp[0], x + fp[0]]) : ponta(i) ? [x + (i ? -1 : 1) * fa[0]] : [x - fa[0], x + fa[0]]))
+    .flatMap((x) => ys.map((y) => ({ q: [x, y, zb[k] - p], d: [0, 0, 1] })));
+  const f2 = porBaixo(k2);
+  passo({
+    alt: T(`Aparafusar cada conector à prateleira, por baixo, com parafusos de 3,5 × ${comp} mm. É mais fácil com a prateleira virada ao contrário.`, `Screw each connector to the shelf from below, with 3.5 × ${comp} mm screws. It is easier with the shelf turned upside down.`),
+    de: [0.62, 1, -0.62], objetos: [...prat(k2), ...f2.map((f) => solto(f, k2 ? 70 : 45))], marcas: f2.map((f) => risca(f, k2 ? 70 : 45)), margem: 0.09,
+  }, { leva: mPar });
+  // 3. Pés, só na prateleira do chão
+  const pes = [];
+  if (v.pes) {
+    const h = e.etiquetas.PES[0], tras = e.etiquetas.PES_TRAS?.[0];
+    const g1 = geometria(await stl(v, "pe_simples")), g2 = M === 2 && geometria(await stl(v, "pe_duplo"));
+    const t1 = tras && geometria(await stl(v, "pe_simples_tras")), t2 = tras && M === 2 && geometria(await stl(v, "pe_duplo_tras"));
+    const furos = [];
+    eixos.forEach((x, i) => ys.forEach((y, sy) => {
+      const recuado = tras && sy === 0, yy = recuado ? tras[0] : y, z = recuado ? tras[1] : 0, s = i === eixos.length - 1 ? -1 : 1;
+      pes.push({ geo: ponta(i) ? (recuado ? t1 : g1) : recuado ? t2 : g2, m: mover(x, yy, z).multiply(new THREE.Matrix4().makeScale(s, 1, -1)), q: [x, yy, z], nome: `pe_${ponta(i) ? "simples" : "duplo"}${recuado ? "_tras" : ""}` });
+      for (const fx of ponta(i) ? [x + s * (fp[0] - mg)] : [x - fp[0], x + fp[0]]) furos.push({ q: [fx, yy, -h + 4], d: [0, 0, 1], comp: recuado ? tras[2] : compPe });
+    }));
+    const comps = [...new Set(furos.map((f) => f.comp))], desce = mover(0, 0, -80);
+    passo({
+      alt: T(`Só na prateleira do chão: aparafusar os pés por dentro, através da placa do conector${tras ? `: os da frente com parafusos de 3,5 × ${compPe} mm e os de trás, recuados por causa do rodapé, com parafusos de 3,5 × ${tras[2]} mm` : `, com parafusos de 3,5 × ${compPe} mm`}.`,
+        `Bottom shelf only: screw the feet on from inside, through the connector plate${tras ? `: the front ones with 3.5 × ${compPe} mm screws and the back ones, set forward to clear the skirting board, with 3.5 × ${tras[2]} mm screws` : `, with 3.5 × ${compPe} mm screws`}.`),
+      de: [0.62, 1, -0.62], margem: 0.09,
+      objetos: [...prat(0), ...pes.map((q) => ({ geo: q.geo, tipo: PLASTICO, m: desce.clone().multiply(q.m) })), ...furos.map((f) => ({ geo: parafuso(f.comp), tipo: METAL, m: porParafuso([f.q[0], f.q[1], f.q[2] - 80 - 60 - f.comp], f.d) }))],
+      marcas: [...pes.map((q) => ({ seta: [[q.q[0], q.q[1], q.q[2] - 76], [q.q[0], q.q[1], q.q[2] - 10]] })), ...furos.map((f) => ({ traco: [[f.q[0], f.q[1], f.q[2] - 136], [f.q[0], f.q[1], f.q[2] - 82]] })),
+        ...[...new Set(pes.map((q) => q.nome))].map((n, i) => { const q = pes.filter((x) => x.nome === n).at(-1); return { nome: n, q: [q.q[0], q.q[1], q.q[2] - 80 - h / 2], d: [i % 2 ? -40 : 40, 50] }; })],
+    }, { vezes: 1, leva: comps.map((c) => medida(3.5, c)) });
+  }
+  const chao = [...prat(0), ...pes.map((q) => ({ geo: q.geo, tipo: PLASTICO, m: q.m }))];
+  // 4. Divisórias nas mangas
+  passo({
+    alt: T("Pôr a prateleira de baixo no sítio e encaixar as divisórias nas mangas, por cima.", "Put the bottom shelf in place and drop the dividers into the sleeves from above."),
+    objetos: [...chao, ...div(0).map((b) => mad(b, mover(0, 0, 150)))], marcas: eixos.map((x) => ({ seta: [[x, D, zb[0] + t + 150], [x, D, zb[0] + t + 50]] })),
+  });
+  // 5. A prateleira seguinte desce sobre as divisórias
+  passo({
+    alt: T("Baixar a prateleira seguinte, já com os conectores, sobre as divisórias. Duas pessoas.", "Lower the next shelf, connectors already on, onto the dividers. Two people."),
+    objetos: [...chao, ...div(0).map((b) => mad(b)), ...prat(1, mover(0, 0, 130))], marcas: eixos.map((x) => ({ seta: [[x, D, zb[1] + 100], [x, D, zb[1] + 6]] })),
+  });
+  // 6. Um parafuso por manga: por fora nas pontas, por dentro nas do meio
+  const mangas = (j) => [zb[j] + t + p, zb[j + 1] - p].flatMap((z0, cima) => ys.flatMap((y) => [
+    { q: [0, y, z0 + (cima ? -zf : zf)], d: [1, 0, 0] }, { q: [W, y, z0 + (cima ? -zf : zf)], d: [-1, 0, 0] },
+    ...(M === 2 ? [{ q: [L + mg, y, z0 + (cima ? -zi : zi)], d: [-1, 0, 0] }] : [])]));
+  const f6 = mangas(0);
+  passo({
+    alt: T("Aparafusar as divisórias, em baixo e em cima: um parafuso em cada manga, por fora nas pontas e por dentro nas do meio.", "Screw the dividers, bottom and top: one screw in each sleeve, from outside at the ends and from inside in the middle."),
+    objetos: [...chao, ...div(0).map((b) => mad(b)), ...prat(1), ...f6.map((f) => solto(f))], marcas: f6.map((f) => risca(f)),
+  }, { leva: mPar });
+  // 7. Até ao topo
+  passo({
+    alt: T("Repetir até ao topo: divisórias, prateleira, parafusos. A prateleira do topo só leva conectores virados para baixo.", "Repeat to the top: dividers, shelf, screws. The top shelf only takes connectors facing down."),
+    objetos: [...chao, ...div(0).map((b) => mad(b)), ...prat(1), ...div(1).map((b) => mad(b)), ...prat(2, mover(0, 0, 130))], marcas: eixos.map((x) => ({ seta: [[x, D, zb[2] + 100], [x, D, zb[2] + 6]] })),
+  });
+  if (e.impressao.length && v.capas !== false && v.furos !== false) {
+    const g = geometria(await stl(v, "capa")), c0 = con(0).find((c) => c.meio[0] < L / 4 && c.meio[1] > D / 2), y = D - fy, z = zb[0] + t + p + zf;
+    const corta = (b) => { const [o, q] = b, x1 = Math.min(o[0] + q[0], 190), y0 = Math.max(o[1], D - 150), z1 = Math.min(o[2] + q[2], 130); return x1 > o[0] && z1 > o[2] ? [mad([[o[0], y0, o[2]], [x1 - o[0], o[1] + q[1] - y0, z1 - o[2]]])] : []; };
+    passo({
+      alt: T("No fim, tapar os parafusos à vista com as capas.", "Finally, cover the visible screws with the caps."), de: [-0.9, 0.75, 0.5],
+      objetos: [...corta(tab(0)[0]), ...corta(div(0)[0]), pl(c0), { geo: g, tipo: PLASTICO, m: mover(-34, y, z).multiply(new THREE.Matrix4().makeRotationY(Math.PI / 2)) }],
+      marcas: [{ seta: [[-28, y, z], [-3, y, z]] }, { nome: "capa", q: [-34, y, z - 3], d: [70, 60] }],
+    });
+  }
+}
+
 // ---- A estante pedida ---------------------------------------------
 const FERRAMENTAS = [
   [T("Chave de fendas", "Screwdriver"), '<path d="M50 8v42M44 50h12l3 8v26a9 9 0 0 1-18 0V58z"/>'],
@@ -413,7 +510,7 @@ async function guia() {
   }
 
   // Passos
-  if (cx) await passosCaixas(v, e, { linhas: linhas.length }); else await passosPrumos(v, e);
+  if (cx) await passosCaixas(v, e, { linhas: linhas.length }); else if (v.estilo === "corridas") await passosCorridas(v, e); else await passosPrumos(v, e);
   meia = null;
 
   // Linha a linha, de baixo para cima
@@ -474,6 +571,7 @@ async function pecasDaEstante(v, e) {
     if (/^(canto|duplo)/.test(p.part)) {
       if (/frente/.test(p.part) || !v.costas) m.makeRotationX(-Math.PI / 2); else m.makeRotationX(-Math.PI / 4);
     }
+    if (/^(ponta|lado|te|cruz)/.test(p.part)) m.makeRotationX(-Math.PI / 2);   // imprimem de pé
     if (p.part === "esquadro") m.makeRotationY(Math.PI / 2);   // deitado, na impressora
     geo = geometria(pos);
     geo.applyMatrix4(m);

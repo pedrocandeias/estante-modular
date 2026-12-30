@@ -1,5 +1,5 @@
 {
-  "_leia": "Peças a imprimir. A lista e as quantidades vêm do echo IMPRESSÃO do estante.scad (nome=qtd); uma peça nova nesse echo aparece sozinha no configurador. Aqui só se dão as descrições e, com \"extra\": true, peças que não têm quantidade nesse echo (só aparecem se o nome existir no estante.scad, para não gerar a montagem por engano). \"qtd_de\": \"CAPAS\" tira a quantidade da linha \"CAPAS: n\" do relatório; \"depende_de\": \"CAPAS\" deixa de gerar a peça quando essa linha dá 0; \"so_se\": \"capas\" só gera a peça quando o parâmetro booleano capas está ligado. \"estilo\": \"tabuas\" só mostra a peça extra nessa versão da estante. \"descricao_en\" é a descrição em inglês.",
+  "_leia": "Peças a imprimir. A lista e as quantidades vêm do echo IMPRESSÃO do estante.scad (nome=qtd); uma peça nova nesse echo aparece sozinha no configurador. Aqui só se dão as descrições e, com \"extra\": true, peças que não têm quantidade nesse echo (só aparecem se o nome existir no estante.scad, para não gerar a montagem por engano). \"qtd_de\": \"CAPAS\" tira a quantidade da linha \"CAPAS: n\" do relatório; \"depende_de\": \"CAPAS\" deixa de gerar a peça quando essa linha dá 0; \"so_se\": \"capas\" só gera a peça quando o parâmetro booleano capas está ligado. \"estilo\": \"tabuas corridas\" só mostra a peça extra nessas versões da estante. \"descricao_en\" é a descrição em inglês.",
   "pecas": [
     {
       "part": "canto",
@@ -62,6 +62,36 @@
       "descricao_en": "Back foot between two modules, set forward to clear the skirting board"
     },
     {
+      "part": "ponta",
+      "descricao": "Ponta da prateleira de baixo ou do topo, com uma divisória",
+      "descricao_en": "End of the bottom or top shelf, with one divider"
+    },
+    {
+      "part": "ponta_espelho",
+      "descricao": "Ponta da prateleira, espelhada",
+      "descricao_en": "End of the shelf, mirrored"
+    },
+    {
+      "part": "lado",
+      "descricao": "Ponta de uma prateleira do meio, com uma divisória por cima e outra por baixo",
+      "descricao_en": "End of a middle shelf, with a divider above and another below"
+    },
+    {
+      "part": "lado_espelho",
+      "descricao": "Ponta de uma prateleira do meio, espelhada",
+      "descricao_en": "End of a middle shelf, mirrored"
+    },
+    {
+      "part": "te",
+      "descricao": "A meio da prateleira, com uma divisória só de um lado. Serve à frente e atrás",
+      "descricao_en": "Along the shelf, with a divider on one side only. Fits front and back"
+    },
+    {
+      "part": "cruz",
+      "descricao": "A meio da prateleira, com uma divisória por cima e outra por baixo. Serve à frente e atrás",
+      "descricao_en": "Along the shelf, with a divider above and another below. Fits front and back"
+    },
+    {
       "part": "flange",
       "descricao": "Copo do cilindro, aparafusado por cima ou por baixo da prateleira",
       "descricao_en": "Dowel cup, screwed to the top or underside of a shelf"
@@ -98,7 +128,7 @@
       "extra": true,
       "qtd_de": "CAPAS",
       "so_se": "capas",
-      "estilo": "tabuas"
+      "estilo": "tabuas corridas"
     },
     {
       "part": "capas",
@@ -107,7 +137,7 @@
       "extra": true,
       "depende_de": "CAPAS",
       "so_se": "capas",
-      "estilo": "tabuas"
+      "estilo": "tabuas corridas"
     }
   ]
 }

@@ -21,11 +21,12 @@ estão sempre por cima de arestas, para o peso descer em linha até ao chão: ve
 ![render](render/estante.png)
 ![detalhe](render/estante_detalhe.png)
 
-Há três versões, à escolha no configurador ou com `estilo` no `estante.scad`:
+Há quatro versões, à escolha no configurador ou com `estilo` no `estante.scad`:
 
 | `estilo` | O quê |
 |---|---|
 | `"tabuas"` (por omissão) | caixas: laterais em tábua, com ou sem fundo. É a versão descrita nas secções seguintes |
+| `"corridas"` | prateleiras corridas: uma tábua comprida passa por vários módulos, com divisórias em tábua: ver [Versão com prateleiras corridas](#versão-com-prateleiras-corridas) |
 | `"cilindros"` | prateleiras sobre cilindros de madeira, à frente e atrás: ver [Versão com cilindros](#versão-com-cilindros) |
 | `"barrotes"` | o mesmo, com barrotes de secção retangular: ver [Versão com barrotes](#versão-com-barrotes) |
 
@@ -49,10 +50,10 @@ O plástico só posiciona e trava as tábuas.
 |---|---|
 | `estante.scad` | modelo paramétrico (OpenSCAD): conectores, montagem e lista de corte |
 | `stl/*.stl` | peças das caixas prontas a imprimir, já orientadas (sem suportes) |
-| `stl/cilindros/*.stl`, `stl/barrotes/*.stl` | peças das versões com cilindros e com barrotes |
+| `stl/corridas/*.stl`, `stl/cilindros/*.stl`, `stl/barrotes/*.stl` | peças das versões com prateleiras corridas, com cilindros e com barrotes |
 | `build.sh` | regenera os STL e a lista de corte; `./build.sh render` faz também os renders |
 | `render/render.py` | cena Blender/Cycles (pinho, tijoleira, rodapé de nogueira) |
-| `render/imagens.sh` | imagens da página (`web/img/`): a estante em degraus nas três versões, em estúdio |
+| `render/imagens.sh` | imagens da página (`web/img/`): a estante em degraus nas quatro versões, em estúdio |
 | `web/guia.html`, `web/guia.js`, `web/desenho.js` | guia de montagem ilustrado, desenhado a partir do próprio modelo |
 | `web/` | configurador online (GitHub Pages) |
 | `teste/` | teste do `estante.scad` com o OpenSCAD em WebAssembly do configurador |
@@ -61,7 +62,8 @@ As medidas mudam-se no topo do `estante.scad`:
 
 | Parâmetro | O quê |
 |---|---|
-| `estilo` | `"tabuas"`, `"cilindros"` ou `"barrotes"` |
+| `estilo` | `"tabuas"`, `"corridas"`, `"cilindros"` ou `"barrotes"` |
+| `tabua_max` | com prateleiras corridas: o comprimento máximo de uma prateleira, antes de se partir em duas |
 | `cil_d`, `cil_g` | com cilindros: diâmetro do cilindro e profundidade do copo |
 | `bar_x`, `bar_y`, `bar_g` | com barrotes: largura (vista de frente), fundo e profundidade do encaixe |
 | `t` | espessura das tábuas (12 mm ou mais); os conectores, a lista de corte e o comprimento dos parafusos acompanham |
@@ -114,7 +116,7 @@ diagonal: tem de ser fixa à parede**, de preferência em todos os níveis.
 Com `pes = true` a estante levanta-se do chão `pes_h` mm (80 por omissão), que se somam à
 `altura_total`. O resto da estante não muda.
 
-- **Caixas:** o pé é impresso. `pe_simples` fica sob os cantos das pontas e `pe_duplo` entre dois
+- **Caixas e prateleiras corridas:** o pé é impresso. `pe_simples` fica sob os cantos das pontas e `pe_duplo` entre dois
   módulos lado a lado, sempre na linha das laterais. É oco e aparafusa-se por dentro, através da
   placa do canto, à base: estes parafusos são mais compridos (3,5 × 20 com pinho de 18 mm) e
   substituem os que o canto já levava ali. Precisa de uma chave de fendas mais comprida do que o pé.
@@ -134,7 +136,7 @@ Com `rodape = true` a estante encosta à parede por cima do rodapé. Precisa de 
 mais altos do que ele (`rodape_h`), e os de trás ficam à frente da espessura (`rodape_g`) com 2 mm
 de folga. As tábuas e a lista de corte não mudam.
 
-- **Caixas:** `pe_simples_tras` e `pe_duplo_tras` ficam à frente da placa do canto, a 45 mm da
+- **Caixas e prateleiras corridas:** `pe_simples_tras` e `pe_duplo_tras` ficam à frente da placa do canto, a 45 mm da
   parede, e aparafusam-se só à base (3,5 × 16 com pinho de 18 mm). Serve para rodapés até 43 mm.
 - **Cilindros e barrotes:** avança toda a fila de apoios de trás, para o peso descer a direito. A
   simulação de peso conta com a carga a mais que esses apoios levam.
@@ -159,6 +161,7 @@ a estante a vergar e lê-se o máximo. Com as medidas por omissão e todas as pr
 | Estante (pinho de 18 mm) | Máximo por metro | Na estante toda |
 |---|---|---|
 | caixas | 43 kg | 722 kg |
+| prateleiras corridas | 38 kg | 648 kg |
 | cilindros de 28 mm ou barrotes de 30 × 50 mm | 39 kg | 666 kg |
 
 Uma fila de livros anda pelos 25 kg por metro. **As arestas alinhadas são o que mais conta**: com
@@ -177,7 +180,7 @@ ensaio: não verifica os conectores, a fixação à parede nem o chão.
 
 O configurador vai passo a passo, e podes saltar para qualquer um a qualquer momento:
 
-1. **Tipo**: caixas, cilindros ou barrotes.
+1. **Tipo**: caixas, prateleiras corridas, cilindros ou barrotes.
 2. **Cor** dos conectores.
 3. **Madeira e pés**: espessura, fundo, rodapé, apoios e pés. Os ajustes dos conectores estão recolhidos.
 4. **Medidas**: largura, altura e profundidade, com a altura já somada à dos pés. Os módulos esticam ou encolhem para caber.
@@ -366,6 +369,90 @@ O configurador faz um **guia ilustrado** da estante que desenhaste, para imprimi
    - 2 parafusos 4 × 40 entre laterais de cubos vizinhos (18 + 8 + 18 mm: o de 45 furava do outro lado).
 6. Fixa a estante à parede. Sem fundo, isto é obrigatório e deve ser feito em todos os
    níveis: é a parede que impede a estante de se deformar para os lados.
+
+## Versão com prateleiras corridas
+
+![render](render/corridas.png)
+![detalhe](render/corridas_detalhe.png)
+
+O conceito dos conectores das caixas, sem as caixas: em cada nível há **uma só prateleira, comprida**,
+que passa por cima de várias divisórias, e cada divisória é uma só tábua entre duas prateleiras.
+Nenhuma tábua fica a dobrar, como o tampo e a base ou as duas laterais de duas caixas vizinhas.
+
+O princípio é o mesmo: divisória → placa de 3 mm → prateleira → placa de 3 mm → divisória, com o
+plástico só à compressão. O conector é um grampo que entra pela **aresta** da prateleira, por trás
+ou pela frente, e a abraça por cima e por baixo, com uma manga para cada divisória. Por isso, nesta
+versão os conectores fecham também à frente, e as tábuas têm menos 8 mm de fundo do que a estante.
+
+A estante por omissão tem as mesmas medidas (2800 × 300 × 2200 mm):
+
+| Qtd | Peça | Medida (mm) |
+|---|---|---|
+| 6 | prateleira | 1995,5 × 292 |
+| 6 | prateleira | 795,5 × 292 |
+| 6 | divisória | 444 × 292 |
+| 11 | divisória | 376 × 292 |
+| 5 | divisória | 496 × 292 |
+| 5 | divisória | 364 × 292 |
+
+São 39 tábuas e 8,1 m² (as caixas levam 88 tábuas e 13,3 m²) e cerca de 2,9 kg de PETG.
+
+**Comprimento das prateleiras.** Uma prateleira só se parte quando passa de `tabua_max` (2400 mm por
+omissão: muda-o para o comprimento da tábua que consegues comprar e transportar). Parte-se sempre
+por cima de uma divisória, e de um nível para o outro as juntas trocam de lado, para não ficarem
+todas na mesma coluna. Com 2800 mm de largura são duas tábuas por nível; até 2400 mm é uma só.
+
+| Qtd | STL | O quê |
+|---|---|---|
+| 4 | `ponta.stl` | ponta da prateleira de baixo ou do topo, com uma divisória |
+| 4 | `ponta_espelho.stl` | o mesmo, espelhado |
+| 8 | `lado.stl` | ponta de uma prateleira do meio, com uma divisória por cima e outra por baixo |
+| 8 | `lado_espelho.stl` | o mesmo, espelhado |
+| 16 | `te.stl` | a meio da prateleira, com uma divisória só de um lado; serve à frente e atrás |
+| 26 | `cruz.stl` | a meio da prateleira, com uma divisória por cima e outra por baixo; serve à frente e atrás |
+| 216 | `capa.stl` (ou `capas.stl`) | tampas dos parafusos das mangas |
+| 10 | `esquadro.stl` | fixação à parede |
+
+Imprimem todos de pé, com a parede de fora na mesa, sem suportes. Onde a prateleira se parte usa-se
+a mesma peça (`te` ou `cruz`): fica a meio da junta e aparafusa-se às duas tábuas.
+
+São no máximo 216 parafusos de 3,5 × 16 mm. Cada conector aparafusa-se à prateleira **por baixo**:
+pela placa do pé nas peças de baixo (`ponta`, `te`), pelas abas ao lado da manga nas do meio (`lado`,
+`cruz`). No topo, as mesmas `ponta` e `te` ficam viradas ao contrário e o parafuso entra por cima.
+Cada manga tem dois furos para a divisória, com caixilho para a capa, e usa-se um: por fora nas
+pontas da estante, por dentro nas do meio.
+
+Os pés (`pes = true`) são os das caixas, `pe_simples` sob as pontas e `pe_duplo` sob os tês, e com
+rodapé os de trás recuam da mesma maneira.
+
+### Composição
+
+A composição por linhas e o editor são os mesmos (a lista livre `modulos` não é suportada). As
+regras de alinhamento:
+
+- uma divisória deve ficar **por cima de outra divisória**: as arestas podem desaparecer ao subir;
+- uma divisória a meio de uma prateleira é aceite com um aviso: descarrega o peso de cima a meio
+  do vão e a tábua verga;
+- uma divisória a menos de 65 mm de uma de baixo, sem estar alinhada com ela, dá erro: os dois
+  conectores chocavam na mesma aresta;
+- um módulo mais largo do que `tabua_max` dá erro: a prateleira não tinha onde se partir.
+
+Quando uma linha acaba por cima de uma divisória do meio, a divisória da ponta fica no eixo da de
+baixo, e a prateleira de cima avança 13 mm (meia tábua mais a parede do conector) para a cobrir.
+
+### Montagem
+
+1. Empurra os conectores para a aresta de cada prateleira, por trás e pela frente, e aparafusa-os
+   por baixo. É mais fácil com a prateleira virada ao contrário. Na prateleira do chão, aparafusa
+   também os pés.
+2. Pousa a prateleira de baixo no sítio e encaixa as divisórias nas mangas, por cima.
+3. Baixa a prateleira seguinte, já com os conectores, sobre as divisórias. São precisas duas pessoas.
+4. Aperta um parafuso em cada manga, em baixo e em cima, e repete até ao topo.
+5. Põe as capas e **fixa a estante à parede em todos os níveis**: sem fundo, é a parede que a
+   impede de se deformar para os lados.
+
+A simulação de peso trata cada vão como uma viga solta, sem contar com a ajuda de a prateleira
+continuar para o módulo do lado: fica do lado seguro.
 
 ## Versão com cilindros
 

@@ -84,8 +84,8 @@ const editor = new EditorComposicao({ editor: $("#editor"), vista: $("#frente"),
 
 const simulador = new Simulador();
 
-// Versão da estante: "tabuas" (caixas), "cilindros" ou "barrotes"
-const VERSOES = ["tabuas", "cilindros", "barrotes"];
+// Versão da estante: "tabuas" (caixas), "corridas" (prateleiras corridas), "cilindros" ou "barrotes"
+const VERSOES = ["tabuas", "corridas", "cilindros", "barrotes"];
 const obterEstilo = () => $("#estilo input:checked")?.value || "tabuas";
 function definirEstilo(e) {
   const alvo = $(`#estilo input[value="${VERSOES.includes(e) ? e : "tabuas"}"]`);
@@ -239,7 +239,7 @@ function disposicoes() {
 const apoio = (v) => ({
   A: v.A ?? 45, w: v.w ?? 4, costas: v.costas ?? true, estilo: v.estilo, t: v.t ?? 18, p: v.p ?? 3,
   c: v.c ?? 0.3, head_d: v.head_d ?? 7.2, cil_d: v.cil_d ?? 28, bar_x: v.bar_x ?? 30, cil_g: v.cil_g, bar_g: v.bar_g,
-  pes: !!v.pes, pes_h: v.pes_h ?? 80, rodape: !!v.rodape, rodape_g: v.rodape_g ?? 15,
+  pes: !!v.pes, pes_h: v.pes_h ?? 80, rodape: !!v.rodape, rodape_g: v.rodape_g ?? 15, tabua_max: v.tabua_max ?? 2400,
 });
 
 // Valores para o OpenSCAD: formulário + composição do editor
@@ -791,7 +791,7 @@ async function descarregarPeca(part, botao) {
 }
 
 function nomeConjunto(v) {
-  const versao = { tabuas: "", cilindros: T("cilindros_", "dowels_"), barrotes: T("barrotes_", "battens_") }[v.estilo];
+  const versao = { tabuas: "", corridas: T("corridas_", "long_"), cilindros: T("cilindros_", "dowels_"), barrotes: T("barrotes_", "battens_") }[v.estilo];
   return `stant_${versao}${v.largura_total}x${v.D}x${v.altura_total + (v.pes ? v.pes_h : 0)}_${v.t}mm`;
 }
 

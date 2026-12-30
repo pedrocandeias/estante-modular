@@ -21,11 +21,12 @@ module edges always sit above other edges, so the weight goes straight down to t
 ![render](render/estante.png)
 ![detail](render/estante_detalhe.png)
 
-There are three versions, chosen in the configurator or with `estilo` in `estante.scad`:
+There are four versions, chosen in the configurator or with `estilo` in `estante.scad`:
 
 | `estilo` | What it is |
 |---|---|
 | `"tabuas"` (default) | boxes: sides made of boards, with or without back panels. The sections below describe this version |
+| `"corridas"` | long shelves: one long board runs across several modules, with board dividers: see [Long-shelf version](#long-shelf-version) |
 | `"cilindros"` | shelves on wooden dowels, front and back: see [Dowel version](#dowel-version) |
 | `"barrotes"` | the same, with rectangular battens: see [Batten version](#batten-version) |
 
@@ -51,10 +52,10 @@ strength of PETG, so creep is not a concern. The plastic only positions and lock
 |---|---|
 | `estante.scad` | parametric model (OpenSCAD): connectors, assembly and cut list |
 | `stl/*.stl` | parts for the boxes, ready to print and already oriented (no supports) |
-| `stl/cilindros/*.stl`, `stl/barrotes/*.stl` | parts for the dowel and batten versions |
+| `stl/corridas/*.stl`, `stl/cilindros/*.stl`, `stl/barrotes/*.stl` | parts for the long-shelf, dowel and batten versions |
 | `build.sh` | regenerates the STL files and the cut list; `./build.sh render` also makes the renders |
 | `render/render.py` | Blender/Cycles scene |
-| `render/imagens.sh` | images for the page (`web/img/`): the stepped shelf in the three versions, in a studio set |
+| `render/imagens.sh` | images for the page (`web/img/`): the stepped shelf in the four versions, in a studio set |
 | `web/guia.html`, `web/guia.js`, `web/desenho.js` | illustrated assembly guide, drawn from the model itself |
 | `web/` | online configurator (GitHub Pages) |
 | `teste/` | tests |
@@ -63,7 +64,8 @@ Change the measurements at the top of `estante.scad`:
 
 | Parameter | What it is |
 |---|---|
-| `estilo` | `"tabuas"` (boxes), `"cilindros"` (dowels) or `"barrotes"` (battens) |
+| `estilo` | `"tabuas"` (boxes), `"corridas"` (long shelves), `"cilindros"` (dowels) or `"barrotes"` (battens) |
+| `tabua_max` | with long shelves: the longest a shelf can be before it is split in two |
 | `cil_d`, `cil_g` | with dowels: dowel diameter and cup depth |
 | `bar_x`, `bar_y`, `bar_g` | with battens: width (seen from the front), depth, and socket depth |
 | `t` | board thickness (12 mm or more); connectors, cut list and screw length follow |
@@ -117,7 +119,7 @@ it must be fixed to the wall**, preferably at every level.
 With `pes = true` the shelf is raised `pes_h` mm off the floor (80 by default), added to
 `altura_total`. The rest of the shelf stays the same.
 
-- **Boxes:** the foot is printed. `pe_simples` goes under the end corners and `pe_duplo` between
+- **Boxes and long shelves:** the foot is printed. `pe_simples` goes under the end corners and `pe_duplo` between
   two side-by-side modules, always in line with the sides. It is hollow and screws from inside,
   through the corner plate, into the base: these screws are longer (3.5 × 20 with 18 mm pine) and
   replace the ones the corner already had there. You need a screwdriver longer than the foot.
@@ -137,7 +139,7 @@ With `rodape = true` the shelf sits against the wall above the skirting board. I
 5 mm taller than the board (`rodape_h`), and the back ones stand in front of its thickness
 (`rodape_g`) with 2 mm to spare. The boards and the cut list do not change.
 
-- **Boxes:** `pe_simples_tras` and `pe_duplo_tras` stand in front of the corner plate, 45 mm from the
+- **Boxes and long shelves:** `pe_simples_tras` and `pe_duplo_tras` stand in front of the corner plate, 45 mm from the
   wall, and are screwed to the base only (3.5 × 16 with 18 mm pine). Good for boards up to 43 mm thick.
 - **Dowels and battens:** the whole back row of posts moves forward, so the weight still goes straight
   down. The weight simulation allows for the extra load those posts carry.
@@ -162,6 +164,7 @@ shelf sag and read the maximum. With the default measurements and every shelf eq
 | Shelf (18 mm pine) | Maximum per metre | Whole shelf |
 |---|---|---|
 | boxes | 43 kg | 722 kg |
+| long shelves | 38 kg | 648 kg |
 | 28 mm dowels or 30 × 50 mm battens | 39 kg | 666 kg |
 
 A row of books weighs around 25 kg per metre. **Lined-up edges matter most**: with staggered
@@ -181,7 +184,7 @@ the wall fixing or the floor.
 
 The configurator goes step by step, and you can jump to any step at any time:
 
-1. **Type**: boxes, dowels or battens.
+1. **Type**: boxes, long shelves, dowels or battens.
 2. **Colour** of the connectors.
 3. **Wood and feet**: thickness, back panels, skirting board, posts and feet. Connector settings are tucked away.
 4. **Measurements**: width, height and depth, with the feet already added to the height. The modules stretch or shrink to fit.
@@ -337,6 +340,89 @@ The configurator makes an **illustrated guide** for the shelf you designed, to p
      would come out the other side).
 6. Fix the shelf to the wall. Without back panels this is mandatory and must be done at every
    level: the wall is what stops the shelf from racking sideways.
+
+## Long-shelf version
+
+![render](render/corridas.png)
+![detail](render/corridas_detalhe.png)
+
+The idea behind the box connectors, without the boxes: at each level there is **one long shelf**
+running over several dividers, and each divider is a single board between two shelves. No board is
+doubled, the way the top and base, or the two sides of neighbouring boxes, are.
+
+The principle is the same: divider → 3 mm plate → shelf → 3 mm plate → divider, with the plastic
+in compression only. The connector is a clip that slides onto the **edge** of the shelf, from behind
+or from the front, and grips it above and below, with a sleeve for each divider. So in this version
+the connectors are closed at the front too, and the boards are 8 mm shallower than the shelf.
+
+The default shelf has the same measurements (2800 × 300 × 2200 mm):
+
+| Qty | Part | Size (mm) |
+|---|---|---|
+| 6 | shelf | 1995.5 × 292 |
+| 6 | shelf | 795.5 × 292 |
+| 6 | divider | 444 × 292 |
+| 11 | divider | 376 × 292 |
+| 5 | divider | 496 × 292 |
+| 5 | divider | 364 × 292 |
+
+That is 39 boards and 8.1 m² (the boxes take 88 boards and 13.3 m²) and about 2.9 kg of PETG.
+
+**Shelf length.** A shelf is only split when it is longer than `tabua_max` (2400 mm by default: set
+it to the longest board you can buy and carry). It is always split on top of a divider, and the
+joints swap sides from one level to the next, so they do not all end up in the same column. At
+2800 mm wide that is two boards per level; up to 2400 mm it is just one.
+
+| Qty | STL | What it is |
+|---|---|---|
+| 4 | `ponta.stl` | end of the bottom or top shelf, with one divider |
+| 4 | `ponta_espelho.stl` | the same, mirrored |
+| 8 | `lado.stl` | end of a middle shelf, with a divider above and another below |
+| 8 | `lado_espelho.stl` | the same, mirrored |
+| 16 | `te.stl` | along the shelf, with a divider on one side only; fits front and back |
+| 26 | `cruz.stl` | along the shelf, with a divider above and another below; fits front and back |
+| 216 | `capa.stl` (or `capas.stl`) | covers for the sleeve screws |
+| 10 | `esquadro.stl` | wall fixing |
+
+They all print standing up, outer wall on the bed, with no supports. Where a shelf is split the
+same part is used (`te` or `cruz`): it straddles the joint and is screwed to both boards.
+
+At most 216 screws, 3.5 × 16 mm. Each connector is screwed to the shelf **from below**: through the
+foot plate on the bottom parts (`ponta`, `te`), through the tabs beside the sleeve on the middle ones
+(`lado`, `cruz`). At the top, the same `ponta` and `te` sit upside down and the screw goes in from
+above. Each sleeve has two holes for the divider, recessed for a cap, and you use one: from outside
+at the ends of the shelf, from inside in the middle.
+
+The feet (`pes = true`) are the ones from the boxes, `pe_simples` under the ends and `pe_duplo`
+under the tees, and with a skirting board the back ones are set forward in the same way.
+
+### Layout
+
+The layout by rows and the editor are the same (the free `modulos` list is not supported). The
+alignment rules:
+
+- a divider should stand **on top of another divider**: edges may disappear on the way up;
+- a divider in the middle of a shelf is accepted with a warning: it puts the weight from above
+  mid-span and the board sags;
+- a divider less than 65 mm from one below, without being lined up with it, is an error: the two
+  connectors would clash on the same edge;
+- a module wider than `tabua_max` is an error: the shelf would have nowhere to be split.
+
+When a row ends on top of a middle divider, its end divider sits on the axis of the one below, and
+the shelf above runs 13 mm further (half a board plus the connector wall) to cover it.
+
+### Assembly
+
+1. Push the connectors onto the edge of each shelf, from behind and from the front, and screw them
+   on from below. It is easier with the shelf upside down. On the bottom shelf, screw the feet on too.
+2. Put the bottom shelf in place and drop the dividers into the sleeves from above.
+3. Lower the next shelf, connectors already on, onto the dividers. This takes two people.
+4. Drive one screw into each sleeve, bottom and top, and repeat up to the top.
+5. Fit the caps and **fix the shelf to the wall at every level**: with no back panels, the wall is
+   what stops it from racking sideways.
+
+The weight simulation treats each span as a separate beam, ignoring the help of the shelf carrying
+on into the next module: that errs on the safe side.
 
 ## Dowel version
 

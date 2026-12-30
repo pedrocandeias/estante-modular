@@ -90,12 +90,14 @@ function barroteDeCima(eixo) {
 
 const DESENHOS = {
   // --- Tipo, cor, tamanho e módulos
-  tipo: () => [[50, "tabuas"], [150, "cilindros"], [250, "barrotes"]].map(([x, v]) =>
-    ret("m", x - 42, 30, 84, 9) + ret("m", x - 42, 122, 84, 9)
+  tipo: () => [[40, "tabuas"], [113, "corridas"], [187, "cilindros"], [260, "barrotes"]].map(([x, v]) =>
+    ret("m", x - 33, 30, 66, 9) + ret("m", x - 33, 122, 66, 9)
     + (v === "tabuas" ? pol("m2", [x - 14, 39], [x + 14, 39], [x + 14, 122], [x - 14, 122])
+      : v === "corridas" ? ret("m2", x - 5, 39, 10, 83)
       : v === "cilindros" ? ret("m2", x - 7, 39, 14, 83) : ret("m2", x - 11, 39, 22, 83))
-    + (v === "tabuas" ? ret("p", x - 18, 39, 36, 11) + ret("p", x - 18, 111, 36, 11) : ret("p", x - 16, 39, 32, 3) + ret("p", x - 12.5, 42, 25, 11) + ret("p", x - 16, 119, 32, 3) + ret("p", x - 12.5, 108, 25, 11))
-    + txt(x, 152, { tabuas: T("tábua", "board"), cilindros: T("cilindro", "dowel"), barrotes: T("barrote", "batten") }[v])).join(""),
+    + (v === "tabuas" ? ret("p", x - 18, 39, 36, 11) + ret("p", x - 18, 111, 36, 11)
+      : v === "corridas" ? ret("p", x - 16, 27, 32, 3) + ret("p", x - 16, 39, 32, 3) + ret("p", x - 8, 42, 16, 11) + ret("p", x - 16, 131, 32, 3) + ret("p", x - 16, 119, 32, 3) + ret("p", x - 8, 108, 16, 11) : ret("p", x - 16, 39, 32, 3) + ret("p", x - 12.5, 42, 25, 11) + ret("p", x - 16, 119, 32, 3) + ret("p", x - 12.5, 108, 25, 11))
+    + txt(x, 152, { tabuas: T("tábua", "board"), corridas: T("divisória", "divider"), cilindros: T("cilindro", "dowel"), barrotes: T("barrote", "batten") }[v])).join(""),
   cor: () => canto(),
   largura_total: () => estante(50, 34, 90, 50) + cota(50, 148, 230, 148),
   altura_total: () => estante(70, 34, 80, 56) + cota(52, 34, 52, 146),
@@ -154,7 +156,7 @@ const DESENHOS = {
 const TEXTOS = {
   placa: [T("A tábua que vais comprar", "The board you will buy"), T("O tamanho em que a loja vende a madeira. Escolhe uma medida ou escreve outra. A primeira medida é a do veio, e as peças ficam ao comprido com ele.", "The size your shop sells. Choose one or type another. The first number is along the grain, and the parts run lengthwise with it.")],
   serra: [T("Largura do corte da serra", "Width of the saw cut"), T("A madeira que o disco come em cada corte. Uma serra circular leva cerca de 3 mm; pergunta na loja se forem eles a cortar.", "The wood the blade removes with each cut. A circular saw takes about 3 mm; ask the shop if they do the cutting.")],
-  tipo: [T("O que segura as prateleiras", "What holds up the shelves"), T("Nas caixas, cada módulo tem laterais em tábua. Nas outras duas versões, as prateleiras são tábuas pousadas em apoios à frente e atrás, redondos ou rectangulares.", "In the boxes, each module has sides made of board. In the other two versions the shelves are boards resting on posts at the front and back, round or rectangular.")],
+  tipo: [T("O que segura as prateleiras", "What holds up the shelves"), T("Nas caixas, cada módulo tem laterais em tábua. Nas prateleiras corridas, uma tábua comprida passa por cima de várias divisórias, também em tábua. Nas outras duas versões, as prateleiras são tábuas pousadas em apoios à frente e atrás, redondos ou rectangulares.", "In the boxes, each module has sides made of board. With long shelves, one long board runs over several dividers, also made of board. In the other two versions the shelves are boards resting on posts at the front and back, round or rectangular.")],
   cor: [T("O que é um conector", "What a connector is"), T("É a peça impressa em 3D, aqui a cores, que segura as tábuas no sítio. O peso passa de madeira para madeira; o conector só as posiciona e trava.", "It is the 3D-printed part, shown in colour, that keeps the boards in place. The weight goes from wood to wood; the connector only positions and locks them.")],
   largura_total: [T("Largura total", "Total width"), T("De uma ponta à outra da estante, por fora. Deixa uns milímetros livres se ficar entre duas paredes.", "From one end of the shelf to the other, on the outside. Leave a few millimetres free if it goes between two walls.")],
   altura_total: [T("Altura total", "Total height"), T("Do fundo da fila de baixo ao topo, por fora. Se escolheres pés, a altura deles soma-se a esta.", "From the bottom of the lowest row to the top, on the outside. If you choose feet, their height is added to this.")],

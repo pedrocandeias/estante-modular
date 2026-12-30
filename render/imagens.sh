@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Imagens do configurador (web/img/): a estante em degraus nas três versões, de frente e
+# Imagens do configurador (web/img/): a estante em degraus nas quatro versões, de frente e
 # em grande plano, no estúdio do render.py. Precisa de openscad, blender e python3 com Pillow.
 #   render/imagens.sh            SAMPLES=24 render/imagens.sh   (prova rápida)
 #   render/imagens.sh barrotes   (só essa versão)
@@ -10,7 +10,7 @@ B="${BLENDER:-blender}"; S="${SAMPLES:-80}"
 # A mesma composição que a disposição "Em degraus" (IMAGENS, em web/composicao.js)
 COMP=(-D 'linhas=[[440,[800,400,400,800]],[400,[800,800]],[360,[800]]]' -D largura_total=2400 -D altura_total=1200 -D pes=true -D pes_h=30 -D parede=false)
 mkdir -p web/img
-[ $# -gt 0 ] || set -- tabuas cilindros barrotes
+[ $# -gt 0 ] || set -- tabuas corridas cilindros barrotes
 for e in "$@"; do
   o=(-D "estilo=\"$e\"" "${COMP[@]}")
   openscad -o "render/tabuas_img_$e.echo" "${o[@]}" -D 'part="tabuas"' estante.scad 2>/dev/null

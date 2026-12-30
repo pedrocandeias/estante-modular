@@ -24,7 +24,7 @@
   <title data-en="STANT – Design your shelf">STANT – Desenha a tua estante</title>
   <meta name="author" content="Pedro Candeias">
   <meta name="theme-color" content="#cbdcd6">
-  <meta name="description" data-en-content="STANT is a modular shelf. Design it as boxes or with shelves on wooden dowels or battens, see it in 3D, get the cut list and download the connectors to print." content="STANT é uma estante modular. Compõe-na em caixas ou com prateleiras sobre cilindros ou barrotes de madeira, vê-a em 3D, tira a lista de cortes e descarrega os conectores para imprimir.">
+  <meta name="description" data-en-content="STANT is a modular shelf. Design it as boxes, with long shelves on dividers, or with shelves on wooden dowels or battens, see it in 3D, get the cut list and download the connectors to print." content="STANT é uma estante modular. Compõe-na em caixas ou com prateleiras sobre cilindros ou barrotes de madeira, vê-a em 3D, tira a lista de cortes e descarrega os conectores para imprimir.">
   <link rel="alternate" hreflang="pt" href="https://pedrocandeias.github.io/estante-modular/?lang=pt">
   <link rel="alternate" hreflang="en" href="https://pedrocandeias.github.io/estante-modular/?lang=en">
   <link rel="alternate" hreflang="x-default" href="https://pedrocandeias.github.io/estante-modular/">
@@ -49,6 +49,7 @@
   <section class="abertura">
     <div class="cenas">
       <img class="cena" data-cena="tabuas" src="img/tabuas-1280.jpg" srcset="img/tabuas-1280.jpg 1280w, img/tabuas-2560.jpg 2560w" sizes="100vw" width="2560" height="1440" fetchpriority="high" alt="Estante em degraus feita de caixas de pinho, com conectores salmão nos cantos" data-en-alt="Stepped shelf made of pine boxes, with salmon connectors at the corners">
+      <img class="cena" data-cena="corridas" data-src="img/corridas-1280.jpg" data-srcset="img/corridas-1280.jpg 1280w, img/corridas-2560.jpg 2560w" sizes="100vw" width="2560" height="1440" alt="A mesma estante com prateleiras corridas, de tábuas compridas, e divisórias de pinho" data-en-alt="The same shelf with long boards running across several modules, and pine dividers">
       <img class="cena" data-cena="cilindros" data-src="img/cilindros-1280.jpg" data-srcset="img/cilindros-1280.jpg 1280w, img/cilindros-2560.jpg 2560w" sizes="100vw" width="2560" height="1440" alt="A mesma estante com prateleiras sobre cilindros de madeira" data-en-alt="The same shelf with boards on wooden dowels">
       <img class="cena" data-cena="barrotes" data-src="img/barrotes-1280.jpg" data-srcset="img/barrotes-1280.jpg 1280w, img/barrotes-2560.jpg 2560w" sizes="100vw" width="2560" height="1440" alt="A mesma estante com prateleiras sobre barrotes" data-en-alt="The same shelf with boards on battens">
     </div>
@@ -70,6 +71,7 @@
     </div>
     <div class="escolha" role="group" aria-label="Versão da estante" data-en-aria-label="Shelf version">
       <button type="button" data-ver="tabuas" aria-pressed="true" data-en="Boxes">Caixas</button>
+      <button type="button" data-ver="corridas" aria-pressed="false" data-en="Long shelves">Prateleiras corridas</button>
       <button type="button" data-ver="cilindros" aria-pressed="false" data-en="Dowels">Cilindros</button>
       <button type="button" data-ver="barrotes" aria-pressed="false" data-en="Battens">Barrotes</button>
     </div>
@@ -89,6 +91,18 @@
           <div><dt data-en="Estimated load per metre of shelf">Carga estimada por metro de prateleira</dt><dd data-en="43&nbsp;kg">43&nbsp;kg</dd></div>
         </dl>
         <button type="button" class="botao-leve" data-ver="tabuas" data-ir data-en="Choose boxes">Escolher caixas</button>
+      </article>
+      <article>
+        <img src="img/corridas-detalhe.jpg" width="1040" height="1300" loading="lazy" alt="Prateleira de pinho comprida a passar por um conector salmão, com uma divisória por cima e outra por baixo" data-en-alt="Long pine shelf running through a salmon connector, with a divider above and another below">
+        <h3 data-en="Long shelves">Prateleiras corridas</h3>
+        <p data-en="Each shelf is one long board that runs across several modules, with board dividers between the shelves. The connectors clip onto the edge of the shelf, as in the boxes, but no board is doubled, so it takes much less wood.">Cada prateleira é uma tábua comprida, que atravessa vários módulos, com divisórias em tábua entre as prateleiras. Os conectores abraçam a aresta da prateleira, como nas caixas, mas nenhuma tábua fica a dobrar: leva muito menos madeira.</p>
+        <dl>
+          <div><dt data-en="Wood needed">Madeira necessária</dt><dd data-en="8.1 m² of board">8,1 m² de tábua</dd></div>
+          <div><dt data-en="Plastic for 3D printing (PETG)">Plástico para impressão 3D (PETG)</dt><dd data-en="2.9 kg">2,9 kg</dd></div>
+          <div><dt data-en="Screws">Parafusos</dt><dd data-en="216 at most">216 no máximo</dd></div>
+          <div><dt data-en="Estimated load per metre of shelf">Carga estimada por metro de prateleira</dt><dd data-en="38&nbsp;kg">38&nbsp;kg</dd></div>
+        </dl>
+        <button type="button" class="botao-leve" data-ver="corridas" data-ir data-en="Choose long shelves">Escolher prateleiras corridas</button>
       </article>
       <article>
         <img src="img/cilindros-detalhe.jpg" width="1040" height="1300" loading="lazy" alt="Cilindro de madeira encaixado num copo salmão aparafusado à prateleira" data-en-alt="Wooden dowel in a salmon cup screwed to the shelf">
@@ -181,6 +195,9 @@
             <span data-so="tabuas" data-en='<i class="cor pe-alinhado"></i>Foot on a connector'><i class="cor pe-alinhado"></i>Pé sobre um conector</span>
             <span data-so="tabuas" data-en='<i class="cor pe-calco"></i>Foot on a shim'><i class="cor pe-calco"></i>Pé sobre um calço</span>
             <span data-so="tabuas" data-en='<i class="cor pe-conflito"></i>The foot clashes with a connector. Line up the side of the module with the module below or move it away from the connector.'><i class="cor pe-conflito"></i>O pé coincide com um conector. Alinha a lateral do módulo com a do módulo de baixo ou afasta-a do conector.</span>
+            <span data-so="corridas" data-en='<i class="cor pe-alinhado"></i>Divider on top of another divider'><i class="cor pe-alinhado"></i>Divisória sobre outra divisória</span>
+            <span data-so="corridas" data-en='<i class="cor pe-calco"></i>The shelf may bend under the weight of this divider. Line it up with a divider below.'><i class="cor pe-calco"></i>A prateleira pode dobrar com o peso desta divisória. Alinha-a com uma divisória de baixo.</span>
+            <span data-so="corridas" data-en='<i class="cor pe-conflito"></i>The divider is too close to one below: the two connectors would clash. Line them up or move them apart.'><i class="cor pe-conflito"></i>A divisória está demasiado perto de uma de baixo: os dois conectores chocavam. Alinha-as ou afasta-as.</span>
             <span data-so="cilindros barrotes" data-en='<i class="cor pe-alinhado"></i>Post on top of another post'><i class="cor pe-alinhado"></i>Apoio sobre outro apoio</span>
             <span data-so="cilindros barrotes" data-en='<i class="cor pe-calco"></i>The shelf may bend under the weight of this post. Move it closer to a post below.'><i class="cor pe-calco"></i>A prateleira pode dobrar com o peso deste apoio. Aproxima-o de um apoio de baixo.</span>
             <span data-so="cilindros barrotes" data-en='<i class="cor pe-conflito"></i>The post is next to where two parts join. Line up the end of the module with the joint or move it away.'><i class="cor pe-conflito"></i>O apoio está junto à união de duas peças. Alinha a extremidade do módulo com a união ou afasta-a.</span>
@@ -209,6 +226,11 @@
             <input type="radio" name="estilo" value="tabuas" checked>
             <img src="img/tabuas-detalhe.jpg" width="1040" height="1300" loading="lazy" alt="">
             <span><strong data-en="Boxes">Caixas</strong><small data-en="Each box has two wooden sides. You can close the back.">Cada caixa tem duas laterais de madeira. Podes fechar a parte de trás.</small></span>
+          </label>
+          <label class="versao">
+            <input type="radio" name="estilo" value="corridas">
+            <img src="img/corridas-detalhe.jpg" width="1040" height="1300" loading="lazy" alt="">
+            <span><strong data-en="Long shelves">Prateleiras corridas</strong><small data-en="One long board runs across several modules, with board dividers. It takes much less wood than the boxes.">Uma tábua comprida atravessa vários módulos, com divisórias em tábua. Leva muito menos madeira do que as caixas.</small></span>
           </label>
           <label class="versao">
             <input type="radio" name="estilo" value="cilindros">
@@ -415,7 +437,7 @@
       </div>
 
       <div class="bloco">
-        <h3 data-en='Screws<span data-so="tabuas"> and caps</span>'>Parafusos<span data-so="tabuas"> e capas</span></h3>
+        <h3 data-en='Screws<span data-so="tabuas corridas"> and caps</span>'>Parafusos<span data-so="tabuas corridas"> e capas</span></h3>
         <ul id="parafusos" class="parafusos"></ul>
         <details>
           <summary data-en='Full report from the model'>Relatório completo do modelo</summary>

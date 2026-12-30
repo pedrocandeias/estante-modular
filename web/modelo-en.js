@@ -3,10 +3,10 @@
 // Uma frase sem regra fica em português; o teste/idioma.mjs falha se houver alguma.
 
 const APOIO = { cilindro: "dowel", barrote: "batten" };
-const NOMES = { "base/tampo": "base/top", lateral: "side", costas: "back", prateleira: "shelf" };
+const NOMES = { "base/tampo": "base/top", lateral: "side", costas: "back", prateleira: "shelf", "divisória": "divider" };
 const nome = (x) => NOMES[x] || x.replace(/^(cilindro|barrote)\b/, (a) => APOIO[a]);
 const ponto = (x) => x.replace(",", ".");
-const plural = { cilindros: "dowels", barrotes: "battens" };
+const plural = { cilindros: "dowels", barrotes: "battens", "divisórias": "dividers" };
 const FUROS = {
   "máx.": "max.",
   "4 por placa, 1 por encaixe": "4 per plate, 1 per socket",
@@ -48,10 +48,12 @@ const REGRAS = [
     "module $1: a $2 mm shelf sags under books (max. ~$3 mm at $4 mm thick)"],
   [/^módulo (.+): o (cilindro|barrote) em x=([\d.-]+) assenta a meio de uma prateleira, que verga com o peso de cima; alinha-o com um da fila de baixo$/i,
     (_, m, a, x) => `module ${m}: the ${APOIO[a]} at x=${x} stands mid-span on a shelf, which sags under the weight above; line it up with one in the row below`],
+  [/^módulo (.+): a divisória em x=([\d.-]+) assenta a meio de uma prateleira, que verga com o peso de cima; alinha-a com uma da fila de baixo$/i,
+    "module $1: the divider at x=$2 stands mid-span on a shelf, which sags under the weight above; line it up with one in the row below"],
   [/^prateleira a ([\d.]+) mm de altura: não há espaço para o esquadro; fixa-a à parede de outra forma$/i, "shelf at $1 mm high: no room for the bracket; fix it to the wall some other way"],
   // --- asserts
   [/^a distância à parede não pode ser negativa$/, "the gap to the wall cannot be negative"],
-  [/^estilo desconhecido: usa tabuas, cilindros ou barrotes$/, "unknown estilo: use tabuas, cilindros or barrotes"],
+  [/^estilo desconhecido: usa tabuas, corridas, cilindros ou barrotes$/, "unknown estilo: use tabuas, corridas, cilindros or barrotes"],
   [/^paredes demasiado finas$/, "walls too thin"],
   [/^braços curtos demais$/, "arms too short"],
   [/^caixilho da capa demasiado fundo para a parede$/, "cap recess too deep for the wall"],
@@ -68,6 +70,11 @@ const REGRAS = [
   [/^\[módulo, pé x0\.\.x1\]: (.*)$/, "[module, foot x0..x1]: $1"],
   [/^\[módulo, x\]: (.*)$/, "[module, x]: $1"],
   [/^com cilindros ou barrotes a composição faz-se por linhas \(modulos não é suportado\)$/, "with dowels or battens the layout is made of rows (modulos is not supported)"],
+  [/^com prateleiras corridas a composição faz-se por linhas \(modulos não é suportado\)$/, "with long shelves the layout is made of rows (modulos is not supported)"],
+  [/^tábua curta demais: o comprimento máximo de uma prateleira tem de ser 300 mm ou mais$/, "board too short: the longest shelf board must be 300 mm or more"],
+  [/^uma prateleira fica com ([\d.]+) mm sem uma divisória onde a partir: o máximo é ([\d.]+) mm$/, "a shelf would be $1 mm long with no divider to split it over: the maximum is $2 mm"],
+  [/^uma divisória de cima fica demasiado perto de uma de baixo ou fora da prateleira de baixo; alinha as arestas ou afasta-as pelo menos ([\d.]+) mm\. (.*)$/,
+    (_, d, r) => `an upper divider is too close to one below or off the shelf below; line up the edges or move them at least ${d} mm apart. ${traduzir(r)}`],
   [/^cilindros demasiado finos: mínimo 18 mm$/, "dowels too thin: minimum 18 mm"],
   [/^barrotes demasiado finos: mínimo 20 mm de largura e 25 mm de fundo$/, "battens too thin: minimum 20 mm wide and 25 mm deep"],
   [/^pés demasiado baixos: mínimo ([\d.]+) mm$/, "feet too short: minimum $1 mm"],
@@ -75,11 +82,12 @@ const REGRAS = [
   [/^rodapé demasiado grosso: máximo ([\d.]+) mm$/, "skirting board too thick: maximum $1 mm"],
   [/^com rodapé, profundidade mínima ([\d.]+) mm$/, "with a skirting board, minimum depth $1 mm"],
   [/^encaixe demasiado raso: mínimo 20 mm$/, "socket too shallow: minimum 20 mm"],
-  [/^a peça (.+) não existe na versão com (cilindros|barrotes)$/, (_, p, a) => `there is no part ${p} in the version with ${plural[a]}`],
+  [/^a peça (.+) não existe na versão com (cilindros|barrotes|divisórias)$/, (_, p, a) => `there is no part ${p} in the version with ${plural[a]}`],
   [/^condição falhada: (.*)$/, "failed condition: $1"],
   // --- só com part="clip", "flange"...
   [/^sem costas: não há clip$/, "no back panels: there is no clip"],
   [/^só nas versões com cilindros ou barrotes$/, "only in the versions with dowels or battens"],
+  [/^só na versão com prateleiras corridas$/, "only in the version with long shelves"],
   // --- worker.js
   [/^Não foi possível carregar o OpenSCAD \((.*)\)$/, "Could not load OpenSCAD ($1)"],
   [/^o OpenSCAD terminou com uma exceção \((.*)\)$/, "OpenSCAD ended with an exception ($1)"],

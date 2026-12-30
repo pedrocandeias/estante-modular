@@ -46,6 +46,7 @@ code, var { font-family: inherit; font-style: normal; }
 .cena + .cena { position: absolute; inset: 0; height: 100%; }
 .cena { opacity: 0; transition: opacity 0.6s; }
 body[data-versao="tabuas"] [data-cena="tabuas"],
+body[data-versao="corridas"] [data-cena="corridas"],
 body[data-versao="cilindros"] [data-cena="cilindros"],
 body[data-versao="barrotes"] [data-cena="barrotes"] { opacity: 1; }
 .barra {
@@ -63,7 +64,7 @@ body[data-versao="barrotes"] [data-cena="barrotes"] { opacity: 1; }
 .todos-projetos:hover { text-decoration: underline; }
 .entrada-texto p { font-size: clamp(0.95rem, 1.1vw, 1.4rem); line-height: 1.42; }
 .entrada-texto .acoes-abertura { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem 1.4rem; margin-top: 1em; }
-.escolha { display: flex; gap: 1.5rem; }
+.escolha { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
 .escolha button {
   font: 500 1.05rem/1 var(--letra); color: var(--tinta); background: none; border: 0; cursor: pointer;
   padding: 0.6rem 0; border-bottom: 2px solid transparent;
@@ -92,7 +93,7 @@ body[data-versao="barrotes"] [data-cena="barrotes"] { opacity: 1; }
 
 /* --- As três versões ------------------------------------------------------ */
 .produto { padding: var(--seccao) var(--margem); }
-.trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1rem, 2vw, 2rem); margin-top: clamp(2rem, 4vw, 3.5rem); }
+.trio { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(1rem, 2vw, 2rem); margin-top: clamp(2rem, 4vw, 3.5rem); }
 .trio article { display: flex; flex-direction: column; }
 .trio img { display: block; width: 100%; height: auto; background: var(--cenario); }
 .trio h3 { font-size: 1.7rem; letter-spacing: -0.025em; margin: 1.25rem 0 0.4rem; }
@@ -100,8 +101,9 @@ body[data-versao="barrotes"] [data-cena="barrotes"] { opacity: 1; }
 .trio dl { margin: auto 0 1.4rem; }
 .trio dl div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.55rem 0; border-top: 1px solid var(--linha); }
 .trio dt { color: var(--suave); }
-.trio dd { margin: 0; text-align: right; font-weight: 500; }
+.trio dd { margin: 0; text-align: right; font-weight: 500; flex-shrink: 0; max-width: 58%; }
 .trio .botao-leve { align-self: flex-start; font-size: 1rem; padding: 0.8rem 1.1rem; }
+@media (max-width: 1180px) { .trio { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 3.5rem; } }
 @media (max-width: 820px) {
   .trio { grid-template-columns: minmax(0, 1fr); gap: 3.5rem; }
   .trio img { aspect-ratio: 1; object-fit: cover; }
@@ -457,6 +459,7 @@ button:disabled { opacity: 0.5; cursor: progress; }
 
 /* Só na versão certa */
 body[data-versao="tabuas"] [data-so]:not([data-so~="tabuas"]),
+body[data-versao="corridas"] [data-so]:not([data-so~="corridas"]),
 body[data-versao="cilindros"] [data-so]:not([data-so~="cilindros"]),
 body[data-versao="barrotes"] [data-so]:not([data-so~="barrotes"]) { display: none; }
 

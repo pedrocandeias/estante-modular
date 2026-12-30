@@ -59,7 +59,7 @@ function ver(texto) {
   vistos.add(texto);
   const en = traduzir(texto);
   // os nomes dos valores do parâmetro estilo e de "modulos" são código, não texto
-  const resto = en.replace(/use tabuas, cilindros or barrotes|modulos is/g, "").replace(/^\s*TO PRINT:.*/, "").replace(/there is no part \S+/, "");
+  const resto = en.replace(/use tabuas, corridas, cilindros or barrotes|modulos is/g, "").replace(/^\s*TO PRINT:.*/, "").replace(/there is no part \S+/, "");
   if (!temRegra(texto) || PORTUGUES.test(resto)) ok(false, `por traduzir: "${texto}" -> "${en}"`);
 }
 
@@ -67,6 +67,7 @@ const linhas = (...l) => ({ linhas: l, largura_total: 1800, altura_total: 900 })
 const meio = linhas([0, [0]], [0, [0, 0]]), torto = linhas([0, [0, 0]], [0, [930, 0]]);
 const listas = [{}, { costas: true }, meio, { t: 15 }, { furos: false }, { pes: true }, { pes: true, rodape: true }, { costas: true, ...linhas([0, [140, 140]]), largura_total: 280 }];
 for (const estilo of ["cilindros", "barrotes"]) listas.push({ estilo }, { estilo, ...meio }, { estilo, t: 30, cil_d: 20, bar_y: 25 }, { estilo, pes: true }, { estilo, pes: true, pes_h: 10 }, { estilo, pes: true, t: 30, cil_d: 20, bar_y: 25 });
+listas.push({ estilo: "corridas" }, { estilo: "corridas", ...meio }, { estilo: "corridas", t: 15, tabua_max: 900 }, { estilo: "corridas", pes: true }, { estilo: "corridas", pes: true, rodape: true }, { estilo: "corridas", furos: false });
 for (const v of listas) {
   const texto = await correr(v), e = lerEchos(texto);
   const erros = lerErros(texto).filter((l) => l.startsWith("ERROR"));
@@ -77,7 +78,7 @@ for (const v of listas) {
   e.corte.pecas.forEach((p) => ver(p.nome));
 }
 ok([...vistos].some((x) => /assenta a meio/.test(x)) && [...vistos].some((x) => /1 por copo/.test(x)) && [...vistos].some((x) => /1 por encaixe/.test(x)), "os avisos e as linhas de parafusos apareceram");
-for (const [v, part] of [[{}, "clip"], [{}, "pe"]]) lerEchos(await correr(v, part)).relatorio.forEach(ver);
+for (const [v, part] of [[{}, "clip"], [{}, "pe"], [{}, "cruz"]]) lerEchos(await correr(v, part)).relatorio.forEach(ver);
 
 const recusas = [
   [{ estilo: "outro" }], [{ p: 1 }], [{ A: 30 }], [{ cap_h: 2.5 }], [{ t: 10 }],
@@ -85,6 +86,8 @@ const recusas = [
   [{ estilo: "cilindros", modulos: [[0, 0, 400, 400]] }], [{ estilo: "cilindros", cil_d: 15 }], [{ estilo: "barrotes", bar_x: 15 }],
   [{ estilo: "cilindros", cil_g: 15 }], [{ estilo: "cilindros", ...linhas([0, [100, 0]]) }], [{ estilo: "barrotes", ...linhas([80, [0]], [0, [0]]) }],
   [{ pes: true, pes_h: 5 }], [{ rodape: true }], [{ pes: true, rodape: true, rodape_g: 44 }], [{ pes: true, rodape: true, D: 130 }], [{ parede_g: -1 }], [{ estilo: "cilindros", D: 100 }], [{ estilo: "barrotes", ...torto }], [{ estilo: "cilindros" }, "capa"],
+  [{ estilo: "corridas", modulos: [[0, 0, 400, 400]] }], [{ estilo: "corridas", tabua_max: 200 }], [{ estilo: "corridas", ...linhas([0, [100, 0]]) }], [{ estilo: "corridas", ...linhas([80, [0]], [0, [0]]) }],
+  [{ estilo: "corridas", tabua_max: 700 }], [{ estilo: "corridas", ...torto }], [{ estilo: "corridas" }, "flange"],
 ];
 const disparados = new Set();
 for (const [v, part] of recusas) {

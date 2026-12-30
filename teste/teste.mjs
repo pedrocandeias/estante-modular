@@ -252,13 +252,83 @@ for (const estilo of ["cilindros", "barrotes"]) {
   ok(raso.falhou && raso.erros.some((l) => /profundidade mínima/.test(l)), "profundidade de 120 mm recusada");
 }
 
+// 8b. Prateleiras corridas: uma tábua comprida por nível, divisórias em tábua
+{
+  const estilo = "corridas", cor = { ...omissao, estilo }, k = cor;
+  const perto = (a, b) => a.length === b.length && a.every((r, i) => r.every((x, q) => Math.abs(x - b[i][q]) < 0.01));
+  const frente = (e) => ({ prat: e.tabuas.filter(([, s]) => s[2] === k.t).map(([o, s]) => [o[0], o[2], s[0], s[2]]), div: e.tabuas.filter(([, s]) => s[0] === k.t).map(([o, s]) => [o[0], o[2], s[0], s[2]]) });
+  const ec = await listas(cor, estilo), { prat, div } = frente(ec);
+  ok(ec.impressao.map((x) => x.part).join() === "ponta,ponta_espelho,lado,lado_espelho,te,cruz,esquadro", `${estilo}: pontas, lados, tês, cruzes e esquadro`);
+  const pc = listaPecas(ec.impressao, cfgPecas, scad, ec.contagens, cor);
+  ok(pc.length === 9 && pc.find((x) => x.part === "capa").qtd === ec.contagens.CAPAS, `${estilo}: com capas na lista de peças (${pc.map((x) => x.part).join(" ")})`);
+  ok(ec.avisos.length === 0, `composição por omissão sem avisos ${ec.avisos.join("; ")}`);
+  const XI = 2 * k.w + k.t, lados = { ponta: 1.5 * XI, ponta_espelho: 1.5 * XI, lado: 1.5 * XI, lado_espelho: 1.5 * XI, te: 2 * XI, cruz: 2 * XI };
+  for (const { part } of pc) {
+    const r = await correr(cor, part, `/${part}.stl`);
+    const s = r.ficheiro ? verStl(r.ficheiro) : { valido: false };
+    ok(!r.falhou && s.valido && s.zmin === 0, `${part}.stl: ${s.tamanho?.join(" × ")} mm`);
+    if (lados[part]) ok(Math.abs(s.tamanho[0] - lados[part]) < 0.02 && s.tamanho[2] === k.A, `${part}: ${lados[part]} mm de largura, de pé na mesa`);
+  }
+  const con = await correr(cor, "conectores", "/conectores.stl"), sc = verStl(con.ficheiro);
+  ok(!con.falhou && sc.valido && sc.zmin === 0, `conectores.stl com ${estilo} (${con.ms.toFixed(0)} ms)`);
+  const [lt, at, ls] = ec.etiquetas.COMPOSICAO[0], mods = resolverLinhas(ls, lt, at).mods;
+  ok(Math.abs(sc.tamanho[0] - lt) < 0.01 && Math.abs(sc.tamanho[2] - at) < 0.01 && sc.tamanho[1] === k.D, `os conectores cabem na estante: ${sc.tamanho.join(" × ")} mm`);
+  const n = Object.fromEntries(ec.impressao.map((x) => [x.part, x.qtd]));
+  ok(n.ponta + n.ponta_espelho + n.lado + n.lado_espelho + n.te + n.cruz >= 4 * div.length / 2 && n.ponta === n.ponta_espelho && n.lado === n.lado_espelho, "tantas peças espelhadas como direitas");
+  // desenho de frente em JS = modelo
+  const des = desenhoPrumos(mods, k);
+  ok(perto(des.prateleiras.map((r) => [r.x, r.z, r.l, r.a]), prat), "prateleiras do modelo = desenho em JS");
+  ok(perto(des.prumos.map((r) => [r.x, r.z, r.l, r.a]), div), "divisórias do modelo = desenho em JS");
+  ok(verificarApoio(mods, k).every((f) => f.estado === "alinhado"), "composição por omissão: divisórias todas alinhadas");
+  ok(ec.tabuas.every(([o, s]) => o[1] === k.w && s[1] === k.D - 2 * k.w), "tábuas entre a parede da frente e a de trás dos conectores");
+  // na vertical não sobra nem falta nada: placas + tábuas + divisórias = altura total (o topo também leva placa)
+  const col = div.filter(([x]) => x === div[0][0]).reduce((s, q) => s + q[3], 0), nl = ls.length;
+  ok(Math.abs(col + (nl + 1) * k.t + (2 * nl + 2) * k.p - at) < 0.01, `a coluna soma ${at} mm`);
+  // uma tábua por nível, a não ser que passe do comprimento máximo: aí parte-se por cima de uma divisória
+  ok(prat.length === 2 * (nl + 1) && prat.every((q) => q[2] <= k.tabua_max), `2800 mm com tábuas até ${k.tabua_max}: duas por nível`);
+  const juntas = (ps) => ps.filter((q) => q[0] > 10).map((q) => Math.round(q[0] - 0.5));
+  ok(new Set(juntas(prat)).size > 1, `as juntas não ficam todas na mesma coluna (${[...new Set(juntas(prat))].join(", ")})`);
+  for (const tabua_max of [3000, 1250, 800]) {
+    const v = { ...cor, tabua_max }, e = lerEchos((await correr(v, "tabuas", "/estante.echo")).log), f = frente(e);
+    const eixos = new Set(f.div.map((q) => Math.round(q[0] + k.t / 2)));
+    ok(f.prat.every((q) => q[2] <= tabua_max) && juntas(f.prat).every((x) => eixos.has(x)) && (tabua_max < 2800 || f.prat.length === nl + 1), `tábuas até ${tabua_max} mm: ${f.prat.length} prateleiras, partidas por cima de divisórias`);
+    ok(perto(desenhoPrumos(mods, v).prateleiras.map((r) => [r.x, r.z, r.l, r.a]), f.prat) && JSON.stringify(f.div) === JSON.stringify(div), `tábuas até ${tabua_max} mm: desenho em JS = modelo, e as divisórias não mudam`);
+  }
+  const curta = await correr({ ...cor, tabua_max: 700 }, "tabuas", "/estante.echo");
+  ok(curta.falhou && curta.erros.some((l) => /sem uma divisória onde a partir/.test(l)), "tábuas mais curtas do que um módulo são recusadas");
+  // cada situação de apoio: o JS e o modelo têm de concordar
+  const casos = [
+    ["alinhado", [[0, [0, 0]], [0, [0, 0]]]],
+    ["calco", [[0, [0]], [0, [0, 0]]]],
+    ["conflito", [[0, [0, 0]], [0, [615, 0]]]],      // os dois conectores chocavam
+    ["calco", [[0, [0, 0]], [0, [700, 0]]]],
+    ["conflito", [[0, [400, 400]], [0, [0]]]],      // linha de cima mais larga que a de baixo
+    ["alinhado", [[0, [0, 0]], [0, [600]]]],        // linha de cima mais curta: acaba por cima de uma divisória
+    ["calco", [[0, [0, 0]], [0, [500]]]],           // ... ou a meio de uma prateleira
+  ];
+  for (const [esperado, linhas] of casos) {
+    const comp = { largura_total: 1200, altura_total: 900, linhas };
+    const js = verificarApoio(resolverLinhas(linhas, 1200, 900).mods, k).map((f) => f.estado);
+    const pior = js.includes("conflito") ? "conflito" : js.includes("calco") ? "calco" : "alinhado";
+    const r = await correr({ ...cor, ...comp }, "tabuas", "/estante.echo"), c = esperado === "conflito" ? null : await correr({ ...cor, ...comp }, "conectores", "/conectores.stl");
+    const e = r.falhou ? null : lerEchos(r.log), meio = e && e.avisos.some((x) => /assenta a meio/.test(x));
+    const scadDiz = r.falhou ? "conflito" : meio ? "calco" : "alinhado";
+    ok(pior === esperado && scadDiz === esperado && (!c || (!c.falhou && verStl(c.ficheiro).valido)), `${estilo} ${JSON.stringify(linhas)}: JS ${pior}, modelo ${scadDiz}`);
+    if (e) ok(perto(desenhoPrumos(resolverLinhas(linhas, 1200, 900).mods, k).prateleiras.map((q) => [q.x, q.z, q.l, q.a]), frente(e).prat), `  desenho em JS = modelo`);
+  }
+  const g = await listas({ ...cor, linhas: [], N: 2, R: 2, t: 22, D: 250 }, `${estilo}, grelha 2 × 2, t=22`);
+  ok(/800 x 250 x 800/.test(g.dimensoes), `dimensões: ${g.dimensoes}`);
+  const raso = await correr({ ...cor, D: 100 }, "tabuas", "/estante.echo");
+  ok(raso.falhou && raso.erros.some((l) => /profundidade mínima/.test(l)), "profundidade de 100 mm recusada");
+}
+
 // 9. Simulação de peso (web/peso.js)
 {
   const g = 9.81, k = { ...omissao, costas: false };
   const perto = (a, b, tol = 0.005) => Math.abs(a / b - 1) < tol;
   const grelha = (n, r, W, H) => ({ largura_total: n * W, altura_total: r * H, linhas: Array.from({ length: r }, () => [0, Array(n).fill(0)]) });
   const comps = {};
-  for (const estilo of ["tabuas", "cilindros", "barrotes"]) {
+  for (const estilo of ["tabuas", "corridas", "cilindros", "barrotes"]) {
     const e = await correr({ ...omissao, estilo }, "tabuas", "/estante.echo"), ec = lerEchos(e.log);
     const [largura_total, altura_total, linhas] = ec.etiquetas.COMPOSICAO[0];
     comps[estilo] = { largura_total, altura_total, linhas };
@@ -291,7 +361,7 @@ for (const estilo of ["cilindros", "barrotes"]) {
 
 // Rodapé: nada da estante toca nele, e as prateleiras continuam encostadas à parede (y = 0)
 const vertices = (b) => { const d = new DataView(b.buffer, b.byteOffset, b.byteLength); return Array.from({ length: 3 * d.getUint32(80, true) }, (_, i) => [0, 4, 8].map((k) => d.getFloat32(96 + 50 * Math.floor(i / 3) + 12 * (i % 3) + k, true))); };
-await Promise.all(["tabuas", "cilindros", "barrotes"].flatMap((estilo) => [[70, 15, 80, false], [90, 30, 95, false], [30, 20, 35, false], [70, 15, 80, true]].map(async ([rodape_h, rodape_g, pes_h, costas]) => {
+await Promise.all(["tabuas", "corridas", "cilindros", "barrotes"].flatMap((estilo) => [[70, 15, 80, false], [90, 30, 95, false], [30, 20, 35, false], [70, 15, 80, true]].map(async ([rodape_h, rodape_g, pes_h, costas]) => {
   if (costas && estilo !== "tabuas") return;
   const com = { ...omissao, estilo, costas, pes: true, pes_h, rodape: true, rodape_h, rodape_g }, sem = { ...com, rodape: false }, q = `rodapé ${rodape_h} × ${rodape_g}, ${estilo}${costas ? " com fundo" : ""}`;
   const [a, b, s] = await Promise.all([correr(sem, "tabuas", "/estante.echo"), correr(com, "tabuas", "/estante.echo"), correr(com, "conectores", "/conectores.stl")]);
@@ -301,7 +371,7 @@ await Promise.all(["tabuas", "cilindros", "barrotes"].flatMap((estilo) => [[70, 
   const y = Math.min(...pe.map((x) => x[1]), ...madeira.map((x) => x[0]));
   ok(y >= rodape_g + 1.99 && Math.abs(Math.min(...pe.map((x) => x[2])) + pes_h) < 0.01, `${q}: livre até ${y.toFixed(1)} mm da parede, pés no chão`);
   ok(JSON.stringify(ea.tabuas) === JSON.stringify(eb.tabuas) && JSON.stringify(ea.corte.pecas) === JSON.stringify(eb.corte.pecas), `${q}: as tábuas e a lista de corte não mudam`);
-  if (estilo !== "tabuas") {
+  if (["cilindros", "barrotes"].includes(estilo)) {
     const ys = (e) => Math.min(...e.barrotes.map(([o]) => o[1]), ...e.cilindros.map(([o]) => o[1]));
     ok(Math.abs(ys(eb) - ys(ea) - recuoPrumos(com)) < 0.01, `${q}: os apoios de trás avançam ${recuoPrumos(com).toFixed(1)} mm, como na simulação de peso`);
   } else {
@@ -312,7 +382,7 @@ await Promise.all(["tabuas", "cilindros", "barrotes"].flatMap((estilo) => [[70, 
 })));
 
 // 10. Pés: somam-se à altura, sem mexer no resto da estante
-for (const estilo of ["tabuas", "cilindros", "barrotes"]) {
+for (const estilo of ["tabuas", "corridas", "cilindros", "barrotes"]) {
   const sem = { ...omissao, estilo, pes: false }, com = { ...omissao, estilo, pes: true, pes_h: 100 };
   const [a, b, con] = await Promise.all([correr(sem, "tabuas", "/estante.echo"), correr(com, "tabuas", "/estante.echo"), correr(com, "conectores", "/conectores.stl")]);
   const ea = lerEchos(a.log), eb = lerEchos(b.log), n = Object.fromEntries(eb.impressao.map((x) => [x.part, x.qtd]));
@@ -323,7 +393,13 @@ for (const estilo of ["tabuas", "cilindros", "barrotes"]) {
   const sc = verStl(con.ficheiro);
   ok(!con.falhou && sc.valido && Math.abs(sc.zmin + 100) < 0.01, `pés, ${estilo}: assentam no chão, em z=${sc.zmin}`);
   if (estilo === "tabuas") ok(n.pe_simples + 2 * n.pe_duplo === 2 * js.length, `pés: um por canto no chão (${n.pe_simples} simples, ${n.pe_duplo} duplos)`);
-  else {
+  else if (estilo === "corridas") {   // um pé por conector de baixo, à frente e atrás: simples nas pontas, duplo no meio
+    const XI = 2 * com.w + com.t, ve = new DataView(con.ficheiro.buffer, con.ficheiro.byteOffset, con.ficheiro.byteLength);
+    let x0 = Infinity, x1 = -Infinity;
+    for (let i = 0; i < ve.getUint32(80, true); i++) for (let q = 0; q < 3; q++) if (ve.getFloat32(84 + i * 50 + 12 + q * 12 + 8, true) < -99.9) { const x = ve.getFloat32(84 + i * 50 + 12 + q * 12, true); x0 = Math.min(x0, x); x1 = Math.max(x1, x); }
+    ok(n.pe_simples === 4 && n.pe_simples + n.pe_duplo === 2 * js.length && js.filter((r) => r.l === XI).length === 2, `pés, ${estilo}: um por conector de baixo (${n.pe_simples} simples, ${n.pe_duplo} duplos)`);
+    ok(x0 > js[0].x && x1 < js.at(-1).x + js.at(-1).l, `pés, ${estilo}: dentro do desenho, de ${x0.toFixed(1)} a ${x1.toFixed(1)} mm`);
+  } else {
     const madeira = estilo === "barrotes" ? eb.barrotes.map(([o, q]) => [o[0], o[2], q[0], q[2]]) : eb.cilindros.map(([o, d, h]) => [o[0] - d / 2, o[2], d, h]);
     const pe = madeira.filter((q) => q[1] < 0);
     ok(n.ponteira === pe.length && n.ponteira === 2 * js.length && !n.pe, `pés, ${estilo}: ${n.ponteira} ponteiras, sem placas de chão`);
@@ -342,7 +418,7 @@ for (const estilo of ["tabuas", "cilindros", "barrotes"]) {
   await Promise.all([8, 10, 57, 58].map(async (pes_h) => {
     const v = { ...com, pes_h }, x = await correr(v, "tabuas", "/estante.echo"), y = await correr(v, "conectores", "/conectores.stl");
     const e = lerEchos(x.log), s = verStl(y.ficheiro), nomes = e.impressao.filter((q) => q.qtd && /^(pe|ponteira)/.test(q.part)).map((q) => q.part);
-    const certo = estilo === "tabuas" ? "pe_simples,pe_duplo" : pes_h < 58 ? "pe_baixo" : "ponteira";
+    const certo = ["tabuas", "corridas"].includes(estilo) ? "pe_simples,pe_duplo" : pes_h < 58 ? "pe_baixo" : "ponteira";
     ok(!x.falhou && s.valido && Math.abs(s.zmin + pes_h) < 0.01 && nomes.join() === certo && peDeMadeira(v) === (certo === "ponteira"), `pés, ${estilo}, ${pes_h} mm: ${nomes.join(" e ")}, no chão em z=${s.zmin}`);
     for (const part of nomes) { const r = await correr(v, part, `/${part}.stl`), q = verStl(r.ficheiro); ok(!r.falhou && q.valido && q.zmin === 0, `  ${pes_h} mm, ${part}.stl: ${q.tamanho?.join(" × ")} mm`); }
     const peso = new Peso({ largura_total, altura_total, linhas }, v), vol = e.tabuas.concat(e.barrotes).reduce((q, [, t]) => q + t[0] * t[1] * t[2], 0) + e.cilindros.reduce((q, [, d, h]) => q + (Math.PI * d * d * h) / 4, 0);
@@ -391,10 +467,22 @@ await Promise.all(["cilindros", "barrotes"].map(async (estilo) => {
     const [baixo, cima] = lerEchos(e.log).etiquetas.GUIA[0], furos = estilo === "barrotes" ? cima : baixo;
     ok(furos.length === 4 && furos.every(([x, y]) => !bate(c.ficheiro, x, y, -1, v.p + 1)) && furos.every(([x, y]) => bate(c.ficheiro, x - Math.sign(x) * 4, y, -1, v.p + 1)), `guia, ${estilo}: parafusos da placa nos furos`);
   }
+  // O mesmo com prateleiras corridas: os furos da placa do pé (em baixo) e os das abas (no meio)
+  const v = { ...omissao, estilo: "corridas", linhas: [[320, [440, 440]], [320, [440, 440]]], largura_total: 880, altura_total: 640, parede: false };
+  const [e, c] = await Promise.all([correr(v, "tabuas", "/estante.echo"), correr(v, "conectores", "/conectores.stl")]);
+  const et = lerEchos(e.log).etiquetas, [fp, fa, [fy, zf, zi], mg] = et.GUIA[0], zb = et.APOIOS[0][2], D = v.D, eixos = [mg, 440, 880 - mg];
+  const furos = (k, d, dp) => [eixos[0] + dp, eixos[1] - d, eixos[1] + d, eixos[2] - dp].flatMap((x) => [fy, D - fy].map((y) => [x, y, zb[k]]));
+  const todos = [...furos(0, fp[0], fp[0] - mg), ...furos(1, fa[0], fa[0])];
+  ok(todos.every(([x, y, z]) => !bate(c.ficheiro, x, y, z - v.p - 1, z + 0.2)) && todos.every(([x, y, z]) => bate(c.ficheiro, x, y + 4.5, z - v.p - 1, z + 0.2)), "guia, corridas: parafusos da prateleira nos furos");
+  // os das divisórias, ao longo de x: nas pontas por fora, no meio por dentro
+  // na face da parede: nada no eixo e, à volta, a boca redonda do caixilho da capa
+  const vx = vertices(c.ficheiro), z0 = zb[0] + v.t + v.p, raio = (q, y, z) => Math.hypot(q[1] - y, q[2] - z), naFace = (x) => vx.filter((q) => Math.abs(q[0] - x) < 0.05);
+  const furo = (x, y, z) => { const f = naFace(x); return !f.some((q) => raio(q, y, z) < v.cap_d / 2 - 0.3) && f.filter((q) => Math.abs(raio(q, y, z) - v.cap_d / 2) < 0.1).length >= 12; };
+  ok(furo(0, fy, z0 + zf) && furo(880, D - fy, zb[1] - v.p - zf) && furo(440 + mg, fy, z0 + zi) && furo(440 - mg, D - fy, zb[1] - v.p - zi) && !furo(440 + mg, fy, z0 + zf), "guia, corridas: parafusos das divisórias nos furos");
 }
 
 // 11b. Esquadros de parede: dois por nível, encostados à parede, com os parafusos nos furos
-await Promise.all([["tabuas", false], ["tabuas", true], ["cilindros", false], ["barrotes", false]].map(async ([estilo, costas]) => {
+await Promise.all([["tabuas", false], ["tabuas", true], ["corridas", false], ["cilindros", false], ["barrotes", false]].map(async ([estilo, costas]) => {
   const v = { ...omissao, estilo, costas, parede: true, parede_g: 12, largura_total: 1600, altura_total: 800, linhas: [[400, [800, 800]], [400, [800, 800]]] };
   const [r, p, com, sem] = await Promise.all([correr(v, "tabuas", "/estante.echo"), correr(v, "esquadro", "/esquadro.stl"), correr(v, "conectores", "/conectores.stl"), correr({ ...v, parede: false }, "conectores", "/conectores.stl")]);
   const e = lerEchos(r.log), [onde, , , comp, bucha] = e.etiquetas.ESQUADRO[0], s = verStl(p.ficheiro), nome = `esquadro, ${estilo}${costas ? " com fundo" : ""}`;

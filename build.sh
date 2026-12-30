@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Gera os STL de impressão e, opcionalmente, o render realista.
-#   ./build.sh            -> STL em stl/ (caixas) e stl/cilindros/, stl/barrotes/
-#   ./build.sh render     -> STL + render/estante*.png e render/cilindros*.png, render/barrotes*.png
+#   ./build.sh            -> STL em stl/ (caixas) e stl/corridas/, stl/cilindros/, stl/barrotes/
+#   ./build.sh render     -> STL + render/estante*.png e render/corridas*.png, render/cilindros*.png, render/barrotes*.png
 # Variáveis: BLENDER=/caminho/para/blender  SAMPLES=256
 set -euo pipefail
 cd "$(dirname "$0")"
-mkdir -p stl/cilindros stl/barrotes render
-rm -f stl/*.stl stl/cilindros/*.stl stl/barrotes/*.stl
+mkdir -p stl/corridas stl/cilindros stl/barrotes render
+rm -f stl/*.stl stl/corridas/*.stl stl/cilindros/*.stl stl/barrotes/*.stl
 
 # gerar <estilo> <pasta dos stl> <sufixo dos ficheiros do render> <peças...>
 gerar() {
@@ -27,6 +27,7 @@ gerar() {
   grep -E 'ECHO: "(  |LISTA|IMPRESS|PARAF|CAPAS|AVISO|Estante)' "$tmp" | sed 's/ECHO: //; s/"//g'; rm -f "$tmp"
 }
 gerar tabuas stl "" canto canto_espelho canto_frente canto_frente_espelho duplo duplo_frente clip calco pe_simples pe_duplo esquadro capa capas
+gerar corridas stl/corridas _corridas ponta ponta_espelho lado lado_espelho te cruz pe_simples pe_duplo esquadro capa capas
 gerar cilindros stl/cilindros _cilindros flange pe ponteira esquadro
 gerar barrotes stl/barrotes _barrotes encaixe pe ponteira esquadro
 
@@ -35,7 +36,7 @@ if [[ "${1:-}" == "render" ]]; then
   render() { "$B" -b -P render/render.py -- --samples "$S" "$@" | grep 'RENDER OK'; }
   render --res 2400x1500 --out render/estante.png
   render --view detalhe --res 1800x1125 --out render/estante_detalhe.png
-  for v in cilindros barrotes; do
+  for v in corridas cilindros barrotes; do
     render --dados "$v" --res 2400x1500 --out "render/$v.png"
     render --dados "$v" --view detalhe --res 1800x1125 --out "render/${v}_detalhe.png"
   done

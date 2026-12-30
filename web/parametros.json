@@ -1,9 +1,9 @@
 {
-  "_leia": "Rótulos e limites dos campos. Os valores por omissão NÃO estão aqui: vêm do estante.scad (exportação .param do OpenSCAD). Um parâmetro novo no .scad aparece sozinho em 'Ajustes dos conectores', sem limites. \"passos\" diz em que passo do configurador fica cada campo; os outros vão para esses ajustes, com os \"primeiros\" à frente. Os asserts do modelo continuam a valer: se uma combinação os violar, a página mostra a mensagem do assert. A composição (linhas, largura_total, altura_total) edita-se no editor de linhas; W, H, N e R (a grelha) só servem para a composição inicial. \"estilo\": \"tabuas\", \"cilindros\" ou \"barrotes\" (uma ou várias, separadas por espaços) mostra o campo só nessa versão da estante. \"rotulo_en\" e \"ajuda_en\" são os textos em inglês. \"se\": \"pes\" só mostra o campo quando essa opção está ligada. \"ajuda\" é o texto do \"?\" ao lado do campo; o desenho está em ajudas.js, com o nome do parâmetro.",
+  "_leia": "Rótulos e limites dos campos. Os valores por omissão NÃO estão aqui: vêm do estante.scad (exportação .param do OpenSCAD). Um parâmetro novo no .scad aparece sozinho em 'Ajustes dos conectores', sem limites. \"passos\" diz em que passo do configurador fica cada campo; os outros vão para esses ajustes, com os \"primeiros\" à frente. Os asserts do modelo continuam a valer: se uma combinação os violar, a página mostra a mensagem do assert. A composição (linhas, largura_total, altura_total) edita-se no editor de linhas; W, H, N e R (a grelha) só servem para a composição inicial. \"estilo\": \"tabuas\", \"corridas\", \"cilindros\" ou \"barrotes\" (uma ou várias, separadas por espaços) mostra o campo só nessa versão da estante. \"rotulo_en\" e \"ajuda_en\" são os textos em inglês. \"se\": \"pes\" só mostra o campo quando essa opção está ligada. \"ajuda\" é o texto do \"?\" ao lado do campo; o desenho está em ajudas.js, com o nome do parâmetro.",
   "ocultos": ["part", "$fn", "BIG", "W", "H", "N", "R", "largura_total", "altura_total", "linhas", "modulos"],
   "passos": {
     "tamanho": ["D"],
-    "madeira": ["t", "cil_d", "bar_x", "bar_y", "costas", "rodape", "rodape_h", "rodape_g", "pes", "pes_h", "parede", "parede_g"]
+    "madeira": ["t", "tabua_max", "cil_d", "bar_x", "bar_y", "costas", "rodape", "rodape_h", "rodape_g", "pes", "pes_h", "parede", "parede_g"]
   },
   "primeiros": ["c", "furos", "capas"],
   "campos": {
@@ -83,7 +83,7 @@
     "capas": {
       "rotulo": "Capas para esconder os parafusos",
       "rotulo_en": "Caps to hide the screws",
-      "estilo": "tabuas",
+      "estilo": "tabuas corridas",
       "ajuda": "Tampas redondas, impressas, que entram à pressão por cima da cabeça dos parafusos e ficam à face do conector.",
       "ajuda_en": "Round printed lids that press in over the screw heads and sit flush with the connector."
     },
@@ -114,7 +114,7 @@
       "min": 10,
       "max": 60,
       "passo": 1,
-      "estilo": "tabuas",
+      "estilo": "tabuas corridas",
       "ajuda": "Quanto o conector sobe pela lateral. Mais alto segura melhor a tábua, mas vê-se mais.",
       "ajuda_en": "How far the connector climbs up the side board. Taller holds the board better but shows more."
     },
@@ -125,7 +125,7 @@
       "min": 40,
       "max": 120,
       "passo": 1,
-      "estilo": "tabuas",
+      "estilo": "tabuas corridas",
       "ajuda": "Quanto o conector avança ao longo da tábua, da frente para trás. Braços mais compridos dão mais firmeza e gastam mais plástico.",
       "ajuda_en": "How far the connector runs along the board, from front to back. Longer arms are firmer and use more plastic."
     },
@@ -136,7 +136,7 @@
       "min": 0,
       "max": 2,
       "passo": 0.1,
-      "estilo": "tabuas",
+      "estilo": "tabuas corridas",
       "ajuda": "Um chanfro é um corte inclinado que tira a aresta viva a uma peça. Fica mais agradável ao toque e imprime melhor.",
       "ajuda_en": "A chamfer is a slanted cut that takes the sharp edge off a part. It feels nicer and prints better."
     },
@@ -189,7 +189,7 @@
       "min": 6,
       "max": 12,
       "passo": 0.1,
-      "estilo": "tabuas",
+      "estilo": "tabuas corridas",
       "ajuda": "O diâmetro do rebaixo redondo onde entra a capa que esconde o parafuso. Tem de ser maior do que a cabeça.",
       "ajuda_en": "The diameter of the round recess that takes the cap hiding the screw. It must be larger than the head."
     },
@@ -200,7 +200,7 @@
       "min": 0.4,
       "max": 2,
       "passo": 0.1,
-      "estilo": "tabuas",
+      "estilo": "tabuas corridas",
       "ajuda": "A profundidade desse rebaixo, da face do conector à cabeça do parafuso. É também a grossura da capa.",
       "ajuda_en": "How deep that recess is, from the connector's face to the screw head. It is also how thick the cap is."
     },
@@ -211,7 +211,7 @@
       "min": 0,
       "max": 0.3,
       "passo": 0.01,
-      "estilo": "tabuas",
+      "estilo": "tabuas corridas",
       "ajuda": "O espaço à volta da capa. É muito pequeno para ela entrar à pressão: aumenta se não entrar, diminui se cair.",
       "ajuda_en": "The gap around the cap. It is very small so the cap presses in: increase it if it won't go in, reduce it if it falls out."
     },
@@ -221,7 +221,7 @@
       "min": 1,
       "max": 100,
       "passo": 1,
-      "estilo": "tabuas",
+      "estilo": "tabuas corridas",
       "ajuda": "Quantas capas saem de uma só vez, juntas na mesa da impressora.",
       "ajuda_en": "How many caps print in one go, together on the print bed."
     },
@@ -341,6 +341,17 @@
       "se": "pes",
       "ajuda": "Do chão ao fundo da estante. Soma-se à altura total. Com cilindros ou barrotes, os pés baixos são impressos; a partir de uns 6 cm são de madeira.",
       "ajuda_en": "From the floor to the bottom of the shelf. It is added to the total height. With dowels or battens, low feet are printed; from about 6 cm up they are made of wood."
+    },
+    "tabua_max": {
+      "rotulo": "Comprimento máximo da prateleira",
+      "rotulo_en": "Longest shelf board",
+      "unidade": "mm",
+      "min": 300,
+      "max": 6000,
+      "passo": 1,
+      "estilo": "corridas",
+      "ajuda": "O comprimento da tábua mais comprida que consegues comprar e transportar. Uma prateleira maior do que isto parte-se em duas, sempre por cima de uma divisória.",
+      "ajuda_en": "The longest board you can buy and carry home. A shelf longer than this is split in two, always on top of a divider."
     }
   }
 }

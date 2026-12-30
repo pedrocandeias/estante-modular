@@ -167,7 +167,7 @@ export class EditorComposicao {
     const g = svg("g", { transform: `translate(0 ${alt}) scale(1 -1)` });   // z para cima
     const igual = (m, q) => [m.x, m.z, m.l, m.a].every((x, i) => Math.abs(x - q[i]) < 0.6);
     const traco = Math.max(larg, alt) / 400;
-    const prumos = ["cilindros", "barrotes"].includes(this.apoio.estilo);
+    const prumos = ["corridas", "cilindros", "barrotes"].includes(this.apoio.estilo);
     for (const m of mods) {
       const erro = this.destaques.erro.some((q) => igual(m, q));
       const aviso = this.destaques.aviso.some((q) => igual(m, q));

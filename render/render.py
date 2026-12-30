@@ -4,7 +4,7 @@ Uso:
   blender -b -P render/render.py -- [--samples 128] [--res 1600x1000] [--out render/estante.png]
 
 Lê render/tabuas.echo e render/conectores.stl, gerados pelo estante.scad (ver
-build.sh); --dados X (cilindros, barrotes) lê tabuas_X.echo e conectores_X.stl.
+build.sh); --dados X (corridas, cilindros, barrotes) lê tabuas_X.echo e conectores_X.stl.
 --cena estudio troca a sala por um fundo contínuo verde-água, com poucos objetos: são as
 imagens do configurador (web/img/, ver render/imagens.sh).
 """
@@ -188,6 +188,7 @@ for line in (HERE / f"tabuas{SUF}.echo").read_text().splitlines():
         POSTES.append(v)                    # [[x, y, z], diâmetro, comprimento]
     else:
         panels.append(v)
+COR = bool(CIL) and not POSTES              # prateleiras corridas: as divisórias são tábuas
 for i, (o, sz, ax) in enumerate(panels):
     box(f"tabua_{i}", o, sz, M_WOOD[ax], bevel=0.0006)
 
@@ -303,7 +304,7 @@ def interior(m):
         return mx + CIL[1] + 4, mx + mw - CIL[1] - 4, zf, CIL[2][k + 1] - zf
     return mx + INNER + 2, mx + mw - INNER - 2, mz + ZBASE, mh - 2 * (2 * PL + T)
 
-ZTOPO = lambda m: m[1] + m[3] - (0 if CIL else PL)   # com cilindros o topo é a própria tábua
+ZTOPO = lambda m: m[1] + m[3] - (0 if CIL and not COR else PL)   # com cilindros o topo é a própria tábua
 
 if ESTUDIO:                 # poucos objetos, para se ver a estante
     M_BRANCO = mat_simple("ceramica_branca", (0.92, 0.90, 0.85), rough=0.55, coat=0.2)
@@ -391,7 +392,10 @@ bpy.ops.object.camera_add()
 cam = bpy.context.active_object; scene.camera = cam
 if opt["--view"] == "detalhe":
     # grande plano do conector duplo da frente mais alto (ou de um canto, se não houver)
-    if CIL:             # nó da frente entre duas prateleiras, no penúltimo nível
+    if COR:             # uma divisória do meio, onde a prateleira passa a direito, no penúltimo nível
+        q = max((p for p in panels if p[2] == "z" and X0 + 100 < p[0][0] < X0 + WIDTH - 100), key=lambda p: (p[0][2], -p[0][0]))
+        dx, dz = q[0][0] + T / 2, q[0][2] - T / 2 + 25
+    elif CIL:           # nó da frente entre duas prateleiras, no penúltimo nível
         q = max((q for q in POSTES if q[0][1] > D / 2 and X0 + 100 < q[0][0] < X0 + WIDTH - 100), key=lambda q: (q[0][2], -q[0][0]))
         dx, dz = q[0][0], q[0][2] - T / 2 + 25
     elif DUPLOS:

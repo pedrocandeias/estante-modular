@@ -152,7 +152,7 @@ export function legivel(texto) {
 // Peças marcadas "extra" em pecas.json entram mesmo sem quantidade no echo;
 // "qtd_de": "CAPAS" tira a quantidade da linha "CAPAS: n" do relatório, e
 // "depende_de": "CAPAS" põe a quantidade a 0 (não se gera) quando essa linha dá 0;
-// "estilo": "tabuas" só a mostra nessa versão da estante;
+// "estilo": "tabuas corridas" só a mostra nessas versões da estante;
 // "so_se": "capas" põe-na a 0 quando o parâmetro booleano capas está desligado.
 export function listaPecas(impressao, configPecas, scadTexto = "", contagens = {}, parametros = {}) {
   const desc = {};
@@ -164,7 +164,7 @@ export function listaPecas(impressao, configPecas, scadTexto = "", contagens = {
   // Uma peça que o .scad não conhece cairia no "else montagem()": só entra
   // se o nome aparecer no ficheiro.
   for (const p of configPecas || [])
-    if (p.extra && (!p.estilo || p.estilo === (parametros.estilo ?? "tabuas")) && !lista.some((x) => x.part === p.part) && scadTexto.includes(`"${p.part}"`))
+    if (p.extra && (!p.estilo || p.estilo.split(" ").includes(parametros.estilo ?? "tabuas")) && !lista.some((x) => x.part === p.part) && scadTexto.includes(`"${p.part}"`))
       lista.push({
         part: p.part,
         qtd: p.so_se && parametros[p.so_se] === false ? 0
@@ -253,6 +253,30 @@ export function recuoPrumos(k) {
   const livre = k.estilo === "barrotes" ? 2 : ladoFlange(k) / 2 - (k.cil_d / 2 + k.c + k.w);
   return Math.max(0, k.rodape_g + 2 - livre);
 }
+// Prateleiras corridas (estilo "corridas"): as contas do estante.scad (ap_rec, cor_min, cor_cortes).
+const corridas = (k) => k.estilo === "corridas";
+export const mangaCorrida = (k) => 2 * k.w + k.t;                    // XI: largura da manga da divisória
+// Quanto o apoio da ponta recua para dentro, a contar da aresta
+export const recuoApoio = (k) => (corridas(k) ? k.w + k.t / 2 : ladoFlange(k) / 2);
+// As linhas com os eixos dos apoios e as bordas das prateleiras, para qualquer versão sem caixas
+export const linhasComApoios = (mods, k) => comApoios(linhasDeModulos(mods), recuoApoio(k), corridas(k) ? recuoApoio(k) : undefined);
+// Onde se parte uma prateleira de a a b que passe do máximo: nos candidatos cs, o mais longe possível
+export function cortesCorridos(a, b, cs, max) {
+  const r = [];
+  while (b - a > max) {
+    const mais = cs.filter((x) => x > a + 0.01), ok = mais.filter((x) => x - a <= max);
+    if (!mais.length) break;
+    r.push((a = ok.length ? Math.max(...ok) : Math.min(...mais)));
+  }
+  return r;
+}
+// Tábuas da prateleira do nível i: [[x, comprimento]]. Nos níveis ímpares conta-se da direita.
+export function tabuasCorridas(ls, i, k) {
+  const { bordas: e, eixos } = ls[Math.max(i - 1, 0)], a = e[0] + k.w, b = e.at(-1) - k.w, cs = eixos.slice(1, -1), max = k.tabua_max ?? 2400;
+  const js = i % 2 === 0 ? cortesCorridos(a, b, cs, max) : cortesCorridos(-b, -a, cs.map((x) => -x), max).map((x) => -x).reverse();
+  const x = [a - 0.5, ...js, b + 0.5];
+  return x.slice(0, -1).map((q, n) => [q + 0.5, x[n + 1] - q - 1]);
+}
 export function linhasDeModulos(mods) {
   const ls = [];
   for (const m of mods) {
@@ -265,9 +289,9 @@ export function linhasDeModulos(mods) {
 // Junta a cada linha os eixos dos apoios (nas arestas; nas pontas, recuados meia flange, menos
 // quando há um apoio de baixo mesmo na aresta) e as bordas da prateleira que seguram: as
 // arestas, com as pontas a avançar meia flange onde o apoio está na aresta.
-export function comApoios(ls, F) {
+export function comApoios(ls, F, a = Math.ceil(F)) {
   ls.forEach((l, j) => {
-    const e = l.arestas, n = e.length - 1, baixo = j ? ls[j - 1].eixos : [], a = Math.ceil(F);
+    const e = l.arestas, n = e.length - 1, baixo = j ? ls[j - 1].eixos : [];
     l.eixos = e.map((x, i) => ((i > 0 && i < n) || baixo.some((q) => Math.abs(q - x) < 0.01) ? x : i === 0 ? x + F : x - F));
     l.bordas = e.map((x, i) => (Math.abs(l.eixos[i] - x) > 0.01 ? x : i === 0 ? x - a : i === n ? x + a : x));
   });
@@ -275,13 +299,16 @@ export function comApoios(ls, F) {
 }
 
 function apoioPrumos(mods, k) {
-  const F = ladoFlange(k) / 2, ls = comApoios(linhasDeModulos(mods), F), resultado = [];
+  const cor = corridas(k), F = cor ? mangaCorrida(k) : ladoFlange(k) / 2, ls = linhasComApoios(mods, k), resultado = [];
+  const perto = Math.ceil(2.5 * F);      // cor_min: os conectores de duas divisórias desalinhadas não se podem tocar
   for (let j = 1; j < ls.length; j++) {
     const e = ls[j - 1].bordas, baixo = ls[j - 1].eixos;
     ls[j].eixos.forEach((x, i) => {
-      const mau = x - F < e[0] - 0.01 || x + F > e.at(-1) + 0.01 ||
+      const alinhado = baixo.some((q) => Math.abs(q - x) < 0.01);
+      const mau = cor ? !alinhado && (x - F < e[0] - 0.01 || x + F > e.at(-1) + 0.01 || baixo.some((q) => Math.abs(q - x) < perto - 0.01))
+        : x - F < e[0] - 0.01 || x + F > e.at(-1) + 0.01 ||
         e.slice(1, -1).some((q) => Math.abs(x - q) > 0.01 && Math.abs(x - q) < F - 0.01);
-      const apoiado = baixo.some((q) => Math.abs(q - x) < 2 * F);
+      const apoiado = cor ? alinhado : baixo.some((q) => Math.abs(q - x) < 2 * F);
       resultado.push({ modulo: ls[j].mods[Math.min(i, ls[j].mods.length - 1)], x0: x - F, x1: x + F, tipo: "prumo",
         estado: mau ? "conflito" : apoiado ? "alinhado" : "calco" });
     });
@@ -289,17 +316,23 @@ function apoioPrumos(mods, k) {
   return resultado;
 }
 
+// Face de baixo da prateleira do nível i (cil_zb no estante.scad). Com prateleiras corridas, o
+// conector do topo ainda tem uma placa por cima da tábua.
+export function nivelPrateleira(ls, k) {
+  const n = ls.length, alt = ls[n - 1].z + ls[n - 1].a;
+  return (i) => (i === 0 ? k.p : i === n ? alt - k.t - (corridas(k) ? k.p : 0) : ls[i].z - k.t / 2);
+}
 // Retângulos da vista de frente: prateleiras e apoios [{x, z, l, a}]
 export function desenhoPrumos(mods, k) {
-  const F = ladoFlange(k) / 2, ls = comApoios(linhasDeModulos(mods), F), n = ls.length;
+  const cor = corridas(k), ls = linhasComApoios(mods, k), n = ls.length;
   if (!n) return { prateleiras: [], prumos: [] };
-  const alt = ls[n - 1].z + ls[n - 1].a;
-  const zb = (i) => (i === 0 ? k.p : i === n ? alt - k.t : ls[i].z - k.t / 2);
+  const zb = nivelPrateleira(ls, k);
   const prateleiras = [], prumos = [];
-  const larg = k.estilo === "barrotes" ? k.bar_x : k.cil_d;
+  const larg = cor ? k.t : k.estilo === "barrotes" ? k.bar_x : k.cil_d;
   for (let i = 0; i <= n; i++) {
     const e = ls[Math.max(i - 1, 0)].bordas;
-    for (let q = 0; q < e.length - 1; q++) prateleiras.push({ x: e[q] + 0.5, z: zb(i), l: e[q + 1] - e[q] - 1, a: k.t });
+    if (cor) for (const [x, l] of tabuasCorridas(ls, i, k)) prateleiras.push({ x, z: zb(i), l, a: k.t });
+    else for (let q = 0; q < e.length - 1; q++) prateleiras.push({ x: e[q] + 0.5, z: zb(i), l: e[q + 1] - e[q] - 1, a: k.t });
   }
   ls.forEach((l, j) => {
     const z = zb(j) + k.t + k.p;
@@ -317,6 +350,10 @@ export const peDeMadeira = (k) => !!k.pes && ["cilindros", "barrotes"].includes(
 export function desenhoPes(mods, k) {
   if (!k.pes || !mods.length) return [];
   const h = k.pes_h;
+  if (corridas(k)) {   // impressos, sob o conector de cada divisória de baixo: simples nas pontas, duplo no meio
+    const eixos = linhasComApoios(mods, k)[0].eixos, l = mangaCorrida(k);
+    return eixos.map((x, i) => (i === 0 || i === eixos.length - 1 ? { x: x - l / 2, z: -h, l, a: h } : { x: x - l, z: -h, l: 2 * l, a: h }));
+  }
   if (k.estilo && k.estilo !== "tabuas") {
     const larg = (k.estilo === "barrotes" ? k.bar_x : k.cil_d) + (peDeMadeira(k) ? 0 : 2 * (k.c + k.w));
     return comApoios(linhasDeModulos(mods), ladoFlange(k) / 2)[0].eixos.map((x) => ({ x: x - larg / 2, z: -h, l: larg, a: h }));

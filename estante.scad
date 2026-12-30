@@ -39,10 +39,17 @@
 //   "pe"                    placa sob a prateleira de baixo, a assentar no chão
 //   "ponteira"              remate no chão dos barrotes que fazem de pés (só com pes)
 //   "pe_baixo"              pé todo impresso, quando pes_h não chega para um de madeira
+// Versão com prateleiras corridas (estilo = "corridas"): uma só tábua por nível, que passa por
+// cima de várias divisórias, e os conectores das caixas a abraçar a aresta da prateleira.
+//   "ponta" | "ponta_espelho"  ponta da prateleira, com uma divisória (em baixo e no topo)
+//   "lado" | "lado_espelho"    ponta da prateleira, com uma divisória por cima e outra por baixo
+//   "te"                       a meio da prateleira, com uma divisória só de um lado
+//   "cruz"                     a meio da prateleira, com uma divisória por cima e outra por baixo
+//   "pe_simples" | "pe_duplo"  pés, sob as pontas e os tês de baixo (só com pes)
 // ============================================================
 
 /* [Versão] */
-estilo = "tabuas"; // [tabuas:Caixas de tábuas, cilindros:Prateleiras sobre cilindros, barrotes:Prateleiras sobre barrotes]
+estilo = "tabuas"; // [tabuas:Caixas de tábuas, corridas:Prateleiras corridas com divisórias, cilindros:Prateleiras sobre cilindros, barrotes:Prateleiras sobre barrotes]
 
 /* [Tábuas] */
 t   = 18;     // espessura das tábuas [mm]
@@ -121,6 +128,10 @@ bar_x = 30;   // largura do barrote, vista de frente [mm]
 bar_y = 50;   // fundo do barrote [mm]
 bar_g = 30;   // profundidade do encaixe que agarra o barrote [mm]
 
+/* [Prateleiras corridas] */
+// Uma prateleira mais comprida do que isto parte-se em duas, por cima de uma divisória.
+tabua_max = 2400;   // comprimento máximo de uma prateleira [mm]
+
 /* [Parafusos] */
 // O comprimento escolhe-se pela espessura das tábuas (ver screw_len, abaixo).
 // Furos escareados nas paredes exteriores, um por tábua em cada conector.
@@ -154,10 +165,12 @@ ZA = ZP + G;             // altura total do conector
 bt_d = D - w;            // base, tampo e laterais (y): à face na frente
 
 bar = estilo == "barrotes";
-cil = bar || estilo == "cilindros";     // prateleiras sobre apoios: cilindros ou barrotes
-assert(cil || estilo == "tabuas", "estilo desconhecido: usa tabuas, cilindros ou barrotes");
+cor = estilo == "corridas";             // prateleiras corridas, com divisórias em tábua
+apo = bar || estilo == "cilindros";     // prateleiras sobre apoios: cilindros ou barrotes
+cil = apo || cor;                       // uma só prateleira por nível (nas caixas são duas)
+assert(cil || estilo == "tabuas", "estilo desconhecido: usa tabuas, corridas, cilindros ou barrotes");
 assert(p >= 2 && w >= 2, "paredes demasiado finas");
-assert(cil || A > X1 + 10, "braços curtos demais");
+assert(apo || A > X1 + 10, "braços curtos demais");
 
 // ============================================================
 // Coordenadas locais do canto inferior-traseiro-esquerdo:
@@ -207,7 +220,7 @@ ZF = ZP + G/2;           // altura dos furos nas laterais e costas
 XI = w + t + w;          // largura do braço da lateral: parede interior engrossada para w (cabe o caixilho)
 ZI = ZA - 7;             // furo interior mais alto, longe da base (chave de fendas)
 
-assert(cil || cap_h + (head_d - screw_d)/2 <= w - 1, "caixilho da capa demasiado fundo para a parede");
+assert(apo || cap_h + (head_d - screw_d)/2 <= w - 1, "caixilho da capa demasiado fundo para a parede");
 assert(t >= 12, "tábuas com menos de 12 mm: os parafusos não têm onde pegar");
 
 // Parafuso: o maior comprimento comercial que não fura a tábua do outro lado.
@@ -308,7 +321,7 @@ module pe_alto(n, pes_h = pes_h) {
         if (n == 1) furo_pe(pe_fx - XI/2);
         else for (s = [-1, 1]) {
             furo_pe(s*pe_fx);
-            if (costas) furo_pe(s*(w + X1)/2);   // o canto com costas tem o furo 0,5 mm ao lado
+            if (costas && !cor) furo_pe(s*(w + X1)/2);   // o canto com costas tem o furo 0,5 mm ao lado
         }
     }
 }
@@ -402,11 +415,11 @@ if (!cil) for (m = MODS) {
     assert(m[2] >= 2*A + clip_len + 10, str("módulo ", m, ": largura mínima ", 2*A + clip_len + 10, " mm"));
     assert(m[3] >= 2*ZA + 20,           str("módulo ", m, ": altura mínima ", 2*ZA + 20, " mm"));
 }
-assert(cil || D >= 2*A + 20, str("profundidade mínima ", 2*A + 20, " mm"));
+assert(apo || D >= 2*A + 20, str("profundidade mínima ", 2*A + 20, " mm"));
 assert(!pes || pes_h >= 8, "pés demasiado baixos: mínimo 8 mm");
 assert(!rodape || (pes && pes_h >= rodape_h + 5), str("com um rodapé de ", rodape_h, " mm, a estante precisa de pés com pelo menos ", rodape_h + 5, " mm"));
-assert(!rodape || cil || rodape_g <= A - rod_f, str("rodapé demasiado grosso: máximo ", A - rod_f, " mm"));
-assert(!rodape || cil || D >= 3*A + 5, str("com rodapé, profundidade mínima ", 3*A + 5, " mm"));
+assert(!rodape || apo || rodape_g <= A - rod_f, str("rodapé demasiado grosso: máximo ", A - rod_f, " mm"));
+assert(!rodape || apo || D >= 3*A + 5, str("com rodapé, profundidade mínima ", 3*A + 5, " mm"));
 assert(parede_g >= 0, "a distância à parede não pode ser negativa");
 assert(cil || len(ERROS_APOIO) == 0, str(
     "um pé de um módulo de cima cai em cima de um conector de baixo ou fora do tampo; ",
@@ -436,10 +449,15 @@ FLy     = bar ? bar_ey + 4 : 2*(cil_a + head_d/2 + 2.5);              // fundo d
 FL      = bar ? 2*(bar_hx + head_d/2 + 5) : FLy;                      // largura da placa (x)
 bar_a   = FLy/2 - head_d/2 - 2.5;            // furos à esquerda em y = a, -b; à direita em y = b, -a
 bar_b   = bar_a - 8.5;
-ap_nome = bar ? "barrote" : "cilindro";
+ap_nome = cor ? "divisória" : bar ? "barrote" : "cilindro";
 ap_g    = bar ? bar_g : cil_g;
 ap_ly   = bar ? bar_y : cil_d;               // madeira que o parafuso lateral atravessa
 junta   = 1;                                 // folga entre duas prateleiras topo a topo
+// Prateleiras corridas: tábuas e divisórias entre a parede da frente e a de trás dos conectores
+cor_d   = D - 2*w;
+cor_yf  = (w + A)/2;                         // furos, a contar da face de fora
+cor_min = ceil(2.5*XI);                      // distância entre duas divisórias desalinhadas, na mesma prateleira
+ap_rec  = cor ? w + t/2 : FL/2;              // quanto o apoio da ponta recua para dentro
 
 module placa_flange() {
     k = 0.6;
@@ -508,7 +526,7 @@ module ponteira() {
 }
 // Um pé de madeira precisa do copo, da ponteira e de 10 mm à vista entre os dois. Abaixo
 // disso é uma só peça impressa: a placa do chão com um bloco maciço por baixo do apoio.
-pe_madeira = cil && pes && pes_h >= ap_g + pt_g + p + 10;
+pe_madeira = apo && pes && pes_h >= ap_g + pt_g + p + 10;
 module pe_baixo() {
     module f(d) if (bar) offset(r = 2) square([bar_ex - 4 + 2*d, bar_ey - 4 + 2*d], center = true);
                 else circle(r = cil_re + d, $fn = 64);
@@ -553,35 +571,60 @@ CL = !cil ? [] :
 CN = len(CL);
 CALT = CN > 0 ? CL[CN-1][0] + CL[CN-1][1] : 0;
 // Face de baixo da prateleira do nível k (0 = chão, CN = topo)
-function cil_zb(k) = k == 0 ? p : k == CN ? CALT - t : CL[k][0] - t/2;
+// (com prateleiras corridas, o conector do topo ainda tem uma placa por cima da tábua)
+function cil_zb(k) = k == 0 ? p : k == CN ? CALT - t - (cor ? p : 0) : CL[k][0] - t/2;
 // Arestas que partem a prateleira do nível k: as da linha que a segura
 function cil_arestas(k) = CL[max(k - 1, 0)][2];
 // Eixos dos apoios da linha j: nas arestas; nas pontas, recuados para dentro, menos quando há
 // um apoio de baixo mesmo na aresta: aí ficam os dois no mesmo eixo.
 function cil_xs(j) = let(e = CL[j][2], n = len(e) - 1, b = j > 0 ? cil_xs(j - 1) : [])
     [for (i = [0:n]) (i > 0 && i < n) || len([for (q = b) if (abs(q - e[i]) < 0.01) 1]) > 0 ? e[i]
-                     : i == 0 ? e[0] + FL/2 : e[n] - FL/2];
-// Pontas da prateleira do nível k: avançam meia flange onde o apoio que a segura está na aresta
-function cil_pontas(k) = let(e = cil_arestas(k), n = len(e) - 1, x = cil_xs(max(k - 1, 0)), a = ceil(FL/2))
+                     : i == 0 ? e[0] + ap_rec : e[n] - ap_rec];
+// Pontas da prateleira do nível k: avançam meia flange onde o apoio que a segura está na aresta.
+// Com prateleiras corridas são as faces de fora dos conectores: a tábua começa w mais dentro.
+function cil_pontas(k) = let(e = cil_arestas(k), n = len(e) - 1, x = cil_xs(max(k - 1, 0)), a = cor ? ap_rec : ceil(FL/2))
     [x[0] < e[0] + 0.01 ? e[0] - a : e[0], x[n] > e[n] - 0.01 ? e[n] + a : e[n]];
 function cil_z0(j) = cil_zb(j) + t + p;
 function cil_len(j) = cil_zb(j + 1) - p - cil_z0(j);
 // Com rodapé, os apoios de trás avançam até a ponteira (ou o pé baixo) ficar à frente dele
-cil_rec = rodape ? max(0, rodape_g + rod_f - (FLy/2 - (bar ? bar_ey/2 : cil_re))) : 0;
+cil_rec = rodape && apo ? max(0, rodape_g + rod_f - (FLy/2 - (bar ? bar_ey/2 : cil_re))) : 0;
 CIL_YS = [FLy/2 + cil_rec, D - FLy/2];
 CIL_PRUMOS = [for (j = [0:1:CN-1], x = cil_xs(j)) [j, x]];
 // Pés: o mesmo apoio, da ponteira (no chão, z = -pes_h) ao copo por baixo da prateleira de baixo
 CIL_PES = pe_madeira ? cil_xs(0) : [];
 cil_pe_len = pes_h - p;
-CIL_PRATS = [for (k = [0:1:cil ? CN : -1]) let(e = cil_arestas(k), n = len(e) - 1, b = cil_pontas(k)) for (i = [0:1:n-1])
+// Prateleiras corridas: a tábua só se parte quando passa de tabua_max, e sempre por cima de uma
+// divisória (no chão, por baixo de uma). Cada tábua vai o mais longe que puder.
+function tem(l, x) = len([for (q = l) if (abs(q - x) < 0.01) 1]) > 0;
+function cor_cortes(a, b, cs) = b - a <= tabua_max ? [] :
+    let(ok = [for (x = cs) if (x > a + 0.01 && x - a <= tabua_max) x], mais = [for (x = cs) if (x > a + 0.01) x])
+    len(mais) == 0 ? [] : let(x = len(ok) > 0 ? max(ok) : min(mais)) concat([x], cor_cortes(x, b, cs));
+// Nos níveis ímpares conta-se a partir da direita, para as juntas não ficarem todas na mesma coluna.
+function cor_juntas(k) = let(b = cil_pontas(k), x = cil_xs(max(k - 1, 0)), cs = [for (i = [1:1:len(x)-2]) x[i]])
+    k % 2 == 0 ? cor_cortes(b[0] + w, b[1] - w, cs)
+               : let(r = cor_cortes(w - b[1], -b[0] - w, [for (q = cs) -q])) [for (i = [len(r)-1:-1:0]) -r[i]];
+CIL_PRATS = cor ? [for (k = [0:1:CN]) let(b = cil_pontas(k), x = concat([b[0] + w - junta/2], cor_juntas(k), [b[1] - w + junta/2]))
+                      for (i = [0:1:len(x)-2]) [k, x[i] + junta/2, x[i+1] - x[i] - junta]]
+          : [for (k = [0:1:cil ? CN : -1]) let(e = cil_arestas(k), n = len(e) - 1, b = cil_pontas(k)) for (i = [0:1:n-1])
                 let(x0 = i == 0 ? b[0] : e[i], x1 = i == n - 1 ? b[1] : e[i+1]) [k, x0 + junta/2, x1 - x0 - junta]];
+// Divisórias que assentam na prateleira do nível k, e as que a seguram
+function cor_up(k) = k < CN ? cil_xs(k) : [];
+function cor_dn(k) = k > 0 ? cil_xs(k - 1) : [];
+// Nós: [nível, eixo da divisória, ponta da prateleira (-1 esquerda, 1 direita, 0 a meio), divisória por cima?, por baixo?]
+COR_NOS = !cor ? [] : [for (k = [0:1:CN]) let(u = cor_up(k), d = cor_dn(k), b = cil_pontas(k))
+              for (x = concat(d, [for (q = u) if (!tem(d, q)) q]))
+                  [k, x, abs(x - b[0] - ap_rec) < 0.01 ? -1 : abs(x - b[1] + ap_rec) < 0.01 ? 1 : 0, tem(u, x), tem(d, x)]];
 
 // Apoio dos cilindros de cima: em cima de um de baixo; a meio de uma tábua (verga);
 // ou, erro, com a flange a apanhar uma junta fora do centro ou fora da prateleira.
-function cil_mau(j, x) = let(e = cil_arestas(j), n = len(e) - 1, b = cil_pontas(j))
+// Com prateleiras corridas o conector abraça a tábua: uma divisória de cima ou fica no eixo de
+// uma de baixo, ou longe o bastante para os dois conectores não se tocarem.
+function cil_mau(j, x) = cor ? cor_mau(j, x) : let(e = cil_arestas(j), n = len(e) - 1, b = cil_pontas(j))
     x - FL/2 < b[0] - 0.01 || x + FL/2 > b[1] + 0.01 ||
     len([for (i = [1:1:n-1]) if (abs(x - e[i]) > 0.01 && abs(x - e[i]) < FL/2 - 0.01) 1]) > 0;
-function cil_apoiado(j, x) = len([for (q = cil_xs(j - 1)) if (abs(q - x) < FL) 1]) > 0;
+function cor_mau(j, x) = let(b = cil_pontas(j), d = cil_xs(j - 1))
+    !tem(d, x) && (x - XI < b[0] - 0.01 || x + XI > b[1] + 0.01 || len([for (q = d) if (abs(q - x) < cor_min - 0.01) 1]) > 0);
+function cil_apoiado(j, x) = cor ? tem(cil_xs(j - 1), x) : len([for (q = cil_xs(j - 1)) if (abs(q - x) < FL) 1]) > 0;
 // módulo à direita do cilindro (ou o último), para as mensagens
 function cil_mod(j, i) = let(e = CL[j][2], k = min(i, len(e) - 2)) [e[k], CL[j][0], e[k+1] - e[k], CL[j][1]];
 CIL_ERROS = [for (j = [1:1:CN-1]) let(xs = cil_xs(j)) for (i = [0:1:len(xs)-1])
@@ -589,7 +632,21 @@ CIL_ERROS = [for (j = [1:1:CN-1]) let(xs = cil_xs(j)) for (i = [0:1:len(xs)-1])
 CIL_MEIO  = [for (j = [1:1:CN-1]) let(xs = cil_xs(j)) for (i = [0:1:len(xs)-1])
                 if (!cil_mau(j, xs[i]) && !cil_apoiado(j, xs[i])) [cil_mod(j, i), xs[i]]];
 
-if (cil) {
+if (cor) {
+    assert(len(modulos) == 0, "com prateleiras corridas a composição faz-se por linhas (modulos não é suportado)");
+    assert(tabua_max >= 300, "tábua curta demais: o comprimento máximo de uma prateleira tem de ser 300 mm ou mais");
+    for (m = MODS)
+        assert(m[2] >= 4*XI + 20, str("módulo ", m, ": largura mínima ", ceil(4*XI + 20), " mm"));
+    for (j = [0:1:CN-1])
+        assert(cil_len(j) >= 2*G + 20, str("módulo ", cil_mod(j, 0), ": altura mínima ",
+            ceil(CL[j][1] - cil_len(j) + 2*G + 20), " mm"));
+    for (q = CIL_PRATS)
+        assert(q[2] <= tabua_max + 0.01, str("uma prateleira fica com ", arred(q[2]), " mm sem uma divisória onde a partir: o máximo é ", tabua_max, " mm"));
+    assert(len(CIL_ERROS) == 0, str(
+        "uma divisória de cima fica demasiado perto de uma de baixo ou fora da prateleira de baixo; ",
+        "alinha as arestas ou afasta-as pelo menos ", cor_min, " mm. [módulo, x]: ", CIL_ERROS));
+}
+if (apo) {
     assert(len(modulos) == 0, "com cilindros ou barrotes a composição faz-se por linhas (modulos não é suportado)");
     assert(bar || cil_d >= 18, "cilindros demasiado finos: mínimo 18 mm");
     assert(!bar || (bar_x >= 20 && bar_y >= 25), "barrotes demasiado finos: mínimo 20 mm de largura e 25 mm de fundo");
@@ -603,6 +660,54 @@ if (cil) {
     assert(len(CIL_ERROS) == 0, str(
         "um ", ap_nome, " de cima cai ao lado de uma junta entre prateleiras ou fora da prateleira de baixo; ",
         "alinha as arestas ou afasta-as pelo menos ", ceil(FL/2), " mm. [módulo, x]: ", CIL_ERROS));
+}
+
+// ------------------------------------------------------------
+// Prateleiras corridas: o conector é um grampo que entra pela aresta da prateleira, por trás ou
+// pela frente, e a abraça por cima e por baixo, com uma manga para cada divisória. A madeira
+// continua a assentar em madeira: divisória -> placa p -> prateleira -> placa p -> divisória.
+// fim: a prateleira acaba aqui (vértice exterior na origem, como nos cantos das caixas);
+// senão passa a direito, e a peça fica centrada no eixo da divisória.
+// dupla: divisória por cima e por baixo; senão só por cima, com a placa do pé por baixo.
+// Local: y=0 é a face de fora (atrás); a prateleira fica em z de p a p+t.
+// A mesma peça serve à frente rodada meia volta (te, cruz) ou espelhada (ponta, lado), e a que
+// só tem divisória por baixo é a de cima virada ao contrário.
+// ------------------------------------------------------------
+module no_cor(fim, dupla) {
+    x0 = fim ? 0 : -XI/2;                        // manga da divisória
+    // parafusos da prateleira, por baixo: pela placa do pé (onde depois entra o pé), ou pelas
+    // abas ao lado da manga de baixo
+    fx = fim ? [dupla ? 1.25*XI : pe_fx] : dupla ? [-0.75*XI, 0.75*XI] : [-pe_fx, pe_fx];
+    difference() {
+        union() {
+            translate([fim ? 0 : -XI, 0, 0]) cbox([fim ? 1.5*XI : 2*XI, A, ZP]);
+            translate([x0, 0, dupla ? -G : 0]) cbox([XI, A, ZA + (dupla ? G : 0)]);
+        }
+        tabua_cut([fim ? w : -BIG/2, w, p], [BIG, BIG, t]);
+        tabua_cut([x0 + w, w, ZP], [t, BIG, BIG]);
+        if (dupla) tabua_cut([x0 + w, w, -BIG], [t, BIG, BIG]);
+        for (x = fx) furo_z(x, cor_yf);
+        for (z = dupla ? [0, 1] : [0]) translate([0, 0, z*ZP]) mirror([0, 0, z]) {
+            translate([x0, 0, 0]) furo_x(cor_yf, fim ? ZF : ZI);   // na ponta, por fora
+            furo_xi(x0 + XI, cor_yf, ZI);
+        }
+    }
+}
+module cor_conectores() {
+    for (q = COR_NOS, sy = [0, 1]) {
+        b = cil_pontas(q[0]);
+        translate([q[2] < 0 ? b[0] : q[2] > 0 ? b[1] : q[1], sy*D, cil_zb(q[0]) - p])
+            mirror([q[2] > 0 ? 1 : 0, 0, 0]) mirror([0, sy, 0])
+            translate([0, 0, q[3] ? 0 : ZP]) mirror([0, 0, q[3] ? 0 : 1]) no_cor(q[2] != 0, q[3] && q[4]);
+    }
+    // pés: como nas caixas, sob a placa de cada conector de baixo; com rodapé, os de trás
+    // ficam à frente do conector, direitos à prateleira
+    if (pes) for (q = COR_NOS) if (q[0] == 0) {
+        for (sy = rodape ? [1] : [0, 1]) translate([q[1], sy ? D - cor_yf : cor_yf, 0])
+            mirror([q[2] > 0 ? 1 : 0, 0, 0]) mirror([0, 0, 1]) pe_alto(q[2] != 0 ? 1 : 2);
+        if (rodape) translate([q[1], pe_ty, p])
+            mirror([q[2] > 0 ? 1 : 0, 0, 0]) mirror([0, 0, 1]) pe_alto(q[2] != 0 ? 1 : 2, pes_h + p);
+    }
 }
 
 // sy: 0 trás, 1 frente. O furo lateral de baixo/cima fica virado para o meio da prateleira.
@@ -625,22 +730,30 @@ module cil_tabuas() {
     echo("PES", pes ? pes_h : 0); echo("PARAMS", [D, t, w, p, A]);
     // Furos, para o guia (web/guia.js): [placa por baixo da tábua, placa por cima, raio do copo,
     // altura do furo lateral por baixo e por cima da tábua, a contar dela, idem na ponteira, parafuso]
-    echo("GUIA", [bar ? [for (s = [-1, 1], y = [bar_a, -bar_b]) [s*bar_hx, s*y]]  : [for (x = [-1, 1], y = [-1, 1]) [x*cil_a, y*cil_b]],
+    // Com prateleiras corridas: [furo da ponta e do tê na placa de baixo [x a contar do eixo, y], idem nas abas
+    // do lado e da cruz, furos das divisórias [y, z por fora, z por dentro] a contar da face da
+    // placa, meia largura da manga, parafuso, parafuso do pé]
+    if (cor) echo("GUIA", [[pe_fx, cor_yf], [0.75*XI, cor_yf], [cor_yf, ZF - ZP, ZI - ZP], XI/2, screw_len, pe_screw]);
+    if (cor && rodape) echo("PES_TRAS", [pe_ty, p, pe_tscrew]);
+    if (!cor) echo("GUIA", [bar ? [for (s = [-1, 1], y = [bar_a, -bar_b]) [s*bar_hx, s*y]]  : [for (x = [-1, 1], y = [-1, 1]) [x*cil_a, y*cil_b]],
                   bar ? [for (s = [-1, 1], y = [bar_a, -bar_b]) [-s*bar_hx, s*y]] : [for (x = [-1, 1], y = [-1, 1]) [x*cil_b, y*cil_a]],
                   bar ? bar_ey/2 : cil_re, p + (bar ? bar_g/2 : 0.65*cil_g), p + (bar ? bar_g/2 : 0.35*cil_g), p + pt_g/2, screw_len]);
-    echo("APOIOS", [ap_ly, FL, [for (k = [0:1:CN]) cil_zb(k)], [for (j = [0:1:CN-1]) CL[j][0]]]);
+    echo("APOIOS", [cor ? cor_d : ap_ly, cor ? 2*XI : FL, [for (k = [0:1:CN]) cil_zb(k)], [for (j = [0:1:CN-1]) CL[j][0]]]);
     for (m = MODS) echo("MODULO", m);
     if (len(linhas) > 0) echo("COMPOSICAO", [largura_total, altura_total, linhas]);
     color("BurlyWood") {
         for (q = CIL_PRATS) {
-            o = [q[1], 0, cil_zb(q[0])]; s = [q[2], D, t];
+            o = [q[1], cor ? w : 0, cil_zb(q[0])]; s = [q[2], cor ? cor_d : D, t];
             echo("TABUA", [o, s, "x"]);
             translate(o) cube(s);
         }
         for (q = concat([for (q = CIL_PRUMOS) [q[1], cil_z0(q[0]), cil_len(q[0])]],
                         [for (x = CIL_PES) [x, p - pes_h, cil_pe_len]]), y = CIL_YS) {
             o = [q[0], y, q[1]];
-            if (bar) {
+            if (cor) {
+                od = [q[0] - t/2, w, q[1]]; sd = [t, cor_d, q[2]];
+                if (y == CIL_YS[0]) { echo("TABUA", [od, sd, "z"]); translate(od) cube(sd); }
+            } else if (bar) {
                 ob = o - [bar_x/2, bar_y/2, 0]; sb = [bar_x, bar_y, q[2]];
                 echo("BARROTE", [ob, sb, "z"]);
                 translate(ob) cube(sb);
@@ -664,7 +777,7 @@ esq_l = 40;                                  // largura
 esq_t = 6;                                   // espessura das abas
 esq_h = 46;                                  // altura da aba da parede
 esq_f = 12;                                  // reforço do canto interior
-esq_y = cil ? parede_g : costas ? 0 : parede_g + w;   // onde começa a prateleira
+esq_y = apo ? parede_g : costas && !cor ? 0 : parede_g + w;   // onde começa a prateleira
 esq_c = esq_y + 40;                          // comprimento da aba de cima
 esq_fy = max(esq_y + 26, esq_t + esq_f + 6); // furos da prateleira
 esq_fz = 28;                                 // furo da parede
@@ -686,7 +799,12 @@ module esquadro() {
 }
 // Níveis: [z da face de baixo da prateleira, [[x0, x1] livres entre conectores, por tábua]]
 ESQ_ZS = cil ? [for (k = [1:1:CN]) cil_zb(k)] : [for (i = [0:1:NM-1]) let(z = mtop(MODS[i])) if (len([for (j = [0:1:i-1]) if (mtop(MODS[j]) == z) 1]) == 0) z];
-function esq_livres(i) = cil
+function ordena(v) = len(v) <= 1 ? v : let(r = [for (i = [1:1:len(v)-1]) v[i]])
+    concat(ordena([for (x = r) if (x < v[0]) x]), [v[0]], ordena([for (x = r) if (x >= v[0]) x]));
+function esq_livres(i) = cor   // entre os conectores, os das divisórias de baixo e os das de cima
+    ? let(d = cor_dn(i + 1), xs = ordena(concat(d, [for (q = cor_up(i + 1)) if (!tem(d, q)) q])))
+        [for (q = [0:1:len(xs)-2]) [xs[q] + XI, xs[q+1] - XI]]
+    : cil
     ? let(e = cil_arestas(i + 1), n = len(e) - 1, b = cil_pontas(i + 1)) [for (q = [0:1:n-1]) [(q == 0 ? b[0] : e[q]) + FL, (q == n-1 ? b[1] : e[q+1]) - FL]]
     : [for (m = MODS) if (mtop(m) == ESQ_ZS[i])    // com fundo, o grampo do meio também ocupa lugar
         each costas ? let(k = nclips(m), c0 = m[2]/(k + 1)) [[m[0] + A, m[0] + c0 - clip_len/2], [m[0] + k*c0 + clip_len/2, mright(m) - A]]
@@ -715,7 +833,7 @@ module at_corner(X, Z, sx, sy, sz) {
     translate([X, sy*D, Z]) mirror([sx,0,0]) mirror([0,sy,0]) mirror([0,0,sz]) children();
 }
 
-module conectores() { if (cil) cil_conectores(); else tab_conectores(); esquadros(); }
+module conectores() { if (cor) cor_conectores(); else if (cil) cil_conectores(); else tab_conectores(); esquadros(); }
 module tabuas()     { if (cil) cil_tabuas();     else tab_tabuas(); }
 
 // Cantos no chão, que levam pés
@@ -872,19 +990,67 @@ module cil_relatorio() {
     echo(str("Estante: ", LARG, " x ", D, " x ", ALT, " mm"));
 }
 
-if (cil) cil_relatorio(); else tab_relatorio();
+// --- Com prateleiras corridas
+module cor_relatorio() {
+    cortes = concat([for (q = CIL_PRATS) ["prateleira", arred(q[2]), cor_d]],
+                    [for (q = CIL_PRUMOS) ["divisória", arred(cil_len(q[0])), cor_d]]);
+    lista  = [for (u = unicos(cortes)) [conta(cortes, u), u[0], u[1], u[2]]];
+    area   = soma([for (q = cortes) q[1] * q[2]]) / 1e6;
+    function n(fim, dupla) = len([for (q = COR_NOS) if ((q[2] != 0) == fim && (q[3] && q[4]) == dupla) 1]);
+    nc = n(true, false); nl = n(true, true); nt = n(false, false); nx = n(false, true);
+    n1 = len([for (q = COR_NOS) if (q[0] == 0 && q[2] != 0) 1]);   // pés simples e duplos, por fila (frente ou trás)
+    n2 = len([for (q = COR_NOS) if (q[0] == 0 && q[2] == 0) 1]);
+    // Furos [parafusos, caixilhos com capa]: cada manga tem dois furos e usa-se um
+    f = 2 * (nc*[2, 2] + nl*[3, 4] + nt*[3, 2] + nx*[4, 4]);
+    echo(str("LISTA DE CORTE (", t, " mm, comprimento no sentido do veio):"));
+    for (q = lista) echo(str("  ", q[0], " x ", q[1], "  ", q[2], " x ", q[3]));
+    for (q = lista) echo("CORTE", q);
+    echo(str("  área: ", round(area * 100) / 100, " m2 (sem desperdício)"));
+    echo("  sem costas: fixar a estante à parede (não tem travamento diagonal)");
+    echo(str("  módulos: ", NM));
+    for (m = MODS) if (m[2] > VAO_MAX)
+        echo(str("AVISO: módulo ", m, ": prateleira de ", m[2], " mm verga com livros (máx. ~", VAO_MAX, " mm em ", t, " mm)"));
+    for (q = CIL_MEIO)
+        echo(str("AVISO: módulo ", q[0], ": a divisória em x=", arred(q[1]),
+                 " assenta a meio de uma prateleira, que verga com o peso de cima; alinha-a com uma da fila de baixo"));
+    echo(str("IMPRESSÃO: ponta=", nc, " ponta_espelho=", nc, " lado=", nl, " lado_espelho=", nl, " te=", 2*nt, " cruz=", 2*nx,
+             pes ? str(" pe_simples=", (rodape ? 1 : 2)*n1, " pe_duplo=", (rodape ? 1 : 2)*n2) : "",
+             rodape ? str(" pe_simples_tras=", n1, " pe_duplo_tras=", n2) : "", parede ? str(" esquadro=", len(ESQ)) : ""));
+    f_tras = furos && rodape ? n1 + 2*n2 : 0;
+    f_pes = furos && pes ? 2*n1 + 4*n2 - f_tras : 0;
+    echo(str("PARAFUSOS 3,5 x ", screw_len, " (máx.): ", (furos ? f[0] : 0) - f_pes));
+    if (pes) echo(str("PARAFUSOS 3,5 x ", pe_screw, rodape ? " (nos pés da frente): " : " (nos pés): ", f_pes));
+    if (rodape) echo(str("PARAFUSOS 3,5 x ", pe_tscrew, " (nos pés de trás): ", f_tras));
+    esq_relatorio();
+    echo(str("CAPAS (máx.): ", capas && furos ? f[1] : 0));
+    echo(str("Estante: ", LARG, " x ", D, " x ", ALT, " mm"));
+}
+
+if (cor) cor_relatorio(); else if (cil) cil_relatorio(); else tab_relatorio();
 
 // ============================================================
 // Saída
 // ============================================================
-if      (cil && !bar && part == "flange") flange();
+if      (apo && !bar && part == "flange") flange();
 else if (bar && part == "encaixe")       encaixe();
-else if (cil && part == "pe")            { if (bar) placa_encaixe(); else placa_flange(); }
-else if (cil && part == "ponteira")      ponteira();
-else if (cil && part == "pe_baixo")      pe_baixo();
+else if (apo && part == "pe")            { if (bar) placa_encaixe(); else placa_flange(); }
+else if (apo && part == "ponteira")      ponteira();
+else if (apo && part == "pe_baixo")      pe_baixo();
 else if (part == "esquadro")             rotate([0, -90, 0]) translate([esq_l/2, 0, 0]) esquadro();
 else if (part == "conectores")           conectores();
 else if (part == "tabuas")               tabuas();
+else if (cor && part == "ponta")         print_frente() no_cor(true, false);
+else if (cor && part == "ponta_espelho") mirror([1,0,0]) print_frente() no_cor(true, false);
+else if (cor && part == "lado")          print_frente() no_cor(true, true);
+else if (cor && part == "lado_espelho")  mirror([1,0,0]) print_frente() no_cor(true, true);
+else if (cor && part == "te")            print_frente() no_cor(false, false);
+else if (cor && part == "cruz")          print_frente() no_cor(false, true);
+else if (cor && part == "pe_simples")      pe_alto(1);
+else if (cor && part == "pe_duplo")        pe_alto(2);
+else if (cor && part == "pe_simples_tras") pe_alto(1, pes_h + p);
+else if (cor && part == "pe_duplo_tras")   pe_alto(2, pes_h + p);
+else if (cor && part == "capa")          capa();
+else if (cor && part == "capas")         capas_placa();
 else if (cil)                            { assert(part == "montagem", str("a peça ", part, " não existe na versão com ", ap_nome, "s")); montagem(); }
 else if (part == "canto")                print_tras() canto3();
 else if (part == "canto_espelho")        mirror([1,0,0]) print_tras() canto3();
@@ -901,4 +1067,5 @@ else if (part == "pe_duplo_tras")        pe_alto(2, pes_h + p);
 else if (part == "capa")                 capa();
 else if (part == "capas")                capas_placa();
 else if (part == "flange" || part == "encaixe" || part == "pe" || part == "ponteira" || part == "pe_baixo") echo("só nas versões com cilindros ou barrotes");
+else if (part == "ponta" || part == "ponta_espelho" || part == "lado" || part == "lado_espelho" || part == "te" || part == "cruz") echo("só na versão com prateleiras corridas");
 else                                     montagem();
