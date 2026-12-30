@@ -167,6 +167,8 @@ body[data-versao="barrotes"] [data-cena="barrotes"] { opacity: 1; }
 
 /* Vistas */
 .painel { min-width: 0; }
+.canto { margin-top: 1.2rem; }
+.canto .campos { margin-top: 0.8rem; }
 .modos { display: flex; gap: 1.25rem; margin-bottom: 0.6rem; }
 .modos button { font: 500 0.95rem/1 var(--letra); color: var(--suave); background: none; border: 0; border-bottom: 2px solid transparent; padding: 0.45rem 0; cursor: pointer; }
 .modos button:hover { color: var(--tinta); }

@@ -122,6 +122,11 @@
       "descricao_en": "Wall fixing, under the shelves. Print with 6 perimeters"
     },
     {
+      "part": "uniao",
+      "descricao": "União das duas estantes no canto, feita para o ângulo escolhido",
+      "descricao_en": "Joins the two shelves at the corner, made for the chosen angle"
+    },
+    {
       "part": "capa",
       "descricao": "Tampa de um parafuso, entra à pressão no caixilho",
       "descricao_en": "Cover for one screw, press-fits into the recess",

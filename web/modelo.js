@@ -120,6 +120,43 @@ export function interpretarRelatorio(linhas) {
   return { corte, impressao, parafusos, contagens, dimensoes, avisos };
 }
 
+// Duas estantes num canto: o modelo corre uma vez por cada uma e as listas somam-se. As tábuas,
+// os módulos e as etiquetas ficam os da primeira; os da segunda vão à parte (ver web/app.js).
+export function juntarEchos(a, b) {
+  const somar = (xs, chave, novo) => {
+    const r = [];
+    for (const x of xs) {
+      const k = chave(x), igual = r.find((y) => chave(y) === k);
+      if (igual) igual.qtd += x.qtd; else r.push(novo ? novo(x) : { ...x });
+    }
+    return r;
+  };
+  const contada = (l) => { const m = l.match(/^(.*?)(\d+(?:[.,]\d+)?)(\D*)$/); return m ? { k: m[1] + "#" + m[3], antes: m[1], qtd: Number(m[2].replace(",", ".")), depois: m[3] } : { k: l, antes: l, qtd: NaN, depois: "" }; };
+  const linhas = (xs) => somar(xs.map(contada), (x) => x.k).map((x) => (Number.isNaN(x.qtd) ? x.antes : `${x.antes}${Math.round(x.qtd * 100) / 100}${x.depois}`));
+  const unicos = (xs) => [...new Set(xs)];
+  return {
+    ...a,
+    relatorio: [...a.relatorio, "", "SEGUNDA ESTANTE", ...b.relatorio],
+    corte: {
+      ...a.corte,
+      pecas: somar([...a.corte.pecas, ...b.corte.pecas], (p) => `${p.nome}|${p.a}|${p.b}`),
+      notas: linhas([...a.corte.notas, ...b.corte.notas]),
+      avisos: unicos([...a.corte.avisos, ...b.corte.avisos]),
+      modulos: a.corte.modulos === null ? null : a.corte.modulos + (b.corte.modulos || 0),
+    },
+    impressao: somar([...a.impressao, ...b.impressao], (p) => p.part),
+    parafusos: linhas([...a.parafusos, ...b.parafusos]),
+    contagens: Object.fromEntries(unicos([...Object.keys(a.contagens), ...Object.keys(b.contagens)]).map((k) => [k, (a.contagens[k] || 0) + (b.contagens[k] || 0)])),
+    avisos: unicos([...a.avisos, ...b.avisos]),
+  };
+}
+// Onde fica a segunda estante de um canto, nas coordenadas da primeira: a ponta dela (x = 0)
+// toca na ponta x da primeira pela aresta da frente (y = D), e as costas fazem o ângulo ang.
+export function lugarSegunda(x, D, ang) {
+  const a = (ang * Math.PI) / 180, r = D / Math.tan(a / 2);
+  return { x: x + r - Math.cos(a) * r, y: Math.sin(a) * r, roda: Math.PI - a };
+}
+
 // Erros e avisos do OpenSCAD (asserts, sintaxe...)
 export function lerErros(texto) {
   return texto.split(/\r?\n/).filter((l) => /^(ERROR|WARNING|TRACE)\b/.test(l.trim()));

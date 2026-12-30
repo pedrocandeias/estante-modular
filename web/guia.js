@@ -2,7 +2,7 @@
 // Os desenhos saem do próprio estante.scad: os passos usam uma estante pequena, com as mesmas
 // tábuas e conectores; as peças, as quantidades e a ordem das linhas são as da estante pedida.
 import { T, LOCAL, doModelo } from "./idioma.js";
-import { argumentos, lerEchos, lerErros, mensagemErro, CHAVES_COMPOSICAO } from "./modelo.js";
+import { argumentos, lerEchos, lerErros, mensagemErro, CHAVES_COMPOSICAO, juntarEchos, lugarSegunda } from "./modelo.js";
 import { Desenhador, MADEIRA, PLASTICO, METAL, APAGADO, caixa, cilindro, parafuso, porParafuso, mover, lerStl, geometria, separar } from "./desenho.js";
 import { comLetras, planoDeCorte, lerMedidas, ORIGEM } from "./corte.js";
 import { area, compras, desenhos, grandes, naLoja } from "./plano.js";
@@ -36,16 +36,18 @@ const echos = async (v) => lerEchos(await correr(v, "tabuas", "/estante.echo"));
 const stl = async (v, part) => lerStl(await correr(v, part, `/${part}.stl`));
 
 function lerEndereco() {
-  const v = {};
+  const v = {}, seg = {};
   let cor = "#ea8570", loja = ORIGEM;
   for (const [k, x] of new URLSearchParams(location.hash.slice(1))) {
     if (k === "cor") { if (/^[0-9a-f]{6}$/i.test(x)) cor = `#${x}`; }
     else if (k === "corte") loja = lerMedidas(x) || ORIGEM;
     else if (k === "custos") continue;   // só interessa à página
     else if (k === "linhas") { try { v.linhas = JSON.parse(x); } catch { /* fica a do modelo */ } }
+    else if (k === "linhas2") { try { seg.linhas = JSON.parse(x); } catch { /* fica a de origem */ } }
+    else if (k === "largura2") seg.largura_total = Number(x);
     else if (/^\w+$/.test(k)) v[k] = x === "true" ? true : x === "false" ? false : x !== "" && Number.isFinite(Number(x)) ? Number(x) : x;
   }
-  return { v, cor, loja };
+  return { v, seg, cor, loja };
 }
 
 // ---- Folhas e figuras ------------------------------------------
@@ -437,6 +439,53 @@ const FERRAMENTAS = [
   [T("Lápis", "Pencil"), '<path d="M18 82l5-19 44-44 14 14-44 44zM23 63l14 14M60 26l14 14"/>'],
   [T("Nível", "Spirit level"), '<path d="M6 38h88v26H6zM38 44h24v14H38zM46 44v14M54 44v14"/><circle cx="50" cy="51" r="2.5"/>'],
 ];
+// Canto: prender uma estante à outra com as uniões. geo: a peça, com a aresta onde as duas
+// estantes se tocam no eixo z; a ponta da primeira é o plano x = 0, para trás (y < 0).
+async function passosCanto(v, [ang, , zs, d], t, w, geo) {
+  if (!geo) return;
+  const fi = ((180 - ang) * Math.PI) / 180, R = new THREE.Matrix4().makeRotationZ(fi), n = zs.length;
+  const roda = ([x, y, z]) => [x * Math.cos(fi) - y * Math.sin(fi), x * Math.sin(fi) + y * Math.cos(fi), z];
+  const de = [0.55, 1, 0.5];
+  if (["cilindros", "barrotes"].includes(v.estilo)) {
+    const [sa, sb, tg, esp, comp] = d, tabua = caixa([[-420, -300, 0], [420, 300, t]]), baixo = mover(0, 0, -esp - 70);
+    const furos = [sa + 9, sb - 9].flatMap((s) => [[-tg / 2 - 2, -s, 0], roda([tg / 2 + 2, -s, 0])]);
+    passo({
+      alt: T(`Juntar as duas estantes: aparafusar uma união por baixo das duas prateleiras, em cada nível, atrás do apoio da frente. ${n} ao todo.`, `Join the two shelves: screw a joining plate under both shelf boards at each level, behind the front post. ${n} in all.`),
+      de: [0.5, 1, -0.6], espelho: true, margem: 0.08,
+      objetos: [{ geo: tabua, tipo: MADEIRA }, { geo: caixa([[0, -300, 0], [420, 300, t]]), tipo: MADEIRA, m: R }, { geo, tipo: PLASTICO, m: baixo },
+        ...furos.map(([x, y]) => ({ geo: parafuso(comp), tipo: METAL, m: porParafuso([x, y, -esp - 70 - 45 - comp], [0, 0, 1]) }))],
+      marcas: [...furos.map(([x, y]) => ({ traco: [[x, y, -esp - 70 - 42], [x, y, 0]] })), { seta: [[0, -(sa + sb) / 2, -esp - 62], [0, -(sa + sb) / 2, -8]] }],
+    }, { vezes: n, leva: [medida(3.5, comp)] });
+    return;
+  }
+  const [s1, s2, hz, t1, t2, comp1, comp2] = d;
+  const lat = (x0) => caixa([[x0, -230, -150], [t, 230, 300]]), l1 = lat(-w - t), l2 = lat(w);
+  const zf = [-hz, hz];
+  // 1) a peça serve de escantilhão: marcar e furar a lateral da segunda estante
+  passo({
+    alt: T(`Antes de encostar a segunda estante: encostar a união à lateral dela, à face da frente e por baixo do conector de cima, marcar os dois furos e furar a tábua com uma broca de 4 mm. Repetir em cada fila: ${n} ao todo.`, `Before placing the second shelf: hold the joining piece against its side panel, flush with the front and right under the connector above, mark the two holes and drill the board with a 4 mm bit. Repeat on each row: ${n} in all.`),
+    de: [0.6, -1, 0.5], espelho: true, margem: 0.1,
+    objetos: [{ geo: l2, tipo: MADEIRA, m: R }, { geo, tipo: PLASTICO }],
+    marcas: zf.flatMap((z) => { const a = roda([-60, -s2, z]), b = roda([w + t + 50, -s2, z]); return [{ traco: [a, b] }]; }).concat([{ nome: "Ø 4", q: roda([-t2 - 2, -s2, hz]), d: [-60, -50] }]),
+  }, { vezes: n });
+  // 2) aparafusar a união à primeira estante, por fora
+  passo({
+    alt: T(`Aparafusar cada união à lateral da primeira estante, por fora, a meio da frente e por baixo do conector de cima.`, `Screw each joining piece to the side panel of the first shelf, from the outside, at the front and right under the connector above.`),
+    de, espelho: true, margem: 0.1,
+    objetos: [{ geo: l1, tipo: MADEIRA }, { geo, tipo: PLASTICO, m: mover(60, 0, 0) },
+      ...zf.map((z) => ({ geo: parafuso(comp1), tipo: METAL, m: porParafuso([60 + t1 + 50 + comp1, -s1, z], [-1, 0, 0]) }))],
+    marcas: [...zf.map((z) => ({ traco: [[60 + t1 + 48, -s1, z], [-w, -s1, z]] })), { seta: [[56, -s1 / 2, 0], [8, -s1 / 2, 0]] }],
+  }, { vezes: n, leva: [medida(3.5, comp1)] });
+  // 3) encostar a segunda estante e aparafusar por dentro dela
+  passo({
+    alt: T(`Encostar a segunda estante, aresta com aresta, e aparafusar por dentro dela, pelos furos da lateral, até à união.`, `Bring the second shelf up, edge to edge, and screw from inside it, through the holes in the side panel, into the joining piece.`),
+    de: [-0.75, 1, 0.45], espelho: true, margem: 0.1,
+    objetos: [{ geo: l1, tipo: MADEIRA }, { geo: l2, tipo: MADEIRA, m: R }, { geo, tipo: PLASTICO },
+      ...zf.map((z) => ({ geo: parafuso(comp2), tipo: METAL, m: porParafuso(roda([w + t + 45 + comp2, -s2, z]), roda([-1, 0, 0])) }))],
+    marcas: zf.map((z) => ({ traco: [roda([w + t + 43, -s2, z]), roda([w, -s2, z])] })),
+  }, { vezes: n, leva: [medida(3.5, comp2)] });
+}
+
 function icone(d, alt, txt) {
   const s = svgEl("svg", { viewBox: "0 0 100 96", role: "img", "aria-label": alt, fill: "none", stroke: PRETO, "stroke-width": 3, "stroke-linejoin": "round", "stroke-linecap": "round" });
   s.innerHTML = d;
@@ -444,32 +493,43 @@ function icone(d, alt, txt) {
 }
 
 async function guia() {
-  const { v, cor, loja } = lerEndereco();
+  const { v, seg, cor, loja } = lerEndereco();
   D3 = new Desenhador(cor);
   const fonte = await (async () => { for (const u of ["estante.scad", "../estante.scad"]) { const r = await fetch(u).catch(() => null); if (r?.ok) return r.text(); } throw new Error("estante.scad"); })();
   await pedir({ tipo: "scad", texto: fonte });
   await pedir({ tipo: "iniciar" });
   v.estilo ??= "tabuas";
-  const cx = v.estilo === "tabuas", e = await echos(v), con = await stl(v, "conectores");
+  const cx = v.estilo === "tabuas", e1 = await echos(v), con = await stl(v, "conectores");
+  // Canto: a segunda estante é outra corrida do modelo, com as mesmas filas; as listas somam-se
+  const canto = e1.etiquetas.CANTO?.[0], l1 = e1.etiquetas.COMPOSICAO?.[0];
+  const v2 = canto && l1 ? { ...v, canto_ang: 0, largura_total: seg.largura_total > 0 ? seg.largura_total : 1600, altura_total: l1[1],
+    linhas: Array.isArray(seg.linhas) && seg.linhas.length === l1[2].length ? seg.linhas : l1[2].map((l) => [l[0], [0, 0]]) } : null;
+  const e2 = v2 && await echos(v2), con2 = v2 && await stl(v2, "conectores"), e = e2 ? juntarEchos(e1, e2) : e1;
+  const lugar = v2 && lugarSegunda(canto[1], e1.etiquetas.PARAMS[0][0], canto[0]);
+  const M2 = v2 && new THREE.Matrix4().makeTranslation(lugar.x, lugar.y, 0).multiply(new THREE.Matrix4().makeRotationZ(lugar.roda));
   // sem a composição, para as peças soltas
   const so = Object.fromEntries(Object.entries(v).filter(([k]) => !CHAVES_COMPOSICAO.includes(k)));
   const [D, t] = e.etiquetas.PARAMS[0], hpes = e.etiquetas.PES?.[0] || 0, mods = e.modulos;
   const larg = Math.max(...mods.map((m) => m[0] + m[2])), alt = Math.max(...mods.map((m) => m[1] + m[3])) + hpes;
-  const madeira = [...e.tabuas.map((b) => ({ geo: caixa(b), o: b[0], s: b[1] })), ...e.barrotes.map((b) => ({ geo: caixa(b), o: b[0], s: b[1], apoio: true })),
+  const madeiraDe = (e) => [...e.tabuas.map((b) => ({ geo: caixa(b), o: b[0], s: b[1] })), ...e.barrotes.map((b) => ({ geo: caixa(b), o: b[0], s: b[1], apoio: true })),
     ...e.cilindros.map((c) => ({ geo: cilindro(c), o: [c[0][0] - c[1] / 2, c[0][1] - c[1] / 2, c[0][2]], s: [c[1], c[1], c[2]], apoio: true }))];
+  const madeira = madeiraDe(e), madeira2 = e2 ? madeiraDe(e2) : [], mods2 = e2?.modulos || [];
+  const larg2 = Math.max(0, ...mods2.map((m) => m[0] + m[2]));
   const letras = comLetras(e.corte.pecas);
   const letraDe = ({ s, apoio }) => {
     const medidas = [...s].sort((a, b) => b - a);
     return letras.find((c) => apoio === /^(cilindro|barrote)/.test(c.nome) && medidas.some((m) => Math.abs(m - c.a) < 0.06) && s.some((m) => Math.abs(m - c.b) < 0.06) &&
       (apoio || Math.abs(s[0] * s[1] * s[2] / t - c.a * c.b) < 60))?.letra;
   };
-  for (const m of madeira) m.apoio = !!m.apoio, m.letra = letraDe(m);
+  for (const m of [...madeira, ...madeira2]) m.apoio = !!m.apoio, m.letra = letraDe(m);
   const partes = await pecasDaEstante(so, e);
 
   // Capa
   const f = folha("capa"), logo = el("div", "logo", $("#logo").content.cloneNode(true));
-  f.append(logo, el("h1", "", T("Guia de montagem", "Assembly guide")), el("p", "medidas", `${n1(larg)} × ${n1(D)} × ${n1(alt)} mm`),
-    figura({ alt: T("A estante montada.", "The assembled shelf."), espelho: true, razao: 1.05, objetos: [...madeira.map((m) => ({ geo: m.geo, tipo: MADEIRA })), { geo: geometria(con), tipo: PLASTICO }] }));
+  f.append(logo, el("h1", "", T("Guia de montagem", "Assembly guide")), el("p", "medidas", `${n1(larg)}${v2 ? ` + ${n1(larg2)}` : ""} × ${n1(D)} × ${n1(alt)} mm`),
+    figura({ alt: v2 ? T("As duas estantes montadas, em canto.", "The two shelves assembled around the corner.") : T("A estante montada.", "The assembled shelf."), espelho: true, razao: 1.05,
+      objetos: [...madeira.map((m) => ({ geo: m.geo, tipo: MADEIRA })), { geo: geometria(con), tipo: PLASTICO },
+        ...madeira2.map((m) => ({ geo: m.geo, tipo: MADEIRA, m: M2 })), ...(v2 ? [{ geo: geometria(con2), tipo: PLASTICO, m: M2 }] : [])] }));
 
   // Peças
   const g = folha();
@@ -479,7 +539,7 @@ async function guia() {
   for (const p of partes) lp.append(el("div", "item", figura({ alt: `${p.part}.stl`, razao: 1.25, margem: 0.1, pixeis: 460, de: [0.7, 1, 0.8], objetos: [{ geo: p.geo, tipo: PLASTICO }] }), p.part, el("strong", "", `${p.qtd}×`)));
   const paraf = e.relatorio.map((l) => /PARAFUSOS (\d+(?:,\d+)?) x (\d+).*: (\d+)/.exec(l)).filter(Boolean).map((m) => [Number(m[1].replace(",", ".")), Number(m[2]), Number(m[3])]);
   const linhas = [...new Set(mods.map((m) => m[1]))].sort((a, b) => a - b);
-  if (cx && linhas.length > 1) {
+  if (cx && linhas.length > 1) for (const mods of [e1.modulos, mods2]) {
     const vizinhos = mods.reduce((s, m) => s + mods.filter((k) => Math.abs(k[0] - m[0] - m[2]) < 0.1 && k[1] === m[1]).length, 0);
     paraf.push([4, 40, 2 * mods.filter((m) => m[1] > 0).length + 2 * vizinhos]);
   }
@@ -513,7 +573,8 @@ async function guia() {
   if (cx) await passosCaixas(v, e, { linhas: linhas.length }); else if (v.estilo === "corridas") await passosCorridas(v, e); else await passosPrumos(v, e);
   meia = null;
 
-  // Linha a linha, de baixo para cima
+  // Linha a linha, de baixo para cima; com canto, primeiro uma estante e depois a outra
+  const filas = (e, madeira, con, larg) => {
   const topos = linhas.map((z, i) => (cx ? (linhas[i + 1] ?? Infinity) : i + 1 < linhas.length ? e.etiquetas.APOIOS[0][2][i + 1] + t + 60 : Infinity));
   const zMadeira = topos.map((z, i) => (cx || z === Infinity ? z : e.etiquetas.APOIOS[0][2][i + 1] + t - 1));
   const corte = (lim) => { const r = []; for (let i = 0; i < con.length; i += 9) if ((con[i + 2] + con[i + 5] + con[i + 8]) / 3 < lim + 0.01) for (let k = 0; k < 9; k++) r.push(con[i + k]); return new Float32Array(r); };
@@ -530,11 +591,14 @@ async function guia() {
         .filter((m) => { const k = `${m.letra}${Math.round(m.q[0] / 60)},${Math.round(m.q[2] / 60)}`; return !vistas.has(k) && vistas.add(k); }),
     })));
   });
+  };
+  filas(e1, madeira, con, larg);
+  if (v2) { filas(e2, madeira2, con2, larg2); await passosCanto(v, canto, t, e.etiquetas.PARAMS[0][2], partes.find((x) => x.part === "uniao")?.geo); meia = null; }
 
   // Parede
   const w = folha(), par = el("div", "parede");
   if (e.etiquetas.ESQUADRO?.[0][0].length) {
-    const [onde, furo, fs, comp, bucha, y0, esp] = e.etiquetas.ESQUADRO[0], fundo = cx && v.costas, gp = v.parede_g || 0;
+    const [onde0, furo, fs, comp, bucha, y0, esp] = e.etiquetas.ESQUADRO[0], onde = [...onde0, ...(e2?.etiquetas.ESQUADRO?.[0][0] || [])], fundo = cx && v.costas, gp = v.parede_g || 0;
     const geo = partes.find((x) => x.part === "esquadro").geo, yp = fundo ? -(t + 4 + gp) : 0, baixa = mover(0, 0, -75);
     meia = w;
     passo({

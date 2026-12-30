@@ -2,8 +2,8 @@
 // valores (e não só os diferentes dos de origem), para continuar igual se o modelo mudar.
 const COR = /^#[0-9a-f]{6}$/i;
 
-export function escrever({ valores, cor, passo, corte, custos, quando = new Date().toISOString() }) {
-  return JSON.stringify({ programa: "STANT", versao: 1, guardado: quando, cor, passo, corte, custos: custos || undefined, parametros: valores }, null, 2) + "\n";
+export function escrever({ valores, segunda, cor, passo, corte, custos, quando = new Date().toISOString() }) {
+  return JSON.stringify({ programa: "STANT", versao: 1, guardado: quando, cor, passo, corte, custos: custos || undefined, parametros: valores, segunda }, null, 2) + "\n";
 }
 
 const medida = (x) => typeof x === "number" && Number.isFinite(x) && x >= 0;
@@ -25,5 +25,8 @@ export function ler(texto, defs) {
     if (type === "number" ? typeof x === "number" && Number.isFinite(x) : typeof x === type) valores[name] = x;
   }
   if (!(valores.largura_total > 0) || !(valores.altura_total > 0)) return null;
-  return { valores, cor: COR.test(d.cor) ? d.cor.toLowerCase() : null, passo: typeof d.passo === "string" ? d.passo : null, corte: typeof d.corte === "string" ? d.corte : null, custos: typeof d.custos === "string" ? d.custos : null };
+  // a segunda estante de um canto: só a largura e os módulos, o resto é igual
+  const s = d.segunda, segunda = s && s.largura_total > 0 && Array.isArray(s.linhas) && s.linhas.length === p.linhas.length && s.linhas.every(linhaValida)
+    ? { largura_total: s.largura_total, linhas: s.linhas } : null;
+  return { valores, segunda, cor: COR.test(d.cor) ? d.cor.toLowerCase() : null, passo: typeof d.passo === "string" ? d.passo : null, corte: typeof d.corte === "string" ? d.corte : null, custos: typeof d.custos === "string" ? d.custos : null };
 }

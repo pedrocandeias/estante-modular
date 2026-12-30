@@ -15,6 +15,8 @@ const FUROS = {
   "nos pés da frente": "in the front feet",
   "nos pés de trás": "in the back feet",
   "nos esquadros": "in the brackets",
+  "nas uniões do canto": "in the corner joining pieces",
+  "nas uniões, por dentro da segunda estante": "in the joining pieces, from inside the second shelf",
   "na parede, com bucha de 8 mm": "into the wall, with an 8 mm plug",
   "4 por placa, 1 por encaixe e por ponteira": "4 per plate, 1 per socket and per tip",
   "4 por flange, 1 por copo e por ponteira": "4 per flange, 1 per cup and per tip",
@@ -86,6 +88,12 @@ const REGRAS = [
   [/^condição falhada: (.*)$/, "failed condition: $1"],
   // --- só com part="clip", "flange"...
   [/^sem costas: não há clip$/, "no back panels: there is no clip"],
+  [/^sem canto: não há união$/, "no corner: there is no joining piece"],
+  [/^SEGUNDA ESTANTE$/, "SECOND SHELF"],
+  [/^o ângulo do canto tem de estar entre 60 e 150 graus$/, "the corner angle must be between 60 and 150 degrees"],
+  [/^o canto só funciona com a estante descrita por linhas$/, "the corner only works with the shelf described by rows"],
+  [/^com canto, profundidade mínima ([\d.]+) mm$/, "with a corner, minimum depth $1 mm"],
+  [/^nenhuma fila chega à ponta do canto com altura para a união$/, "no row reaches the corner end with enough height for the joining piece"],
   [/^só nas versões com cilindros ou barrotes$/, "only in the versions with dowels or battens"],
   [/^só na versão com prateleiras corridas$/, "only in the version with long shelves"],
   // --- worker.js

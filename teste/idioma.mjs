@@ -78,7 +78,8 @@ for (const v of listas) {
   e.corte.pecas.forEach((p) => ver(p.nome));
 }
 ok([...vistos].some((x) => /assenta a meio/.test(x)) && [...vistos].some((x) => /1 por copo/.test(x)) && [...vistos].some((x) => /1 por encaixe/.test(x)), "os avisos e as linhas de parafusos apareceram");
-for (const [v, part] of [[{}, "clip"], [{}, "pe"], [{}, "cruz"]]) lerEchos(await correr(v, part)).relatorio.forEach(ver);
+for (const estilo of ["tabuas", "corridas", "cilindros"]) listas.push({ estilo, canto_ang: 90 });
+for (const [v, part] of [[{}, "clip"], [{}, "pe"], [{}, "cruz"], [{}, "uniao"]]) lerEchos(await correr(v, part)).relatorio.forEach(ver);
 
 const recusas = [
   [{ estilo: "outro" }], [{ p: 1 }], [{ A: 30 }], [{ cap_h: 2.5 }], [{ t: 10 }],
@@ -88,6 +89,7 @@ const recusas = [
   [{ pes: true, pes_h: 5 }], [{ rodape: true }], [{ pes: true, rodape: true, rodape_g: 44 }], [{ pes: true, rodape: true, D: 130 }], [{ parede_g: -1 }], [{ estilo: "cilindros", D: 100 }], [{ estilo: "barrotes", ...torto }], [{ estilo: "cilindros" }, "capa"],
   [{ estilo: "corridas", modulos: [[0, 0, 400, 400]] }], [{ estilo: "corridas", tabua_max: 200 }], [{ estilo: "corridas", ...linhas([0, [100, 0]]) }], [{ estilo: "corridas", ...linhas([80, [0]], [0, [0]]) }],
   [{ estilo: "corridas", tabua_max: 700 }], [{ estilo: "corridas", ...torto }], [{ estilo: "corridas" }, "flange"],
+  [{ canto_ang: 30 }], [{ canto_ang: 90, modulos: [[0, 0, 400, 400]] }], [{ estilo: "cilindros", canto_ang: 90, D: 160 }], [{ canto_ang: 90, ...linhas([130, [0]]) , altura_total: 130 }],
 ];
 const disparados = new Set();
 for (const [v, part] of recusas) {

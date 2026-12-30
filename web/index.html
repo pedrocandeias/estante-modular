@@ -181,6 +181,10 @@
         <button type="button" data-vista="frente" aria-pressed="false" data-en="Front view">Vista de frente</button>
         <button type="button" data-vista="peso" aria-pressed="false" data-en="Simulate weight" hidden>Simular peso</button>
       </div>
+      <div class="modos" id="qual" role="group" aria-label="Estante" data-en-aria-label="Shelf" hidden>
+        <button type="button" data-qual="0" aria-pressed="true" data-en="Shelf 1">Estante 1</button>
+        <button type="button" data-qual="1" aria-pressed="false" data-en="Shelf 2, around the corner">Estante 2, em canto</button>
+      </div>
       <figure class="painel" data-painel="3d">
         <div id="tela" class="tela"></div>
         <figcaption class="legenda legenda-3d">
@@ -286,6 +290,20 @@
           <div class="rotulo"><label for="altura_total" id="rotulo-altura" data-en='Total height'>Altura total</label><button type="button" class="ajuda-botao" data-ajuda="altura_total"></button></div>
           <div class="entrada"><input type="number" id="altura_total" data-nome="altura_total" data-tipo="number" inputmode="decimal" min="150" max="3000" step="1" required><span class="unidade">mm</span></div>
         </div>
+        </div>
+        <div class="canto">
+          <div class="campo campo-boolean"><div class="rotulo"><label class="interruptor"><input type="checkbox" id="canto"><span data-en="Add a second shelf around a corner">Juntar uma segunda estante em canto</span></label><button type="button" class="ajuda-botao" data-ajuda="canto"></button></div></div>
+          <div class="campos" id="canto-medidas" hidden>
+            <div class="campo">
+              <div class="rotulo"><label for="canto-ang" data-en="Angle between the two walls">Ângulo entre as duas paredes</label></div>
+              <div class="entrada"><input type="number" id="canto-ang" inputmode="decimal" min="60" max="150" step="1" value="90" required><span class="unidade">°</span></div>
+              <p class="limites" data-en="60 to 150">60 a 150</p>
+            </div>
+            <div class="campo">
+              <div class="rotulo"><label for="largura2" data-en="Width of the second shelf">Largura da segunda estante</label></div>
+              <div class="entrada"><input type="number" id="largura2" inputmode="decimal" min="140" max="6000" step="1" value="1600" required><span class="unidade">mm</span></div>
+            </div>
+          </div>
         </div>
         <div id="campos-tamanho" class="campos"></div>
         <div class="nota-pes"><p id="nota-pes" aria-live="polite"></p><button type="button" class="mini mais" id="mudar-pes"></button></div>

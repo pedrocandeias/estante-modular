@@ -493,6 +493,37 @@ await Promise.all([["tabuas", false], ["tabuas", true], ["corridas", false], ["c
   ok(comp - 6 <= v.t - 2.5 && bucha >= 6 + 50 + (costas ? v.t + v.w + 12 : 0), `${nome}: parafusos de ${comp} e ${bucha} mm`);
 }));
 
+// 11c. Canto: uma união por fila (ou por nível) na ponta de x maior, feita para o ângulo; as
+// listas das duas estantes somam-se e a segunda fica encostada à aresta da frente da primeira
+{
+  const { juntarEchos, lugarSegunda } = await import(path.join(raiz, "web/modelo.js"));
+  const base = { ...omissao, largura_total: 1600, altura_total: 800, linhas: [[400, [800, 800]], [400, [800, 800]]] };
+  await Promise.all(["tabuas", "corridas", "cilindros", "barrotes"].map(async (estilo) => {
+    const v = { ...base, estilo, canto_ang: 120 }, apo = ["cilindros", "barrotes"].includes(estilo);
+    const [r, p, com, sem] = await Promise.all([correr(v, "tabuas", "/estante.echo"), correr(v, "uniao", "/uniao.stl"), correr(v, "conectores", "/conectores.stl"), correr({ ...v, canto_ang: 0 }, "conectores", "/conectores.stl")]);
+    const e = lerEchos(r.log), [ang, x, zs, d] = e.etiquetas.CANTO[0], s = verStl(p.ficheiro), c = verStl(com.ficheiro), c0 = verStl(sem.ficheiro);
+    ok(!r.falhou && ang === 120 && x === 1600 && zs.length === 2 && e.impressao.find((q) => q.part === "uniao").qtd === 2, `canto, ${estilo}: uma união por ${apo ? "nível" : "fila"}`);
+    ok(!p.falhou && s.valido && s.zmin > -23 && (apo ? s.tamanho[2] === 6 : s.tamanho[2] === 44), `canto, ${estilo}: união de ${s.tamanho?.join(" × ")} mm`);
+    ok(c.valido && c.n > c0.n && c.tamanho[0] > c0.tamanho[0], `canto, ${estilo}: as uniões saem para lá da ponta`);
+    const paraf = e.parafusos.filter((l) => /uniões/.test(l)).map((l) => Number(l.match(/(\d+)$/)[1]));
+    ok(apo ? String(paraf) === "8" && d[4] - d[3] <= v.t - 2.5 : String(paraf) === "4,4" && d[5] - 3 <= v.t - 2.5 && d[6] >= v.t + 9 && d[6] <= v.t + v.w + d[4], `canto, ${estilo}: parafusos ${paraf}`);
+    // a segunda estante: os mesmos valores, sem canto; as listas somam-se
+    const r2 = await correr({ ...v, canto_ang: 0, largura_total: 800, linhas: [[400, [800]], [400, [800]]] }, "tabuas", "/estante.echo"), e2 = lerEchos(r2.log), j = juntarEchos(e, e2);
+    const total = (x) => x.corte.pecas.reduce((s, q) => s + q.qtd, 0), pecas = (x) => x.impressao.reduce((s, q) => s + q.qtd, 0);
+    ok(!r2.falhou && total(j) === total(e) + total(e2) && pecas(j) === pecas(e) + pecas(e2) && j.contagens.PARAFUSOS === e.contagens.PARAFUSOS + e2.contagens.PARAFUSOS, `canto, ${estilo}: ${total(j)} tábuas e ${pecas(j)} peças nas duas estantes`);
+    ok(new Set(j.corte.pecas.map((q) => `${q.nome}|${q.a}|${q.b}`)).size === j.corte.pecas.length && j.parafusos.length === new Set(j.parafusos.map((l) => l.replace(/\d+$/, ""))).size, `canto, ${estilo}: sem linhas repetidas`);
+  }));
+  // a ponta da segunda (x = 0, y = D) cai na aresta da frente da primeira (x, D), em qualquer ângulo
+  ok([60, 90, 120, 150].every((a) => {
+    const l = lugarSegunda(1600, 300, a), q = [l.x - 300 * Math.sin(l.roda), l.y + 300 * Math.cos(l.roda)];
+    return Math.abs(q[0] - 1600) < 1e-6 && Math.abs(q[1] - 300) < 1e-6 && Math.abs(l.roda - ((180 - a) * Math.PI) / 180) < 1e-9;
+  }), "canto: a segunda estante toca na primeira pela aresta da frente");
+  const sem = await correr({ ...base, linhas: [[400, [800, 800]], [400, [800]]], canto_ang: 90 }, "tabuas", "/estante.echo");
+  ok(!sem.falhou && lerEchos(sem.log).etiquetas.CANTO[0][2].length === 1, "canto: uma fila que não chega à ponta não leva união");
+  const fora = await correr({ ...base, canto_ang: 170 }, "tabuas", "/estante.echo");
+  ok(fora.falhou && fora.erros.some((l) => /60 e 150/.test(l)), "canto: ângulo fora dos limites recusado");
+}
+
 // 12. Um assert do modelo tem de chegar como erro legível
 const mau = await correr({ ...omissao, p: 1 }, "tabuas", "/estante.echo");
 const msg = mau.erros.filter((l) => l.startsWith("ERROR")).map(mensagemErro).join("; ");

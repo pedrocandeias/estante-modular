@@ -64,6 +64,7 @@ As medidas mudam-se no topo do `estante.scad`:
 |---|---|
 | `estilo` | `"tabuas"`, `"corridas"`, `"cilindros"` ou `"barrotes"` |
 | `tabua_max` | com prateleiras corridas: o comprimento máximo de uma prateleira, antes de se partir em duas |
+| `canto_ang` | ângulo entre as paredes, com uma segunda estante em canto (60 a 150; 0 = sem canto) |
 | `cil_d`, `cil_g` | com cilindros: diâmetro do cilindro e profundidade do copo |
 | `bar_x`, `bar_y`, `bar_g` | com barrotes: largura (vista de frente), fundo e profundidade do encaixe |
 | `t` | espessura das tábuas (12 mm ou mais); os conectores, a lista de corte e o comprimento dos parafusos acompanham |
@@ -152,6 +153,32 @@ e o parafuso atravessa o fundo. Se num nível não houver espaço, o modelo avis
 O esquadro só impede a estante de tombar e de se deformar: não carrega o peso dela. **Não foi
 ensaiado.** Com peso a sério ou crianças em casa, usa esquadros de metal (`parede = false`).
 Imprime-se de lado, com 6 perímetros.
+
+### Canto
+
+Duas estantes num canto da sala, cada uma na sua parede. Tocam-se pela aresta da frente e o vão em
+cunha atrás delas fica aberto. O ângulo entre as paredes é `canto_ang`, de 60° a 150°.
+
+No configurador, liga-se em «Medidas» e escolhe-se a largura da segunda estante; nos «Módulos»,
+desenha-se uma de cada vez. As filas (quantas e a altura de cada uma) são as mesmas nas duas; a
+largura e os módulos são de cada uma. As listas de corte, de peças e de parafusos somam as duas.
+
+No `estante.scad`, cada estante é uma corrida do modelo. A primeira leva `canto_ang`: o canto fica
+na ponta de x maior (a da direita, na vista de frente do configurador) e as uniões contam-se nela.
+A segunda gera-se com as mesmas filas e `canto_ang = 0`. Para um canto para o outro lado, a
+primeira é a estante da esquerda.
+
+A peça `uniao` é gerada para o ângulo e prende uma estante à outra:
+
+- **caixas e prateleiras corridas:** um V com uma aba em cada lateral (ou divisória) da ponta, uma
+  por fila, à face da frente e encostado por baixo do conector de cima. Na primeira estante
+  aparafusa-se por fora, antes de chegar a segunda. Na segunda aparafusa-se por dentro, através da
+  lateral: a peça serve de escantilhão para marcar os dois furos, que se abrem com broca de 4 mm.
+- **cilindros e barrotes:** uma ponte por baixo das duas prateleiras, uma por nível, atrás do
+  apoio da frente, com dois parafusos por baixo em cada prateleira.
+
+Uma fila que não chegue à ponta do canto, ou que seja baixa demais para a peça, fica sem união.
+Como o resto, a união ainda não foi impressa nem montada.
 
 ## Peso
 

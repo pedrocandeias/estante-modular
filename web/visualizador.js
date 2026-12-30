@@ -34,7 +34,12 @@ export class Visualizador {
     this.estante = new THREE.Group();
     this.estante.scale.x = -1;
     this.grupoRodape = new THREE.Group();
-    this.estante.add(this.grupoTabuas, this.grupoConectores, this.grupoRodape);
+    // a segunda estante de um canto: outro par de grupos, rodado em torno da aresta da frente
+    this.segunda = new THREE.Group();
+    this.grupoTabuas2 = new THREE.Group();
+    this.grupoConectores2 = new THREE.Group();
+    this.segunda.add(this.grupoTabuas2, this.grupoConectores2);
+    this.estante.add(this.grupoTabuas, this.grupoConectores, this.grupoRodape, this.segunda);
     this.cena.add(this.estante);
     // sombra no chão
     this.renderer.shadowMap.enabled = true;
@@ -67,9 +72,9 @@ export class Visualizador {
   }
 
   // pes: altura dos pés, que descem abaixo de z=0
-  mostrarTabuas(tabuas, cilindros = [], pes = 0) {
+  mostrarTabuas(tabuas, cilindros = [], pes = 0, grupo = this.grupoTabuas) {
     this.pes = pes;
-    Visualizador.limpar(this.grupoTabuas);
+    Visualizador.limpar(grupo);
     const base = new THREE.Color(cor("--pinho"));
     const aresta = new THREE.LineBasicMaterial({ color: cor("--pinho-aresta") });
     tabuas.forEach(([o, s], i) => {
@@ -81,7 +86,7 @@ export class Visualizador {
       const linhas = new THREE.LineSegments(new THREE.EdgesGeometry(g), aresta);
       m.add(linhas);
       m.castShadow = true;
-      this.grupoTabuas.add(m);
+      grupo.add(m);
     });
     cilindros.forEach(([o, d, h], i) => {
       const g = new THREE.CylinderGeometry(d / 2, d / 2, h, 32).rotateX(Math.PI / 2);   // eixo em z
@@ -89,18 +94,27 @@ export class Visualizador {
       const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: tom, roughness: 0.85 }));
       m.position.set(o[0], o[1], o[2] + h / 2);
       m.castShadow = true;
-      this.grupoTabuas.add(m);
+      grupo.add(m);
     });
     this.enquadrar();
   }
 
-  mostrarConectores(stl) {
-    Visualizador.limpar(this.grupoConectores);
+  // s: {tabuas, cilindros, lugar: {x, y, roda}} ou null, se não houver canto
+  mostrarSegunda(s) {
+    Visualizador.limpar(this.grupoConectores2);
+    if (!s) { Visualizador.limpar(this.grupoTabuas2); this.enquadrar(); return; }
+    this.segunda.position.set(s.lugar.x, s.lugar.y, 0);
+    this.segunda.rotation.z = s.lugar.roda;
+    this.mostrarTabuas(s.tabuas, s.cilindros, this.pes, this.grupoTabuas2);
+  }
+
+  mostrarConectores(stl, grupo = this.grupoConectores) {
+    Visualizador.limpar(grupo);
     if (!stl) return;
     const g = new STLLoader().parse(stl.buffer.slice(stl.byteOffset, stl.byteOffset + stl.byteLength));
     g.computeVertexNormals();
     const m = new THREE.Mesh(g, this.plastico);
-    this.grupoConectores.add(m);
+    grupo.add(m);
   }
 
   // Rodapé encostado à parede (y = 0), ao longo da estante; null tira-o
@@ -124,7 +138,7 @@ export class Visualizador {
 
   enquadrar(forcar = false) {
     this.estante.updateMatrixWorld(true);
-    const caixa = new THREE.Box3().setFromObject(this.grupoTabuas);
+    const caixa = new THREE.Box3().setFromObject(this.grupoTabuas).union(new THREE.Box3().setFromObject(this.grupoTabuas2));
     if (caixa.isEmpty()) return;
     const centro = caixa.getCenter(new THREE.Vector3());
     const tamanho = caixa.getSize(new THREE.Vector3()).length();

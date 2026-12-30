@@ -1,6 +1,6 @@
 {
   "_leia": "Rótulos e limites dos campos. Os valores por omissão NÃO estão aqui: vêm do estante.scad (exportação .param do OpenSCAD). Um parâmetro novo no .scad aparece sozinho em 'Ajustes dos conectores', sem limites. \"passos\" diz em que passo do configurador fica cada campo; os outros vão para esses ajustes, com os \"primeiros\" à frente. Os asserts do modelo continuam a valer: se uma combinação os violar, a página mostra a mensagem do assert. A composição (linhas, largura_total, altura_total) edita-se no editor de linhas; W, H, N e R (a grelha) só servem para a composição inicial. \"estilo\": \"tabuas\", \"corridas\", \"cilindros\" ou \"barrotes\" (uma ou várias, separadas por espaços) mostra o campo só nessa versão da estante. \"rotulo_en\" e \"ajuda_en\" são os textos em inglês. \"se\": \"pes\" só mostra o campo quando essa opção está ligada. \"ajuda\" é o texto do \"?\" ao lado do campo; o desenho está em ajudas.js, com o nome do parâmetro.",
-  "ocultos": ["part", "$fn", "BIG", "W", "H", "N", "R", "largura_total", "altura_total", "linhas", "modulos"],
+  "ocultos": ["part", "$fn", "BIG", "W", "H", "N", "R", "largura_total", "altura_total", "linhas", "modulos", "canto_ang"],
   "passos": {
     "tamanho": ["D"],
     "madeira": ["t", "tabua_max", "cil_d", "bar_x", "bar_y", "costas", "rodape", "rodape_h", "rodape_g", "pes", "pes_h", "parede", "parede_g"]

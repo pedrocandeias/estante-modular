@@ -66,6 +66,7 @@ Change the measurements at the top of `estante.scad`:
 |---|---|
 | `estilo` | `"tabuas"` (boxes), `"corridas"` (long shelves), `"cilindros"` (dowels) or `"barrotes"` (battens) |
 | `tabua_max` | with long shelves: the longest a shelf can be before it is split in two |
+| `canto_ang` | angle between the walls, with a second shelf around a corner (60 to 150; 0 = no corner) |
 | `cil_d`, `cil_g` | with dowels: dowel diameter and cup depth |
 | `bar_x`, `bar_y`, `bar_g` | with battens: width (seen from the front), depth, and socket depth |
 | `t` | board thickness (12 mm or more); connectors, cut list and screw length follow |
@@ -155,6 +156,32 @@ inside and the screw goes through the back panel. If a level has no room, the mo
 The bracket only stops the shelf from tipping and racking: it does not carry its weight. **It has not
 been load-tested.** For heavy loads or a home with children, use metal brackets (`parede = false`).
 Print it on its side with 6 perimeters.
+
+### Corner
+
+Two shelves in a corner of the room, each on its own wall. They touch along the front edge and the
+wedge-shaped gap behind them stays open. The angle between the walls is `canto_ang`, from 60° to 150°.
+
+In the configurator, turn it on under “Measurements” and choose the width of the second shelf; under
+“Modules”, draw one shelf at a time. The rows (how many, and the height of each) are the same in
+both; the width and the modules belong to each. The cut, print and screw lists add the two together.
+
+In `estante.scad`, each shelf is one run of the model. The first takes `canto_ang`: the corner is at
+the end with the larger x (the right-hand end in the configurator's front view) and the joining
+pieces are counted there. The second is generated with the same rows and `canto_ang = 0`. For a
+corner going the other way, the first shelf is the left-hand one.
+
+The `uniao` part is generated for the angle and holds one shelf to the other:
+
+- **boxes and long shelves:** a V with a flange on each end panel (or divider), one per row, flush
+  with the front and right under the connector above. On the first shelf it is screwed from the
+  outside, before the second arrives. On the second it is screwed from the inside, through the side
+  panel: the piece is its own template for marking the two holes, drilled with a 4 mm bit.
+- **dowels and battens:** a plate under both shelf boards, one per level, behind the front post,
+  with two screws from below into each board.
+
+A row that does not reach the corner end, or is too low for the piece, gets no joining piece.
+Like the rest, the joining piece has not been printed or assembled yet.
 
 ## Weight
 

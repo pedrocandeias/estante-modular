@@ -26,6 +26,7 @@
 //   "pe_simples_tras"       pé de trás recuado, na ponta (só com rodape)
 //   "pe_duplo_tras"         pé de trás recuado, entre dois módulos (só com rodape)
 //   "esquadro"              fixação à parede, por baixo das prateleiras (com parede = true)
+//   "uniao"                 união das duas estantes de um canto, feita para o ângulo (com canto_ang)
 //   "conectores" | "tabuas" | "montagem"   (pré-visualização e render)
 //
 // Versão com cilindros (estilo = "cilindros"): em vez de laterais, cilindros de
@@ -131,6 +132,13 @@ bar_g = 30;   // profundidade do encaixe que agarra o barrote [mm]
 /* [Prateleiras corridas] */
 // Uma prateleira mais comprida do que isto parte-se em duas, por cima de uma divisória.
 tabua_max = 2400;   // comprimento máximo de uma prateleira [mm]
+
+/* [Canto] */
+// Segunda estante em canto, encostada à ponta de x maior desta (a da direita, na vista de
+// frente do configurador). As duas tocam-se na aresta da frente e fazem entre si o ângulo das
+// paredes; o vão em cunha atrás delas fica aberto. A segunda estante gera-se à parte, com as
+// mesmas filas e canto_ang = 0: as uniões contam-se só nesta.
+canto_ang = 0;   // ângulo entre as duas paredes, 60 a 150; 0 = sem canto [graus]
 
 /* [Parafusos] */
 // O comprimento escolhe-se pela espessura das tábuas (ver screw_len, abaixo).
@@ -817,7 +825,9 @@ ESQ_FALTA = parede ? [for (i = [0:1:len(ESQ_ZS)-1]) if (len(esq_xs(i)) == 0) ESQ
 module esquadros() for (q = ESQ) translate(q) esquadro();
 // Para o guia: [altura da aba, furo da parede [x, z], furos da prateleira [x, y], parafusos, onde começa a prateleira]
 module eco_esq() echo("ESQUADRO", [ESQ, [3, -esq_fz], [[-7, esq_fy], [13, esq_fy]], esq_screw, esq_bucha, esq_y, esq_t]);
+function imp_extra() = str(parede ? str(" esquadro=", len(ESQ)) : "", canto ? str(" uniao=", len(UNI)) : "");
 module esq_relatorio() {
+    uni_relatorio();
     for (z = ESQ_FALTA) echo(str("AVISO: prateleira a ", arred(z), " mm de altura: não há espaço para o esquadro; fixa-a à parede de outra forma"));
     if (len(ESQ) > 0) {
         if (furos) echo(str("PARAFUSOS 3,5 x ", esq_screw, " (nos esquadros): ", 2*len(ESQ)));
@@ -833,7 +843,101 @@ module at_corner(X, Z, sx, sy, sz) {
     translate([X, sy*D, Z]) mirror([sx,0,0]) mirror([0,sy,0]) mirror([0,0,sz]) children();
 }
 
-module conectores() { if (cor) cor_conectores(); else if (cil) cil_conectores(); else tab_conectores(); esquadros(); }
+// ============================================================
+// Canto: união entre esta estante e a que encosta à ponta de x maior
+// ------------------------------------------------------------
+// Coordenadas locais: a aresta da frente onde as duas se tocam é o eixo z; a ponta desta
+// estante é o plano x = 0, para trás (y < 0); a da outra faz com ele o ângulo 180 - canto_ang.
+// Caixas e prateleiras corridas: um V com uma aba em cada lateral (ou divisória) da ponta, a
+// meio da frente, encostado por baixo do conector de cima. Nesta estante aparafusa-se por fora,
+// antes de chegar a outra; na outra, por dentro, através da lateral (furada pela própria peça).
+// Cilindros e barrotes: uma ponte por baixo das duas prateleiras, atrás do apoio da frente.
+// As duas formas são simétricas (de cima para baixo ou de um lado para o outro): servem
+// também num canto para o outro lado.
+// ============================================================
+canto  = canto_ang != 0;
+uni_fi = 180 - canto_ang;                    // abertura da cunha entre as duas pontas
+uni_h  = 44;                                 // altura do V
+uni_hz = 11;                                 // furos acima e abaixo do meio
+uni_t1 = 5;                                  // aba desta estante, para lá da face da ponta
+uni_screw2 = min([for (L = screw_lens) if (L >= t + 9) L]);   // por dentro da outra estante
+uni_t2 = uni_screw2 - t - w + 1;             // aba da outra: o parafuso fica todo dentro dela
+uni_s0 = 10;                                 // onde começam as abas, a contar da aresta
+uni_sg = 22;                                 // até onde o V é maciço
+uni_s1 = 52;                                 // furos desta estante
+uni_s2 = 32;                                 // furos da outra
+uni_e  = 10;                                 // do furo ao fim da aba
+uni_tg = 32;                                 // ponte: quanto entra por baixo de cada prateleira
+uni_sa = FLy + 6;                            // ponte: atrás da placa do apoio da frente
+uni_sb = uni_sa + 44;
+assert(!canto || (canto_ang >= 60 && canto_ang <= 150), "o ângulo do canto tem de estar entre 60 e 150 graus");
+assert(!canto || len(modulos) == 0, "o canto só funciona com a estante descrita por linhas");
+assert(!canto || !apo || D >= uni_sb + FLy + cil_rec + 4, str("com canto, profundidade mínima ", uni_sb + FLy + cil_rec + 4, " mm"));
+UNI_X = max([for (m = MODS) mright(m)]);
+// z de cada união: nas caixas e nas corridas o meio do V, uma por fila que chega à ponta; com
+// apoios, a face de baixo de cada prateleira que chega à ponta e tem espaço por baixo
+UNI = !canto ? []
+    : apo ? [for (k = [(pes ? 0 : 1):1:CN]) if (abs(cil_pontas(k)[1] - UNI_X) < 0.01) cil_zb(k)]
+    : cor ? [for (j = [0:1:CN-1]) let(e = CL[j][2]) if (abs(e[len(e)-1] - UNI_X) < 0.01 && cil_len(j) >= 2*G + uni_h + 4) cil_zb(j + 1) - p - G - 1 - uni_h/2]
+    : [for (m = MODS) if (mright(m) == UNI_X && m[3] >= 2*ZA + uni_h + 4) mtop(m) - ZA - 1 - uni_h/2];
+assert(!canto || len(UNI) > 0, "nenhuma fila chega à ponta do canto com altura para a união");
+module uni_wedge(e = 0) polygon([[0, 0], [0, -BIG], [BIG*sin(uni_fi), -BIG - BIG*cos(uni_fi)], [BIG*sin(uni_fi), -BIG*cos(uni_fi)]]);
+module uni_outra() rotate(uni_fi) mirror([1, 0]) children();   // da ponta desta estante para a da outra
+module uniao() {
+    if (apo) difference() {
+        linear_extrude(esq_t) offset(r = 2) offset(delta = -2) {
+            translate([-uni_tg, -uni_sb]) square([uni_tg + 1, uni_sb - uni_sa]);
+            uni_outra() translate([-uni_tg, -uni_sb]) square([uni_tg + 1, uni_sb - uni_sa]);
+            polygon([[0, -uni_sa], [0, -uni_sb], [uni_sb*sin(uni_fi), -uni_sb*cos(uni_fi)], [uni_sa*sin(uni_fi), -uni_sa*cos(uni_fi)]]);
+        }
+        for (s = [uni_sa + 9, uni_sb - 9]) {
+            translate([-uni_tg/2 - 2, -s, 0]) furo_uni();
+            rotate(uni_fi) translate([uni_tg/2 + 2, -s, 0]) furo_uni();
+        }
+    } else translate([0, 0, -uni_h/2]) difference() {
+        linear_extrude(uni_h) {
+            intersection() {
+                union() {
+                    translate([0, -uni_s1 - uni_e]) square([uni_t1, uni_s1 + uni_e - uni_s0]);
+                    uni_outra() translate([0, -uni_s2 - uni_e]) square([uni_t2, uni_s2 + uni_e - uni_s0]);
+                    hull() {
+                        translate([0, -uni_sg]) square([uni_t1, uni_sg - uni_s0]);
+                        uni_outra() translate([0, -uni_sg]) square([uni_t2, uni_sg - uni_s0]);
+                    }
+                }
+                uni_wedge();
+            }
+            // calços: a face da lateral fica w para dentro da ponta
+            translate([-w + c, -uni_s1 - uni_e]) square([w - c + 0.01, uni_s1 + uni_e - uni_s0]);
+            uni_outra() translate([-w + c, -uni_s2 - uni_e]) square([w - c + 0.01, uni_s2 + uni_e - uni_s0]);
+        }
+        for (z = [uni_h/2 - uni_hz, uni_h/2 + uni_hz]) {
+            // esta estante: por fora, com a cabeça rebaixada até ficarem 3 mm de plástico
+            translate([-w - 1, -uni_s1, z]) rotate([0, 90, 0]) {
+                cylinder(d = screw_d, h = w + uni_t1 + 2);
+                translate([0, 0, 4]) cylinder(d1 = screw_d, d2 = head_d, h = (head_d - screw_d)/2);
+                translate([0, 0, 4 + (head_d - screw_d)/2 - 0.01]) cylinder(d = head_d + 0.6, h = BIG);
+            }
+            // a outra: furo-guia, o parafuso vem de dentro dela
+            rotate(uni_fi) translate([w + 1, -uni_s2, z]) rotate([0, -90, 0]) cylinder(d = screw_d - 1.3, h = w + uni_t2 + 2);
+        }
+    }
+}
+module furo_uni() { translate([0, 0, -1]) cylinder(d = screw_d, h = esq_t + 2); translate([0, 0, -0.01]) cylinder(d1 = head_d, d2 = screw_d, h = (head_d - screw_d)/2); }
+module unioes() for (z = UNI) translate([UNI_X, D, apo ? z - esq_t : z]) uniao();
+module uni_relatorio() if (canto) {
+    // [ângulo, x da ponta, z das uniões, medidas para o guia (web/guia.js)]: com apoios, onde começa e acaba
+    // a ponte a contar da frente, quanto entra por baixo, espessura e parafuso; senão, furos desta
+    // estante e da outra a contar da aresta, altura dos furos acima e abaixo do meio, espessura das
+    // abas e os dois parafusos
+    echo("CANTO", [canto_ang, UNI_X, UNI, apo ? [uni_sa, uni_sb, uni_tg, esq_t, esq_screw]
+                                              : [uni_s1, uni_s2, uni_hz, uni_t1, uni_t2, screw_len, uni_screw2]]);
+    if (furos && apo) echo(str("PARAFUSOS 3,5 x ", esq_screw, " (nas uniões do canto): ", 4*len(UNI)));
+    if (furos && !apo) echo(str("PARAFUSOS 3,5 x ", screw_len, " (nas uniões do canto): ", 2*len(UNI)));
+    if (furos && !apo) echo(str("PARAFUSOS 3,5 x ", uni_screw2, " (nas uniões, por dentro da segunda estante): ", 2*len(UNI)));
+}
+
+module conectores() { if (cor) cor_conectores(); else if (cil) cil_conectores(); else tab_conectores(); esquadros(); unioes(); }
 module tabuas()     { if (cil) cil_tabuas();     else tab_tabuas(); }
 
 // Cantos no chão, que levam pés
@@ -938,7 +1042,7 @@ module tab_relatorio() {
              " canto_frente=", n_canto, " canto_frente_espelho=", n_canto_e,
              " duplo=", n_duplo, " duplo_frente=", n_duplo, " clip=", n_clip, " calco=", n_calco,
              pes ? str(" pe_simples=", (rodape ? 1 : 2)*len(PES1), " pe_duplo=", (rodape ? 1 : 2)*len(PES2)) : "",
-             rodape ? str(" pe_simples_tras=", len(PES1), " pe_duplo_tras=", len(PES2)) : "", parede ? str(" esquadro=", len(ESQ)) : ""));
+             rodape ? str(" pe_simples_tras=", len(PES1), " pe_duplo_tras=", len(PES2)) : "", imp_extra()));
     f_tras = furos && rodape ? len(PES1) + 2*len(PES2) : 0;   // recuados: furam a base noutro sítio
     f_pes = furos ? 2*len(PES1) + 4*len(PES2) - f_tras : 0;    // os furos dos pés servem também para a base
     echo(str("PARAFUSOS 3,5 x ", screw_len, " (máx.): ", FUROS[0] - f_pes));
@@ -973,7 +1077,7 @@ module cil_relatorio() {
     for (q = CIL_MEIO)
         echo(str("AVISO: módulo ", q[0], ": o ", ap_nome, " em x=", arred(q[1]),
                  " assenta a meio de uma prateleira, que verga com o peso de cima; alinha-o com um da fila de baixo"));
-    echo(str("IMPRESSÃO: ", bar ? "encaixe" : "flange", "=", n_fl, pe_madeira ? str(" ponteira=", n_pt) : str(pes ? " pe_baixo=" : " pe=", n_pe), parede ? str(" esquadro=", len(ESQ)) : ""));
+    echo(str("IMPRESSÃO: ", bar ? "encaixe" : "flange", "=", n_fl, pe_madeira ? str(" ponteira=", n_pt) : str(pes ? " pe_baixo=" : " pe=", n_pe), imp_extra()));
     // o parafuso do copo não pode furar o apoio do outro lado
     copo_len = max([for (L = screw_lens) if (L <= screw_len && L - w <= ap_ly - 5) L]);
     if (copo_len == screw_len)
@@ -1015,7 +1119,7 @@ module cor_relatorio() {
                  " assenta a meio de uma prateleira, que verga com o peso de cima; alinha-a com uma da fila de baixo"));
     echo(str("IMPRESSÃO: ponta=", nc, " ponta_espelho=", nc, " lado=", nl, " lado_espelho=", nl, " te=", 2*nt, " cruz=", 2*nx,
              pes ? str(" pe_simples=", (rodape ? 1 : 2)*n1, " pe_duplo=", (rodape ? 1 : 2)*n2) : "",
-             rodape ? str(" pe_simples_tras=", n1, " pe_duplo_tras=", n2) : "", parede ? str(" esquadro=", len(ESQ)) : ""));
+             rodape ? str(" pe_simples_tras=", n1, " pe_duplo_tras=", n2) : "", imp_extra()));
     f_tras = furos && rodape ? n1 + 2*n2 : 0;
     f_pes = furos && pes ? 2*n1 + 4*n2 - f_tras : 0;
     echo(str("PARAFUSOS 3,5 x ", screw_len, " (máx.): ", (furos ? f[0] : 0) - f_pes));
@@ -1037,6 +1141,7 @@ else if (apo && part == "pe")            { if (bar) placa_encaixe(); else placa_
 else if (apo && part == "ponteira")      ponteira();
 else if (apo && part == "pe_baixo")      pe_baixo();
 else if (part == "esquadro")             rotate([0, -90, 0]) translate([esq_l/2, 0, 0]) esquadro();
+else if (part == "uniao")                { if (canto) uniao(); else echo("sem canto: não há união"); }
 else if (part == "conectores")           conectores();
 else if (part == "tabuas")               tabuas();
 else if (cor && part == "ponta")         print_frente() no_cor(true, false);

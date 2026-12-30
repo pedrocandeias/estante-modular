@@ -1,10 +1,10 @@
 import { zipSync } from "fflate";
 import { Visualizador } from "./visualizador.js";
-import { argumentos, lerParametros, lerEchos, lerErros, mensagemErro, listaPecas, resolverLinhas, modulosNaMensagem, legivel, CHAVES_COMPOSICAO } from "./modelo.js";
+import { argumentos, lerParametros, lerEchos, lerErros, mensagemErro, listaPecas, resolverLinhas, modulosNaMensagem, legivel, CHAVES_COMPOSICAO, juntarEchos, lugarSegunda } from "./modelo.js";
 import { escalar } from "./ajustes.js";
 import { escrever, ler } from "./configuracao.js";
 import { EditorComposicao, miniatura, grelha, EXEMPLO, IMAGENS } from "./composicao.js";
-import { Peso } from "./peso.js";
+import { Peso, TETO } from "./peso.js";
 import { Simulador, resumoPeso } from "./simulador.js";
 import { botaoAjuda, definirAjuda } from "./ajudas.js";
 import { planoDeCorte, comLetras, eApoio, lerMedidas, escreverMedidas, areaTabuas, cortesNaLoja, ORIGEM } from "./corte.js";
@@ -62,6 +62,7 @@ let cfgCampos = {};     // parametros.json
 let cfgPecas = [];      // pecas.json
 let scadTexto = "";
 let valores = {};       // valores atuais do formulário
+let valores2 = null;    // os da segunda estante, se houver canto: iguais, com outra largura e outros módulos
 let ultimo = null;      // último resultado bom: {valores, echos, pecas}
 const cacheStl = new Map();   // chave(valores)+part -> {bytes, ms}
 
@@ -77,7 +78,7 @@ try {
   aviso.textContent = T("A pré-visualização 3D não está disponível neste browser (sem WebGL). As listas e os ficheiros funcionam na mesma.",
     "The 3D preview is not available in this browser (no WebGL). The lists and the files still work.");
   $("#tela").appendChild(aviso);
-  vis = { enquadrar() {}, mostrarTabuas() {}, mostrarConectores() {}, corConectores() {}, focar() {} };
+  vis = { enquadrar() {}, mostrarTabuas() {}, mostrarConectores() {}, mostrarSegunda() {}, corConectores() {}, focar() {} };
 }
 $("#enquadrar").onclick = () => { vis.focar(null); vis.enquadrar(true); };
 const editor = new EditorComposicao({ editor: $("#editor"), vista: $("#frente"), aoMudar: () => aoMudar() });
@@ -135,6 +136,7 @@ function irParaPasso(id, focar = true) {
     if (b.dataset.irPasso === id) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
   }
   $('#modos [data-vista="peso"]').hidden = id !== "peso";
+  verQual();
   mostrarVista({ modulos: "frente", peso: "peso" }[id] || "3d");
   $("#subir").hidden = true;   // o scroll volta a mostrá-lo
   $("#anterior").hidden = i === 0;
@@ -169,20 +171,27 @@ for (const b of document.querySelectorAll("#etapas button")) b.onclick = () => i
 $("#anterior").onclick = () => irParaPasso(PASSOS[PASSOS.indexOf(passo) - 1]);
 $("#seguinte").onclick = () => irParaPasso(PASSOS[PASSOS.indexOf(passo) + 1]);
 
+// O peso de uma das estantes de um canto, numa linha
+function kgMetro(x) {
+  const p = new Peso(x, x);
+  return !p.valida ? T("sem resultado", "no result") : p.maximo > TETO ? T(`mais de ${TETO} kg por metro`, `over ${TETO} kg per metre`)
+    : T(`até ${Math.floor(p.maximo + 1e-6)} kg por metro`, `up to ${Math.floor(p.maximo + 1e-6)} kg per metre`);
+}
 // As escolhas, no último passo, cada uma com um atalho para a mudar
 function resumir() {
   if (passo !== "levar" || !valores.linhas) return;
   const v = valores, m = (x) => `${fmt(x)} mm`;
   const apoios = { cilindros: T(`, cilindros de ${m(v.cil_d)}`, `, ${m(v.cil_d)} dowels`), barrotes: T(`, barrotes de ${fmt(v.bar_x)} × ${m(v.bar_y)}`, `, ${fmt(v.bar_x)} × ${m(v.bar_y)} battens`) }[v.estilo] || "";
   const n = v.linhas.reduce((s, l) => s + l[1].length, 0), r = v.linhas.length;
+  const n2 = valores2 ? valores2.linhas.reduce((s, l) => s + l[1].length, 0) : 0;
   const p = simulador.peso;
   const escolhas = {
     tipo: $("#estilo input:checked").parentElement.querySelector("strong").textContent,
     cor: nomeCor(),
     madeira: T(`Tábua de ${m(v.t)}`, `${m(v.t)} boards`) + apoios + (v.estilo === "tabuas" && v.costas ? T(", com fundo", ", with back panels") : "") + (v.pes ? T(`, pés de ${m(v.pes_h)}`, `, ${m(v.pes_h)} feet`) : T(", sem pés", ", no feet")) + (v.rodape ? T(`, rodapé de ${fmt(v.rodape_h)} × ${m(v.rodape_g)}`, `, ${fmt(v.rodape_h)} × ${m(v.rodape_g)} skirting board`) : "") + (v.parede ? T(", com esquadros de parede", ", with wall brackets") : ""),
-    tamanho: `${fmt(v.largura_total)} × ${fmt(v.D)} × ${m(v.altura_total + (v.pes ? v.pes_h : 0))}`,
-    modulos: T(`${n} ${n === 1 ? "módulo" : "módulos"} em ${r} ${r === 1 ? "fila" : "filas"}`, `${n} ${n === 1 ? "module" : "modules"} in ${r} ${r === 1 ? "row" : "rows"}`),
-    peso: p ? $("#peso-max strong")?.textContent || "" : T("Sem resultado", "No result"),
+    tamanho: `${fmt(v.largura_total)} × ${fmt(v.D)} × ${m(v.altura_total + (v.pes ? v.pes_h : 0))}` + (valores2 ? T(`, e outra de ${m(valores2.largura_total)} em canto, a ${fmt(v.canto_ang)}°`, `, and another ${m(valores2.largura_total)} wide around a ${fmt(v.canto_ang)}° corner`) : ""),
+    modulos: T(`${n + n2} ${n + n2 === 1 ? "módulo" : "módulos"} em ${r} ${r === 1 ? "fila" : "filas"}`, `${n + n2} ${n + n2 === 1 ? "module" : "modules"} in ${r} ${r === 1 ? "row" : "rows"}`),
+    peso: valores2 ? [v, valores2].map((x, i) => `${T("Estante", "Shelf")} ${i + 1}: ${kgMetro(x)}`).join("; ") : p ? $("#peso-max strong")?.textContent || "" : T("Sem resultado", "No result"),
   };
   $("#resumo").replaceChildren(...Object.entries(escolhas).map(([id, texto]) => {
     const d = document.createElement("div"), dt = document.createElement("dt"), dd = document.createElement("dd"), b = document.createElement("button");
@@ -217,7 +226,7 @@ for (const r of document.querySelectorAll("#estilo input")) {
     if (!compModelo[r.value]) { escolhido = r.value; return; }   // o modelo ainda está a carregar
     // Quem ainda está na composição do modelo passa para a da outra versão; uma
     // composição já editada mantém-se.
-    if (compModelo[antes] && igualComp(editor.obter(), compModelo[antes])) definirComposicao(compModelo[r.value]);
+    if (qual === 0 && compModelo[antes] && igualComp(editor.obter(), compModelo[antes])) definirComposicao(compModelo[r.value]);
     else aoMudar();
     disposicoes();
   };
@@ -244,8 +253,69 @@ const apoio = (v) => ({
 
 // Valores para o OpenSCAD: formulário + composição do editor
 function valoresCompletos(form) {
-  const c = editor.obter();
-  return { ...form, largura_total: c.largura_total, altura_total: c.altura_total, linhas: c.linhas };
+  comps[qual] = editor.obter();
+  const [c, c2] = comps, canto = $("#canto").checked;
+  if (canto) igualarFilas(comps[qual], comps[1 - qual]);
+  valores2 = canto ? { ...form, canto_ang: 0, largura_total: c2.largura_total, altura_total: c.altura_total, linhas: c2.linhas } : null;
+  return { ...form, canto_ang: canto ? Number($("#canto-ang").value) : 0, largura_total: c.largura_total, altura_total: c.altura_total, linhas: c.linhas };
+}
+// ------------------------------------------------------------
+// Canto: uma segunda estante encostada à ponta direita da primeira. As filas (quantas e a
+// altura de cada uma) são as mesmas nas duas, para as uniões baterem certo; a largura e os
+// módulos são de cada uma. O editor mostra uma de cada vez (qual).
+// ------------------------------------------------------------
+const comps = [null, null];
+let qual = 0;
+const SEGUNDA = 1600;
+function igualarFilas(de, para) {
+  para.altura_total = de.altura_total;
+  para.linhas = de.linhas.map((l, j) => [l[0], [...(para.linhas[j] || para.linhas.at(-1) || [0, [0, 0]])[1]]]);
+}
+function segundaDeOrigem(c, largura = SEGUNDA) {
+  return { largura_total: largura, altura_total: c.altura_total, linhas: c.linhas.map((l) => [l[0], [0, 0]]) };
+}
+function verQual() {
+  const el = $("#qual");
+  if (!el) return;
+  el.hidden = !$("#canto").checked || !["modulos", "peso"].includes(passo);
+  for (const b of el.querySelectorAll("button")) b.setAttribute("aria-pressed", String(Number(b.dataset.qual) === qual));
+}
+// Passa o editor para a outra estante. A que se deixa fica guardada, com as filas já iguais.
+function escolherQual(q) {
+  if (q === qual || !comps[q]) return;
+  comps[qual] = editor.obter();
+  igualarFilas(comps[qual], comps[q]);
+  qual = q;
+  editor.definir(comps[q], true);
+  verQual();
+}
+function ligarCanto(ligado, ang, segunda) {
+  $("#canto").checked = ligado;
+  $("#canto-medidas").hidden = !ligado;
+  if (ang) $("#canto-ang").value = ang;
+  if (segunda) { comps[1] = structuredClone(segunda); $("#largura2").value = segunda.largura_total; }
+  if (!ligado && qual === 1) { comps[1] = editor.obter(); qual = 0; editor.definir(comps[0], true); }
+  verQual();
+}
+for (const b of document.querySelectorAll("#qual button")) b.onclick = () => { escolherQual(Number(b.dataset.qual)); aoMudar(); };
+$("#canto").onchange = () => {
+  comps[qual] = editor.obter();
+  comps[1] ??= segundaDeOrigem(comps[0], Number($("#largura2").value) || SEGUNDA);
+  ligarCanto($("#canto").checked);
+  aoMudar();
+};
+$("#canto-ang").addEventListener("input", () => aoMudar());
+{
+  const campo = $("#largura2");
+  let base = null;
+  campo.addEventListener("focus", () => { escolherQual(1); base = editor.obter(); });
+  campo.addEventListener("blur", () => { base = null; });
+  campo.addEventListener("input", () => {
+    escolherQual(1);
+    base ??= editor.obter();
+    if (campo.value !== "" && campo.checkValidity()) editor.definir(escalar(base, "largura_total", Number(campo.value)), true);
+    aoMudar();
+  });
 }
 // Os STL das peças não dependem da composição: gera-os sem ela (a grelha por
 // omissão do modelo), para que mudar a composição não obrigue a gerá-los de novo.
@@ -257,17 +327,20 @@ function valoresPeca(v) {
 for (const id of ["largura_total", "altura_total"]) {
   const campo = $(`#${id}`);
   let base = null;
-  campo.addEventListener("focus", () => { base = editor.obter(); });
+  campo.addEventListener("focus", () => { escolherQual(0); base = editor.obter(); });
   campo.addEventListener("blur", () => { base = null; });
   campo.addEventListener("input", () => {
+    escolherQual(0);
     base ??= editor.obter();
     if (campo.value !== "" && campo.checkValidity()) editor.definir(escalar(base, id, Number(campo.value)), true);
     aoMudar();
   });
 }
 $("#ver-conectores").onchange = () => { if (valores.linhas) atualizar(); };
+// Muda a estante que está no editor; a outra fica com as filas desta
 function definirComposicao(c) {
-  $("#largura_total").value = c.largura_total;
+  if (qual === 1) $("#largura2").value = c.largura_total;
+  else $("#largura_total").value = c.largura_total;
   $("#altura_total").value = c.altura_total;
   editor.definir(c);
   aoMudar();
@@ -408,6 +481,7 @@ function guardarNoEndereco(v) {
   const q = new URLSearchParams();
   for (const d of defs) if (d.name in v && v[d.name] !== d.initial) q.set(d.name, v[d.name]);
   q.set("linhas", JSON.stringify(v.linhas));
+  if (valores2) { q.set("largura2", valores2.largura_total); q.set("linhas2", JSON.stringify(valores2.linhas)); }
   if (escreverMedidas(medidasLoja) !== escreverMedidas(ORIGEM)) q.set("corte", escreverMedidas(medidasLoja));
   if (escreverPrecos(precos)) q.set("custos", escreverPrecos(precos));
   if (corAtual !== COR) q.set("cor", corAtual.slice(1));
@@ -444,9 +518,10 @@ function aoMudar() {
   clearTimeout(temporizador);
   temporizador = setTimeout(() => {
     const v = lerFormulario();
-    if (!v) { avisarFora(); return; }
+    const canto = $("#canto").checked, cantoBom = !canto || [$("#canto-ang"), $("#largura2")].map(validar).every(Boolean);
+    if (!v || !cantoBom) { avisarFora(); return; }
     valores = valoresCompletos(v);
-    editor.comp.largura_total = v.largura_total;
+    editor.comp.largura_total = qual ? Number($("#largura2").value) : v.largura_total;
     editor.comp.altura_total = v.altura_total;
     editor.definirApoio(apoio(v));
     guardarNoEndereco(valores);
@@ -464,7 +539,9 @@ function mostrarMedidas() {
   const v = valores, { mods } = resolverLinhas(v.linhas, v.largura_total, v.altura_total);
   const larg = Math.max(...mods.map((m) => m.x + m.l)) - Math.min(...mods.map((m) => m.x));
   const alt = Math.max(...mods.map((m) => m.z + m.a)) + (v.pes ? v.pes_h : 0);
-  $("#medidas").textContent = `${fmt(larg)} × ${fmt(v.D)} × ${fmt(alt)} mm`;
+  const mods2 = valores2 && resolverLinhas(valores2.linhas, valores2.largura_total, valores2.altura_total).mods;
+  const larg2 = mods2 ? ` + ${fmt(Math.max(...mods2.map((m) => m.x + m.l)))}` : "";
+  $("#medidas").textContent = `${fmt(larg)}${larg2} × ${fmt(v.D)} × ${fmt(alt)} mm`;
   $("#medidas").classList.remove("antigas");
   // os pés somam-se à altura que se escreve nas Medidas
   $("#rotulo-altura").textContent = v.pes ? T("Altura sem os pés", "Height without feet") : T("Altura total", "Total height");
@@ -478,7 +555,8 @@ async function atualizar() {
   fora = false;
   mostrarMedidas();
   estado(T("A calcular as listas…", "Working out the lists…"));
-  simulador.definir(new Peso(valores, valores));
+  const vq = (qual && valores2) || valores;
+  simulador.definir(new Peso(vq, vq));
   resumir();
   if (passo === "cor") focarJunta();
   if (ocupado) { deNovo = true; return; }
@@ -486,13 +564,16 @@ async function atualizar() {
   try {
     do {
       deNovo = false;
-      const v = { ...valores };
-      const e = await correr(v, "tabuas", "/estante.echo");
+      const v = { ...valores }, v2 = valores2 && { ...valores2 }, q = qual;
+      const e1 = await correr(v, "tabuas", "/estante.echo");
+      const e2 = v2 && !e1.falhou ? await correr(v2, "tabuas", "/estante.echo") : null;
       if (fora) return;
+      const e = e2?.falhou ? e2 : e1;
       if (e.falhou) {
         const brutos = e.erros.filter((l) => l.startsWith("ERROR"));
-        mostrarErro(`${T("O modelo recusou esta estante", "The model rejected this shelf")}: ${brutos.map(erroLegivel).join("; ") || T("erro desconhecido", "unknown error")}`);
-        editor.definirDestaques({ erro: brutos.flatMap(modulosNaMensagem) });
+        const quem = !v2 ? T("O modelo recusou esta estante", "The model rejected this shelf") : e === e2 ? T("O modelo recusou a segunda estante", "The model rejected the second shelf") : T("O modelo recusou a primeira estante", "The model rejected the first shelf");
+        mostrarErro(`${quem}: ${brutos.map(erroLegivel).join("; ") || T("erro desconhecido", "unknown error")}`);
+        editor.definirDestaques({ erro: (e === e2) === (q === 1) ? brutos.flatMap(modulosNaMensagem) : [] });
         const citados = brutos.some((l) => modulosNaMensagem(l).length);
         if (citados) ajudarNosModulos(v.costas && v.estilo === "tabuas" && brutos.some((l) => /conector de baixo/.test(l)));
         $("#avisos").hidden = true;
@@ -503,12 +584,15 @@ async function atualizar() {
       }
       mostrarErro("");
       for (const e of document.querySelectorAll(".listas, .plano, .custos, #comprar")) e.classList.remove("obsoleto");
-      const echos = lerEchos(e.texto);
+      const partes = [lerEchos(e1.texto), ...(e2 ? [lerEchos(e2.texto)] : [])];
+      const echos = e2 ? juntarEchos(...partes) : partes[0];
       const pecas = listaPecas(echos.impressao, cfgPecas, scadTexto, echos.contagens, v);
-      ultimo = { valores: v, echos, pecas };
+      ultimo = { valores: v, valores2: v2, echos, partes, pecas };
       mostrarListas(echos, pecas);
-      editor.definirDestaques({ aviso: echos.avisos.flatMap(modulosNaMensagem) });
+      editor.definirDestaques({ aviso: (partes[q] || partes[0]).avisos.flatMap(modulosNaMensagem) });
       vis.mostrarTabuas([...echos.tabuas, ...echos.barrotes], echos.cilindros, echos.etiquetas.PES?.[0] || 0);
+      const canto = echos.etiquetas.CANTO?.[0];
+      vis.mostrarSegunda(e2 && canto ? { tabuas: [...partes[1].tabuas, ...partes[1].barrotes], cilindros: partes[1].cilindros, lugar: lugarSegunda(canto[1], v.D, canto[0]) } : null);
       vis.mostrarRodape(v.rodape ? { largura: v.largura_total, altura: v.rodape_h, espessura: v.rodape_g, y: v.parede ? -v.parede_g : 0, pes: v.pes_h } : null);
       if (deNovo) continue;
       if (!$("#ver-conectores").checked) { vis.mostrarConectores(null); estado(T("Pronto.", "Ready.")); continue; }
@@ -518,6 +602,14 @@ async function atualizar() {
       if (deNovo) continue;
       if (c.falhou) { mostrarErro(`${T("Os conectores falharam", "The connectors failed")}: ${c.erros.map(erroLegivel).join("; ")}`); continue; }
       vis.mostrarConectores(c.ficheiro);
+      const t0 = performance.now();
+      if (v2) {
+        const c2 = await correr(v2, "conectores", "/conectores.stl");
+        if (fora) return;
+        if (deNovo) continue;
+        if (!c2.falhou) vis.mostrarConectores(c2.ficheiro, vis.grupoConectores2);
+      }
+      c.ms.correr += v2 ? performance.now() - t0 : 0;
       const s = fmt((c.ms.iniciar + c.ms.correr) / 1000);
       estado(T(`Pronto. Conectores gerados em ${s} s.`, `Ready. Connectors generated in ${s} s.`));
     } while (deNovo);
@@ -792,7 +884,7 @@ async function descarregarPeca(part, botao) {
 
 function nomeConjunto(v) {
   const versao = { tabuas: "", corridas: T("corridas_", "long_"), cilindros: T("cilindros_", "dowels_"), barrotes: T("barrotes_", "battens_") }[v.estilo];
-  return `stant_${versao}${v.largura_total}x${v.D}x${v.altura_total + (v.pes ? v.pes_h : 0)}_${v.t}mm`;
+  return `stant_${versao}${v.canto_ang ? T("canto_", "corner_") : ""}${v.largura_total}x${v.D}x${v.altura_total + (v.pes ? v.pes_h : 0)}_${v.t}mm`;
 }
 
 // Lista de corte em CSV: em português, separador ";" e vírgula decimal, como o Excel; em inglês, "," e ponto
@@ -825,11 +917,13 @@ function textoLeia(r) {
     `${T("Cor dos conectores", "Connector colour")}: ${nomeCor()}${nomeCor() === corAtual ? "" : ` (${corAtual})`}`,
     "",
     `${T("PESO (estimativa)", "WEIGHT (estimate)")}: ${resumoPeso(new Peso(r.valores, r.valores))}`,
+    ...(r.valores2 ? [`${T("PESO da segunda estante", "WEIGHT of the second shelf")}: ${resumoPeso(new Peso(r.valores2, r.valores2))}`] : []),
     "",
     `${T("Guia de montagem", "Assembly guide")}: ${enderecoGuia()}`,
     "",
     T("Parâmetros usados (openscad -D ...):", "Parameters used (openscad -D ...):"),
     ...Object.entries(r.valores).map(([k, x]) => `  ${k} = ${JSON.stringify(x)}`),
+    ...(r.valores2 ? [T("  Segunda estante: os mesmos, com", "  Second shelf: the same, with"), ...["canto_ang", "largura_total", "linhas"].map((k) => `  ${k} = ${JSON.stringify(r.valores2[k])}`)] : []),
     "",
     `${T("Gerado em", "Generated on")} ${new Date().toLocaleString(LOCAL)} ${T("por", "by")} ${location.href}`,
   ];
@@ -837,7 +931,8 @@ function textoLeia(r) {
 }
 
 // Guardar a configuração num ficheiro e continuar mais tarde, neste ou noutro computador
-const configuracao = (v) => new TextEncoder().encode(escrever({ valores: v, cor: corAtual, passo, corte: escreverMedidas(medidasLoja), custos: escreverPrecos(precos) }));
+const segundaDe = (v2) => (v2 ? { largura_total: v2.largura_total, linhas: v2.linhas } : undefined);
+const configuracao = (v, v2 = valores2) => new TextEncoder().encode(escrever({ valores: v, segunda: segundaDe(v2), cor: corAtual, passo, corte: escreverMedidas(medidasLoja), custos: escreverPrecos(precos) }));
 $("#guardar").onclick = () => {
   const f = lerFormulario();
   if (!f) { avisarFora(); $("#ficheiro-estado").textContent = T("Corrige os valores fora dos limites antes de guardar.", "Fix the values out of range before saving."); return; }
@@ -859,6 +954,8 @@ $("#ficheiro").onchange = async (e) => {
   definirMedidasLoja(lerMedidas(r.corte) || { ...ORIGEM });
   definirPrecos(lerPrecos(r.custos));
   preencher(v);
+  qual = 0;
+  ligarCanto(v.canto_ang > 0 && !!r.segunda, v.canto_ang, r.segunda ? { ...r.segunda, altura_total: v.altura_total } : null);
   definirComposicao({ largura_total: v.largura_total, altura_total: v.altura_total, linhas: v.linhas });
   irParaPasso(PASSOS.includes(r.passo) ? r.passo : PASSOS[0]);
   $("#ficheiro-estado").textContent = `${T("Aberto:", "Opened:")} ${f.name}`;
@@ -880,7 +977,7 @@ $("#zip").onclick = async () => {
     await pesar(r);
     ficheiros[T("LEIA-ME.txt", "README.txt")] = new TextEncoder().encode(textoLeia(r));
     ficheiros[T("lista-de-corte.csv", "cut-list.csv")] = new TextEncoder().encode(csvCorte(r));
-    ficheiros[T("configuracao.json", "configuration.json")] = configuracao(r.valores);
+    ficheiros[T("configuracao.json", "configuration.json")] = configuracao(r.valores, r.valores2);
     const zip = zipSync(ficheiros, { level: 6 });
     guardar(`${nomeConjunto(r.valores)}.zip`, zip, "application/zip");
     $("#zip-estado").textContent = `${pecas.length} ${T("STL gerados em", "STL files generated in")} ${fmt((performance.now() - t0) / 1000)} s.`;
@@ -933,7 +1030,7 @@ async function arrancar() {
     // Repõe as medidas e a cor, mas não muda de versão
     $("#repor").onclick = () => {
       if (!confirm(T("Começar de novo? As medidas, os módulos e a cor voltam ao início. Se quiseres ficar com esta estante, guarda-a primeiro.", "Start over? The measurements, modules and colour go back to the beginning. To keep this shelf, save it first."))) return;
-      definirCor(COR); definirMedidasLoja({ ...ORIGEM }); definirPrecos({ ...SEM_PRECOS }); preencher(omissao); definirComposicao(compModelo[obterEstilo()]); irParaPasso(PASSOS[0]);
+      definirCor(COR); definirMedidasLoja({ ...ORIGEM }); definirPrecos({ ...SEM_PRECOS }); preencher(omissao); qual = 0; comps[1] = null; ligarCanto(false, 90); definirComposicao(compModelo[obterEstilo()]); irParaPasso(PASSOS[0]);
     };
     const pedido = escolhido ?? new URLSearchParams(location.hash.slice(1)).get("estilo") ?? ini.estilo;
     definirEstilo(pedido);
@@ -943,6 +1040,13 @@ async function arrancar() {
     preencher(v0);
     editor.definirApoio(apoio(v0));
     editor.definir({ largura_total: v0.largura_total, altura_total: v0.altura_total, linhas: v0.linhas });
+    {
+      const h = new URLSearchParams(location.hash.slice(1));
+      let l2 = null;
+      try { l2 = JSON.parse(h.get("linhas2")); } catch { /* ignora */ }
+      const bom = Array.isArray(l2) && l2.length && l2.every((l) => Array.isArray(l) && Array.isArray(l[1]));
+      if (v0.canto_ang > 0) ligarCanto(true, v0.canto_ang, bom ? { largura_total: Number(h.get("largura2")) || SEGUNDA, altura_total: v0.altura_total, linhas: l2 } : segundaDeOrigem(v0));
+    }
     $("#guardar").disabled = $("#abrir").disabled = $("#partilhar").disabled = $("#repor").disabled = false;
     montarPartilha(() => T(`Estante STANT de ${$("#medidas").textContent}`, `STANT shelf, ${$("#medidas").textContent}`));
     const f = lerFormulario();
